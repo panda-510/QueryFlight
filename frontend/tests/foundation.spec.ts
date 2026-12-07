@@ -1,0 +1,174 @@
+import { expect, test } from "@playwright/test";
+
+test("real demo request, keyboard navigation and responsive shell", async ({
+  page,
+}, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Overview", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("PostgreSQL · Ready")).toBeVisible();
+  await expect(page.getByText("SQLite · Ready")).toBeVisible();
+  await expect(page.getByText("shop-v1", { exact: true })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to content" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `../evidence/screenshots/day-01-${testInfo.project.name}-overview.png`,
+    fullPage: true,
+  });
+  const [response] = await Promise.all([
+    page.waitForResponse((response) =>
+      response.url().includes("/api/demo/orders?limit=5"),
+    ),
+    page.getByRole("button", { name: "Run demo request" }).click(),
+  ]);
+  expect(response.status()).toBe(200);
+  expect((await response.json()).length).toBe(5);
+  await expect(page.getByText("200 OK · 5 orders returned")).toBeVisible();
+  await expect(page.getByRole("row")).toHaveCount(6);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: `../evidence/screenshots/day-01-${testInfo.project.name}-response.png`,
+    fullPage: true,
+  });
+  await page.getByRole("link", { name: "Traces", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Traces is not implemented yet" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Traces", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Back to overview" }).click();
+  for (const name of ["Scale Lab", "Experiments", "Baselines"]) {
+    await page.getByRole("link", { name, exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: `${name} is not implemented yet` }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("loading, failure, retry and empty response states", async ({
+  page,
+}, testInfo) => {
+  let releaseHealth!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    releaseHealth = resolve;
+  });
+  await page.route("**/api/health/ready", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto("/");
+  await expect(page.getByText("Checking services…")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Run demo request" }),
+  ).toBeDisabled();
+  await page.screenshot({
+    path: `../evidence/screenshots/day-01-${testInfo.project.name}-loading.png`,
+    fullPage: true,
+  });
+  releaseHealth();
+  await expect(
+    page.getByRole("button", { name: "Run demo request" }),
+  ).toBeEnabled();
+  await page.route("**/api/demo/orders?limit=5", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: '{"detail":"Database temporarily unavailable"}',
+    }),
+  );
+  await page.getByRole("button", { name: "Run demo request" }).click();
+  await expect(page.getByRole("alert")).toContainText("HTTP 503");
+  await page.screenshot({
+    path: `../evidence/screenshots/day-01-${testInfo.project.name}-error.png`,
+    fullPage: true,
+  });
+  await page.unroute("**/api/demo/orders?limit=5");
+  await page.getByRole("button", { name: "Retry request" }).click();
+  await expect(page.getByText("200 OK · 5 orders returned")).toBeVisible();
+  await page.route("**/api/demo/orders?limit=5", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: "[]",
+    }),
+  );
+  await page.getByRole("button", { name: "Run demo request" }).click();
+  await expect(
+    page.getByRole("heading", { name: "No orders found" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: `../evidence/screenshots/day-01-${testInfo.project.name}-empty.png`,
+    fullPage: true,
+  });
+});
+
+test("API documentation loads without external requests", async ({
+  page,
+  baseURL,
+}) => {
+  const externalRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).origin !== new URL(baseURL!).origin) {
+      externalRequests.push(request.url());
+    }
+  });
+  await page.goto("/docs");
+  await expect(page.locator(".swagger-ui .info .title")).toContainText(
+    "QueryFlight",
+  );
+  expect(externalRequests).toEqual([]);
+});
+
+test("unavailable service and dataset errors recover", async ({ page }) => {
+  await page.route("**/api/health/ready", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({
+        status: "degraded",
+        postgres: "unavailable",
+        sqlite: "ok",
+      }),
+    }),
+  );
+  await page.route("**/api/demo/summary", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: "{}",
+    }),
+  );
+  await page.goto("/");
+  await expect(page.getByText("PostgreSQL · Unavailable")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Run demo request" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Retry dataset" }),
+  ).toBeVisible();
+  await page.unroute("**/api/health/ready");
+  await page.unroute("**/api/demo/summary");
+  await page.getByRole("button", { name: "Refresh status" }).click();
+  await expect(page.getByText("PostgreSQL · Ready")).toBeVisible();
+  await expect(page.getByText("shop-v1", { exact: true })).toBeVisible();
+});

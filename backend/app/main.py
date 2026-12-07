@@ -1,0 +1,65 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.config import Settings
+from app.database import demo_engine, metadata_engine
+from app.demo.router import router as demo_router
+from app.health import router as health_router
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    config = settings or Settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.demo_engine = demo_engine(config)
+        app.state.metadata_engine = metadata_engine(config)
+        try:
+            yield
+        finally:
+            app.state.demo_engine.dispose()
+            app.state.metadata_engine.dispose()
+
+    app = FastAPI(
+        title="QueryFlight", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None
+    )
+    app.include_router(health_router)
+    app.include_router(demo_router)
+
+    if config.docs_dir.is_dir():
+        app.mount("/docs-assets", StaticFiles(directory=config.docs_dir), name="docs-assets")
+
+        @app.get("/docs", include_in_schema=False)
+        def api_docs():
+            return get_swagger_ui_html(
+                openapi_url="/openapi.json",
+                title="QueryFlight API",
+                swagger_js_url="/docs-assets/swagger-ui-bundle.js",
+                swagger_css_url="/docs-assets/swagger-ui.css",
+                swagger_favicon_url="/docs-assets/favicon-32x32.png",
+                swagger_ui_parameters={"validatorUrl": None},
+            )
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database_error(_request: Request, _exc: SQLAlchemyError):
+        return JSONResponse(status_code=503, content={"detail": "Database temporarily unavailable"})
+
+    if (config.static_dir / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=config.static_dir / "assets"), name="assets")
+
+    if (config.static_dir / "index.html").is_file():
+
+        def frontend():
+            return FileResponse(
+                config.static_dir / "index.html", headers={"Cache-Control": "no-cache"}
+            )
+
+        for route in ("/", "/traces", "/scale-lab", "/experiments", "/baselines"):
+            app.add_api_route(route, frontend, include_in_schema=False)
+
+    return app
