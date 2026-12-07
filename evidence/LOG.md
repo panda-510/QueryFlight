@@ -46,3 +46,11 @@ Screenshots in `screenshots/` are actual Playwright captures. `overview` and `re
 Confirmed fixes: initial Ruff formatting; nested virtual environment entering Docker test context; redundant generated UI dependencies; unsupported ESLint version; API docs external assets and native development routing. Initial unit-only run was 3 passed / 16 skipped; integration skips were resolved by running the explicit PostgreSQL test profile. A later local-docs unit test brought the complete suite to 20 tests. One harmless Starlette test-client deprecation remains and is disclosed in `docs/KNOWN_ISSUES.md`.
 
 Human decisions: requested Day 1 scope and local commits; supplied missing skills; no push, merge, hosted deployment or release approval given. GitHub Actions is configured but has not run remotely. No benchmark improvements or release readiness beyond this local foundation are claimed.
+
+### Commit and clean-source verification
+
+Local implementation commit: `3282160` — `feat(foundation): add local demo dashboard and database services`. Before committing, reviewed the staged configuration/source, ran `git diff --cached --check`, and checked all staged content for the actual ignored local password without displaying its value. Removed trailing whitespace found in the draft PR and output excerpts. No `.env`, virtual environment, node_modules or build output was staged.
+
+Exported `git archive 3282160` into a new temporary directory, generated a separate local password without printing it, and ran `docker compose -p <unique-verification-project> up --build --wait --wait-timeout 180` with unused loopback ports. This used a clean source tree and new database volumes; normal Docker layer caching remained enabled. Verified readiness JSON, 16-order fixture count, five-order API result, root HTML, docs HTML and local Swagger bundle. All passed. Removed only this verification project's containers/network/volumes; cleanup exited 0. Actual result: `day-01-clean-start.txt`.
+
+This evidence follow-up changes documentation only. The implementation remains exactly the code verified at `3282160`. No PR/CI link exists before an approved push.

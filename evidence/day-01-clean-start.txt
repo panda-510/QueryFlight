@@ -1,0 +1,4 @@
+Clean committed-tree startup: PASS
+Source: git archive 3282160
+Fresh isolated PostgreSQL and SQLite volumes: healthy
+Readiness, fixture summary, five orders, UI HTML and local API docs assets: PASS

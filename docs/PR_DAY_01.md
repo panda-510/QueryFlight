@@ -13,7 +13,7 @@ The frontend uses TypeScript, Tailwind tokens, shadcn Button and Lucide icons. T
 
 ## Validation
 
-- Docker Compose startup from fresh volumes and final image readiness verified locally.
+- Docker Compose startup from fresh volumes and final image readiness verified locally, including a clean source archive of implementation commit `3282160` with isolated volumes.
 - 20 backend tests passed against PostgreSQL and SQLite; Ruff lint/format passed.
 - Frontend lint, TypeScript and production build passed.
 - 8 Playwright checks passed at 1440px and 390px widths, including real demo responses, keyboard access, no document overflow, error recovery and local-only API docs.
