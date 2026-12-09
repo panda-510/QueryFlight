@@ -1,4 +1,16 @@
 # Progress
+
+## 2026-12-09 — Day 1 publication
+
+- Publication approved by the owner; pushed `develop` and `feature/01-foundation` without changing `main` or repository visibility.
+- Opened [PR #1](https://github.com/panda-510/QueryFlight/pull/1) into `develop`, with implementation details, architecture decisions, actual test results, screenshots and limitations.
+- Reviewed both outgoing commits (86 unique file versions): targeted credential/generated-file checks found no matches. Local environment secrets, databases, dependencies and build output remain excluded. Screenshot/lockfile artifacts are intentional.
+- At head `4e62347`, both [push CI](https://github.com/panda-510/QueryFlight/actions/runs/48361243590) and [PR CI](https://github.com/panda-510/QueryFlight/actions/runs/48361283696) passed backend, frontend and Compose/browser jobs. PR logs report 20 backend tests passed (one warning) and 8 browser checks passed. Sanitized results: `evidence/day-01-github-ci.json`.
+- [Requested Codex review](https://github.com/panda-510/QueryFlight/pull/1#issuecomment-7559858934). No bot acknowledgment or submitted review was available at this evidence snapshot; integration availability is unconfirmed. No review approval or absence of defects is inferred.
+- GitHub returned HTTP 403 when inspecting branch protection, stating a plan upgrade or public repository is required. Visibility remains private. All configured jobs must pass and the owner must separately approve before merge.
+- No CI failure or confirmed review finding required an implementation change. Non-blocking Action runtime warnings are documented in `KNOWN_ISSUES.md`. This publication follow-up updates evidence/documentation only; its own checks are monitored after push and reported on the PR.
+- PR remains open and unmerged. Day 2 has not started.
+
 ## 2026-12-08 — Day 1: foundation
 
 Implementation and local verification complete. Remote publication is pending approval.

@@ -54,3 +54,34 @@ Local implementation commit: `3282160` — `feat(foundation): add local demo das
 Exported `git archive 3282160` into a new temporary directory, generated a separate local password without printing it, and ran `docker compose -p <unique-verification-project> up --build --wait --wait-timeout 180` with unused loopback ports. This used a clean source tree and new database volumes; normal Docker layer caching remained enabled. Verified readiness JSON, 16-order fixture count, five-order API result, root HTML, docs HTML and local Swagger bundle. All passed. Removed only this verification project's containers/network/volumes; cleanup exited 0. Actual result: `day-01-clean-start.txt`.
 
 This evidence follow-up changes documentation only. The implementation remains exactly the code verified at `3282160`. No PR/CI link exists before an approved push.
+
+## 2026-12-09 — Day 1 publication and remote verification
+
+Tool: Codex desktop with Git, GitHub CLI and the PR attachment tool. Exact selected model and reasoning effort remain unknown. No subagents used. Prompt excerpt: “Day 1 implementation is approved for publication… Do not merge the PR until all required checks pass and I approve it… Do not start Day 2.”
+
+### Review and publish
+
+- Working tree and index were clean. Reviewed the two outgoing commits, 86 unique file versions, tracked-file inventory, ignore/build-context rules, screenshot purpose, and committed evidence for credentials, confidential data and unnecessary generated artifacts. Targeted scans checked private-key/GitHub/AWS/API-token signatures, credentialed URLs and the actual local password without printing it. Zero findings. The ten synthetic UI screenshots (about 1.3 MB) and dependency lockfiles are intentional. No claim of an exhaustive secret-detection guarantee is made.
+- Verified `origin` is `https://github.com/panda-510/QueryFlight.git`, visibility **PRIVATE**, default branch `main`, and only remote `main` existed at `d8204fe`. Preserved visibility and history. `git push --atomic -u origin develop feature/01-foundation` succeeded.
+- Created [PR #1](https://github.com/panda-510/QueryFlight/pull/1), `feature/01-foundation` → `develop`, titled “feat(foundation): establish local QueryFlight demo and dashboard”. Description includes implementation flow, decisions, real local results, committed screenshots and limitations. Attached the PR to this Codex task.
+
+### Remote CI results
+
+Observed source head: `4e62347aadcacd28733d4b7f63a739e6036827b6`.
+
+| Run | Event | Actual conclusion |
+|---|---|---|
+| [48361243590](https://github.com/panda-510/QueryFlight/actions/runs/48361243590) | push | success |
+| [48361283696](https://github.com/panda-510/QueryFlight/actions/runs/48361283696) | pull_request | success |
+
+The PR run's backend, frontend and Compose/browser jobs all passed. Retrieved actual completed logs: Ruff passed; 14 Python files already formatted; **20 backend tests passed, 1 warning in 2.27s**; frontend lint/typecheck/build succeeded; Compose startup succeeded; **8 Playwright checks passed in 11.1s**. Uploaded `browser-evidence` artifact ID `16313455571` was present and unexpired, size 1,316,875 bytes. Sanitized job URLs, timestamps and selected output appear in `day-01-github-ci.json`; raw logs and credentials are not committed.
+
+GitHub emitted non-blocking Node 20 Action runtime deprecation warnings (checkout/setup-node/setup-uv/upload-artifact); all jobs ran successfully under the runner's Node 24 policy. The existing Starlette test-client warning remains. There were no CI failures to reproduce or fix in these runs.
+
+### Review status and constraints
+
+[Posted `@codex review`](https://github.com/panda-510/QueryFlight/pull/1#issuecomment-7559858934). No acknowledgment, inline findings or submitted review was available at this snapshot. The installed-app listing endpoint returned HTTP 403 because the CLI token is not a GitHub App user token, so integration availability could not be independently confirmed. A review request is not a completed review or approval. The built-in check diagnostics connection was unavailable; authenticated GitHub CLI supplied the actual CI evidence instead.
+
+Branch-protection inspection returned HTTP 403 with GitHub's plan-upgrade/public-repository requirement. No visibility, plan or protection change was made. The user's requirement still applies: all configured checks must pass and separate approval is required before merging. PR remains open; no merge, release or Day 2 implementation was performed.
+
+This follow-up changes only documentation and evidence. The CI results above are explicitly tied to the observed head; checks for the evidence commit are monitored after pushing and the current result is reported in the PR description and task response, avoiding a self-referential evidence-commit loop.

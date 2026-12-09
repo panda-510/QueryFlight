@@ -21,4 +21,10 @@ The frontend uses TypeScript, Tailwind tokens, shadcn Button and Lucide icons. T
 
 ## Scope and limitations
 
-No Day 2 functionality: tracing, analysis, scale jobs, benchmarks, experiments and baselines remain explicitly planned. Initial schemas use `create_all`; migrations, authentication and hosted quotas are deferred. One Starlette test-client deprecation warning remains. Chromium is the only browser tested. GitHub Actions is configured; its remote results will be verified after an approved push. No independent human review, release or deployment is claimed.
+No Day 2 functionality: tracing, analysis, scale jobs, benchmarks, experiments and baselines remain explicitly planned. Initial schemas use `create_all`; migrations, authentication and hosted quotas are deferred. One Starlette test-client deprecation warning remains. Chromium is the only browser tested. No independent review approval, release or deployment is claimed.
+
+## Published PR and CI snapshot — 2026-12-09
+
+[PR #1](https://github.com/panda-510/QueryFlight/pull/1) is open into `develop`. Both [push CI](https://github.com/panda-510/QueryFlight/actions/runs/48361243590) and [PR CI](https://github.com/panda-510/QueryFlight/actions/runs/48361283696) passed for `4e62347`: backend, frontend and Compose/browser jobs succeeded. Remote logs report 20 backend tests passed (one warning) and 8 Playwright checks passed. The PR run includes a `browser-evidence` artifact.
+
+[Codex review was requested](https://github.com/panda-510/QueryFlight/pull/1#issuecomment-7559858934); no acknowledgment or completed review was available at the evidence snapshot. Non-blocking Action runtime warnings and the private-repository branch-protection plan limitation are recorded in `KNOWN_ISSUES.md`. Publication is authorized; merge is not. Later documentation-only check results are reported on the PR to avoid representing an earlier head's result as a later head's verification.
