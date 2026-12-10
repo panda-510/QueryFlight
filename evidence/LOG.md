@@ -89,3 +89,11 @@ This follow-up changes only documentation and evidence. The CI results above are
 ## 2026-12-11 — Local fallback review
 
 See [DAY_01_REVIEW.md](DAY_01_REVIEW.md) for method, independence limitations, findings, dispositions and actual verification. No GitHub Codex review occurred. No blocking finding or application source change; fresh local checks passed after starting the stopped Docker daemon. Final documentation-head CI is reported on PR #1. Merge awaits explicit owner approval.
+
+## 2026-12-11 — Approved Day 1 merge
+
+The owner explicitly approved merging PR #1 into develop. Rechecked the exact head `6369689f6756dec0d1fd0490864d0b6c90ab73f2`: all six backend/frontend/Compose-browser checks succeeded across [PR run 48627000176](https://github.com/panda-510/QueryFlight/actions/runs/48627000176) and [push run 48626985272](https://github.com/panda-510/QueryFlight/actions/runs/48626985272). PR was open, mergeable and targeted develop.
+
+Merged with a merge commit and an exact-head guard, preserving the feature history. [PR #1](https://github.com/panda-510/QueryFlight/pull/1) is MERGED; merge commit `6bf06e192a68a12469ec216da6a12f5ff30b570d`; GitHub timestamp `2026-12-10T19:42:01Z` (2026-12-11 01:12:01 IST). Fetched origin, switched to local develop and fast-forwarded it to the same merge commit. Main and feature branches were retained.
+
+This records owner approval, not a GitHub Codex review: no bot review was received. The prior local same-assistant review remains the actual review method. No Day 2 implementation, release or deployment was started. This post-merge evidence update is local and uncommitted, preserving develop's exact synchronization with origin and the repository's PR-based change workflow. Pre-merge checks above do not claim a result for any new post-merge workflow.

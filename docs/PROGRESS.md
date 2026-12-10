@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-11 — Day 1 merged
+
+PR #1 was merged into develop with explicit owner approval after all six latest-head checks passed. Merge commit: `6bf06e192a68a12469ec216da6a12f5ff30b570d`. Local develop was fast-forwarded to origin/develop. Post-merge evidence edits are local/uncommitted. Day 2 remains on hold. See evidence/LOG.md for exact CI links, review method and merge timestamp.
+
 ## 2026-12-09 — Day 1 publication
 
 - Publication approved by the owner; pushed `develop` and `feature/01-foundation` without changing `main` or repository visibility.
