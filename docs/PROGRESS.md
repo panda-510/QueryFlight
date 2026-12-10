@@ -1,0 +1,31 @@
+# Progress
+
+## 2026-12-09 — Day 1 publication
+
+- Publication approved by the owner; pushed `develop` and `feature/01-foundation` without changing `main` or repository visibility.
+- Opened [PR #1](https://github.com/panda-510/QueryFlight/pull/1) into `develop`, with implementation details, architecture decisions, actual test results, screenshots and limitations.
+- Reviewed both outgoing commits (86 unique file versions): targeted credential/generated-file checks found no matches. Local environment secrets, databases, dependencies and build output remain excluded. Screenshot/lockfile artifacts are intentional.
+- At head `4e62347`, both [push CI](https://github.com/panda-510/QueryFlight/actions/runs/48361243590) and [PR CI](https://github.com/panda-510/QueryFlight/actions/runs/48361283696) passed backend, frontend and Compose/browser jobs. PR logs report 20 backend tests passed (one warning) and 8 browser checks passed. Sanitized results: `evidence/day-01-github-ci.json`.
+- [Requested Codex review](https://github.com/panda-510/QueryFlight/pull/1#issuecomment-7559858934). No bot acknowledgment or submitted review was available at this evidence snapshot; integration availability is unconfirmed. No review approval or absence of defects is inferred.
+- GitHub returned HTTP 403 when inspecting branch protection, stating a plan upgrade or public repository is required. Visibility remains private. All configured jobs must pass and the owner must separately approve before merge.
+- No CI failure or confirmed review finding required an implementation change. Non-blocking Action runtime warnings are documented in `KNOWN_ISSUES.md`. This publication follow-up updates evidence/documentation only; its own checks are monitored after push and reported on the PR.
+- PR remains open and unmerged. Day 2 has not started.
+
+## 2026-12-08 — Day 1: foundation
+
+Implementation and local verification complete. Remote publication is pending approval.
+
+- Inspected starter documentation, working files, local branches and remote heads. Preserved the existing README intent, instructions, prompts and documents.
+- Established `main` → `develop` → `feature/01-foundation` locally, based on initial commit `d8204fe`. No remote changes made.
+- Added modular React/TypeScript/Tailwind/shadcn/Lucide UI and FastAPI/SQLAlchemy backend. One origin serves the app and API; API documentation assets are local.
+- Configured PostgreSQL demo storage, persistent SQLite workspace metadata, environment examples, a non-root Docker runtime and separate test services.
+- Added deterministic shop fixture, bounded product/order reads, real row counts, liveness and dependency readiness.
+- Added dashboard/navigation and clearly labeled future milestone pages. No Day 2 request or SQL tracing was implemented.
+- Added GitHub Actions jobs for backend checks with PostgreSQL, frontend checks/build, and Compose/browser checks. Remote execution is not yet claimed.
+- Verified Docker Compose startup with fresh volumes and an updated image. Both app and database reached healthy state.
+- Final local checks: 20 backend tests passed; Ruff lint/format passed; frontend ESLint, TypeScript and production build passed; 8 Chromium checks passed across desktop and mobile viewports. Actual screenshots and test summaries are in `evidence/`.
+- Remaining limitations and test-client warning are documented in `KNOWN_ISSUES.md`. Commit references and lifecycle evidence are in `../evidence/LOG.md`.
+
+Implementation commit: `3282160` — `feat(foundation): add local demo dashboard and database services`. A clean `git archive` of this commit was built and started with new, isolated PostgreSQL and SQLite volumes; readiness, shop summary, five-order response, UI and local API docs assets passed. Verification containers/volumes were then removed successfully. The primary local demo remains running. See `evidence/day-01-clean-start.txt`.
+
+Next milestone: Day 2 tracing, only after the foundation review/merge workflow. No Day 2 implementation was started.

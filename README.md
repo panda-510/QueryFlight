@@ -1,1 +1,87 @@
 # QueryFlight
+Test your backend at tomorrow’s scale, today.
+Local-first API and SQL performance laboratory for FastAPI, SQLAlchemy and PostgreSQL.
+Day 1 foundation: a React dashboard, FastAPI API, PostgreSQL synthetic shop and SQLite local metadata. Tracing, analysis, scaling, benchmarks and experiments are later milestones. See docs/PRODUCT.md and docs/PLAN.md.
+
+## Setup
+Requires Docker Engine / Docker Desktop with Docker Compose v2 or newer. The first build needs internet access to download dependencies and images. No external service account or AI API key is required.
+
+```sh
+cp .env.example .env
+# Edit POSTGRES_PASSWORD in .env to a local password before starting.
+docker compose up --build --wait --wait-timeout 180
+```
+
+Open [QueryFlight](http://127.0.0.1:8000) and choose **Run demo request**. The response comes from the local PostgreSQL database. [API documentation](http://127.0.0.1:8000/docs) and [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) describe the implemented endpoints.
+
+```sh
+curl --fail http://127.0.0.1:8000/api/health/live
+curl --fail http://127.0.0.1:8000/api/health/ready
+curl --fail 'http://127.0.0.1:8000/api/demo/orders?limit=5'
+docker compose down
+```
+
+Startup initializes a fixed `shop-v1` dataset: 12 products, 8 synthetic customers, 16 orders and 32 line items. Repeated startup preserves it. PostgreSQL and SQLite use separate named volumes. `docker compose down` preserves data; **`docker compose down --volumes` deletes this project's local demo and metadata**. Never use a production database.
+
+Environment variables are documented in [.env.example](.env.example). Compose fixes the container database host/port to `db:5432`; `POSTGRES_HOST` and `POSTGRES_PORT` select the native development connection. `APP_PORT` changes the loopback web port (default 8000). The PostgreSQL development port is loopback-only (default 5433). `METADATA_PATH` applies to native development; Compose stores SQLite at `/data/metadata.db`. No environment secrets are compiled into the frontend.
+
+### Native development
+
+Requires Node.js 24, npm, uv and Python 3.12 (uv can install it).
+
+```sh
+docker compose up -d --wait db
+cd backend
+uv sync --frozen --python 3.12
+uv run --frozen python -m app.bootstrap
+uv run --frozen uvicorn app.main:create_app --factory --reload --host 127.0.0.1 --port 8000
+```
+
+In another terminal:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the Vite URL printed by the command. Vite proxies `/api` to port 8000. To serve the production UI from FastAPI, run `npm run build` in `frontend` before starting the backend. The native commands assume the default API/database ports. If you change them, also update the Vite proxy and `PLAYWRIGHT_BASE_URL` as appropriate.
+
+### Verification
+
+```sh
+# Complete backend suite against a separate, disposable PostgreSQL database:
+docker compose --profile test run --build --rm test
+
+# From backend/:
+uv run --frozen ruff check .
+uv run --frozen ruff format --check .
+uv run --frozen pytest -q  # Unit tests; PostgreSQL tests explicitly skip here.
+
+# From frontend/:
+npm ci
+npm run lint
+npm run typecheck
+npm run build
+npx playwright install chromium
+npm run test:e2e  # Requires the Compose app on port 8000.
+```
+
+Integration tests require `RUN_POSTGRES_TESTS=1` and `POSTGRES_DB=queryflight_test`; they recreate that test database's application tables. The Compose test profile provides an isolated PostgreSQL service with temporary storage and never shares the demo volume. Stop the test database when finished with `docker compose --profile test stop test-db`.
+
+See [architecture](docs/ARCHITECTURE.md), [verification strategy](docs/TESTING.md), [progress](docs/PROGRESS.md) and [known limitations](docs/KNOWN_ISSUES.md).
+
+### Troubleshooting
+
+- Docker must be running. Check `docker compose ps` and `docker compose logs app` if readiness fails.
+- A changed password in `.env` does not change a password already stored in a PostgreSQL volume. Restore the original local value, or delete only disposable demo volumes after accepting data loss.
+- If ports are occupied, change `APP_PORT` / `POSTGRES_PORT` in `.env`.
+- Initialization refuses nonempty data without a recognized fixture marker. Use a dedicated empty demo database; do not point the app at another database.
+- `/api/health/live` checks the process; `/api/health/ready` returns HTTP 503 when either database or its initialization marker is unavailable.
+
+## Evidence
+See [evidence/README.md](evidence/README.md) and [evidence/LOG.md](evidence/LOG.md). Local verification is recorded separately from GitHub Actions and public release status.
+
+## Safety
+Never connect experiments to production databases. Hosted demo must use bounded synthetic fixtures.
+Day 1 binds both published services to loopback and exposes only fixed read endpoints. It has no authentication or hosted quotas and is not a public deployment. Prices are integer cents; displayed row counts and orders are actual database results, not performance measurements.

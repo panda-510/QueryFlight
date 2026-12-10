@@ -1,0 +1,91 @@
+# Evidence log
+For each session record: date; lifecycle stage; model/effort (or unknown); capability used; prompt or sanitized excerpt; actual output; tests and results; commit/PR/CI link; human decision; limitations.
+
+## 2026-12-08 — Day 1 foundation
+
+Tool: Codex desktop. Exact selected model identifier and reasoning-effort setting were not exposed in this session; both recorded as **unknown**. No model names, token counts, CI runs or performance results are inferred. No subagents were used.
+
+### Understand
+
+Prompt excerpt: “Inspect the existing repository… scaffold React + TypeScript frontend and FastAPI backend… Do not implement Day 2 functionality.”
+
+Capabilities used: local repository inspection, Git status/history/remote inspection, reading project docs and supplied skills. Initial evidence: one commit `d8204fe` on `main`, a modified README, untracked starter docs/prompts, and no application source. Remote `git ls-remote --heads origin` subsequently confirmed only `main` at the same commit. No working files were overwritten. The first turn stopped because the required `ui-review` skill was missing; the user supplied `.agents/skills/ui-review/SKILL.md` and `performance-verification/SKILL.md`, then asked to continue.
+
+Scope result: foundation only. PostgreSQL owns the synthetic shop; SQLite is local metadata storage. Tracing, SQL analysis, scale jobs, benchmarking, index experiments and baselines remain unimplemented.
+
+### Plan
+
+Capabilities used: architecture reasoning, documented scope and branch planning. Created local `develop` from verified `main`, then `feature/01-foundation` from `develop`. Chosen flow: bootstrap fixed fixtures → one FastAPI process serves API and React build → dashboard issues real, bounded shop requests. Reused the project palette and navigation. Separate disposable PostgreSQL test service avoids changing the demo during verification. Decisions and module boundaries are recorded in `docs/DECISIONS.md` and `docs/ARCHITECTURE.md`.
+
+### Build
+
+Capabilities used: source/configuration editing, locked dependency installation, shadcn component generation, Docker builds and documentation. Added the runnable app, typed response schemas, deterministic fixture, health checks, persistent SQLite workspace, reusable UI elements, environment example, Docker Compose and GitHub Actions. The official shadcn Button was generated and adapted to the local class utility and individual Radix Slot package. Tailwind uses the official Vite plugin. No runtime AI SDK, external API credential or fabricated performance display was added.
+
+Reference documentation consulted: [shadcn Button](https://ui.shadcn.com/docs/components/button) and [Tailwind Vite integration](https://tailwindcss.com/docs/installation/using-vite). These informed setup, not claims of executed verification.
+
+### Test and review
+
+Executed commands and observed results:
+
+| Command | Actual result |
+|---|---|
+| `docker compose up --build --wait --wait-timeout 180` | Fresh PostgreSQL/metadata volumes created; database and app healthy. Rebuilt final image and both healthy again. |
+| `docker compose --profile test run --build --rm test` | Final corrected test image: **20 passed, 1 warning in 1.21s**; real PostgreSQL 17 and SQLite |
+| From backend: `.venv/bin/ruff check .` | All checks passed |
+| From backend: `.venv/bin/ruff format --check .` | 14 files already formatted |
+| From frontend: `npm run lint` | Passed with zero warnings |
+| From frontend: `npm run typecheck` | Passed |
+| From frontend: `npm run build` | Passed; production UI and local Swagger assets emitted |
+| From frontend: `npm run test:e2e` | **8 passed (2.6s)** across 1440×1100 and 390×844 Chromium viewports |
+| `git diff --check` | Passed before staging |
+
+Backend integration assertions cover deterministic reseeding, no duplicate fixture data, relational joins, order totals/pagination, input bounds, timeout configuration, SQLite persistence, unrecognized-data refusal and sanitized HTTP 503 dependency failures. Browser assertions cover real five-order requests, navigation/direct reload, skip-link keyboard focus, document overflow, no page errors, recovery states and API documentation without external requests.
+
+Screenshots in `screenshots/` are actual Playwright captures. `overview` and `response` use the real PostgreSQL-backed API. `loading`, `error` and `empty` deliberately gate/intercept responses to inspect UI states; they are not backend performance evidence. Visual inspection covered desktop and mobile layouts, successful response, loading, error and empty states. No clipping or document overflow was observed in the reviewed views. This was Codex self-review, not independent human approval or a complete accessibility audit.
+
+Confirmed fixes: initial Ruff formatting; nested virtual environment entering Docker test context; redundant generated UI dependencies; unsupported ESLint version; API docs external assets and native development routing. Initial unit-only run was 3 passed / 16 skipped; integration skips were resolved by running the explicit PostgreSQL test profile. A later local-docs unit test brought the complete suite to 20 tests. One harmless Starlette test-client deprecation remains and is disclosed in `docs/KNOWN_ISSUES.md`.
+
+Human decisions: requested Day 1 scope and local commits; supplied missing skills; no push, merge, hosted deployment or release approval given. GitHub Actions is configured but has not run remotely. No benchmark improvements or release readiness beyond this local foundation are claimed.
+
+### Commit and clean-source verification
+
+Local implementation commit: `3282160` — `feat(foundation): add local demo dashboard and database services`. Before committing, reviewed the staged configuration/source, ran `git diff --cached --check`, and checked all staged content for the actual ignored local password without displaying its value. Removed trailing whitespace found in the draft PR and output excerpts. No `.env`, virtual environment, node_modules or build output was staged.
+
+Exported `git archive 3282160` into a new temporary directory, generated a separate local password without printing it, and ran `docker compose -p <unique-verification-project> up --build --wait --wait-timeout 180` with unused loopback ports. This used a clean source tree and new database volumes; normal Docker layer caching remained enabled. Verified readiness JSON, 16-order fixture count, five-order API result, root HTML, docs HTML and local Swagger bundle. All passed. Removed only this verification project's containers/network/volumes; cleanup exited 0. Actual result: `day-01-clean-start.txt`.
+
+This evidence follow-up changes documentation only. The implementation remains exactly the code verified at `3282160`. No PR/CI link exists before an approved push.
+
+## 2026-12-09 — Day 1 publication and remote verification
+
+Tool: Codex desktop with Git, GitHub CLI and the PR attachment tool. Exact selected model and reasoning effort remain unknown. No subagents used. Prompt excerpt: “Day 1 implementation is approved for publication… Do not merge the PR until all required checks pass and I approve it… Do not start Day 2.”
+
+### Review and publish
+
+- Working tree and index were clean. Reviewed the two outgoing commits, 86 unique file versions, tracked-file inventory, ignore/build-context rules, screenshot purpose, and committed evidence for credentials, confidential data and unnecessary generated artifacts. Targeted scans checked private-key/GitHub/AWS/API-token signatures, credentialed URLs and the actual local password without printing it. Zero findings. The ten synthetic UI screenshots (about 1.3 MB) and dependency lockfiles are intentional. No claim of an exhaustive secret-detection guarantee is made.
+- Verified `origin` is `https://github.com/panda-510/QueryFlight.git`, visibility **PRIVATE**, default branch `main`, and only remote `main` existed at `d8204fe`. Preserved visibility and history. `git push --atomic -u origin develop feature/01-foundation` succeeded.
+- Created [PR #1](https://github.com/panda-510/QueryFlight/pull/1), `feature/01-foundation` → `develop`, titled “feat(foundation): establish local QueryFlight demo and dashboard”. Description includes implementation flow, decisions, real local results, committed screenshots and limitations. Attached the PR to this Codex task.
+
+### Remote CI results
+
+Observed source head: `4e62347aadcacd28733d4b7f63a739e6036827b6`.
+
+| Run | Event | Actual conclusion |
+|---|---|---|
+| [48361243590](https://github.com/panda-510/QueryFlight/actions/runs/48361243590) | push | success |
+| [48361283696](https://github.com/panda-510/QueryFlight/actions/runs/48361283696) | pull_request | success |
+
+The PR run's backend, frontend and Compose/browser jobs all passed. Retrieved actual completed logs: Ruff passed; 14 Python files already formatted; **20 backend tests passed, 1 warning in 2.27s**; frontend lint/typecheck/build succeeded; Compose startup succeeded; **8 Playwright checks passed in 11.1s**. Uploaded `browser-evidence` artifact ID `16313455571` was present and unexpired, size 1,316,875 bytes. Sanitized job URLs, timestamps and selected output appear in `day-01-github-ci.json`; raw logs and credentials are not committed.
+
+GitHub emitted non-blocking Node 20 Action runtime deprecation warnings (checkout/setup-node/setup-uv/upload-artifact); all jobs ran successfully under the runner's Node 24 policy. The existing Starlette test-client warning remains. There were no CI failures to reproduce or fix in these runs.
+
+### Review status and constraints
+
+[Posted `@codex review`](https://github.com/panda-510/QueryFlight/pull/1#issuecomment-7559858934). No acknowledgment, inline findings or submitted review was available at this snapshot. The installed-app listing endpoint returned HTTP 403 because the CLI token is not a GitHub App user token, so integration availability could not be independently confirmed. A review request is not a completed review or approval. The built-in check diagnostics connection was unavailable; authenticated GitHub CLI supplied the actual CI evidence instead.
+
+Branch-protection inspection returned HTTP 403 with GitHub's plan-upgrade/public-repository requirement. No visibility, plan or protection change was made. The user's requirement still applies: all configured checks must pass and separate approval is required before merging. PR remains open; no merge, release or Day 2 implementation was performed.
+
+This follow-up changes only documentation and evidence. The CI results above are explicitly tied to the observed head; checks for the evidence commit are monitored after pushing and the current result is reported in the PR description and task response, avoiding a self-referential evidence-commit loop.
+
+## 2026-12-11 — Local fallback review
+
+See [DAY_01_REVIEW.md](DAY_01_REVIEW.md) for method, independence limitations, findings, dispositions and actual verification. No GitHub Codex review occurred. No blocking finding or application source change; fresh local checks passed after starting the stopped Docker daemon. Final documentation-head CI is reported on PR #1. Merge awaits explicit owner approval.

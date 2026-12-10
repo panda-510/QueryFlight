@@ -1,0 +1,42 @@
+{
+  "databaseId": 48361283696,
+  "event": "pull_request",
+  "headSha": "4e62347aadcacd28733d4b7f63a739e6036827b6",
+  "status": "completed",
+  "conclusion": "success",
+  "url": "https://github.com/panda-510/QueryFlight/actions/runs/48361283696",
+  "jobs": [
+    {
+      "name": "backend",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/panda-510/QueryFlight/actions/runs/48361283696/job/148508201408",
+      "startedAt": "2026-12-09T17:24:43Z",
+      "completedAt": "2026-12-09T17:25:17Z"
+    },
+    {
+      "name": "frontend",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/panda-510/QueryFlight/actions/runs/48361283696/job/148508201789",
+      "startedAt": "2026-12-09T17:24:42Z",
+      "completedAt": "2026-12-09T17:25:13Z"
+    },
+    {
+      "name": "compose-browser",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/panda-510/QueryFlight/actions/runs/48361283696/job/148508201815",
+      "startedAt": "2026-12-09T17:24:42Z",
+      "completedAt": "2026-12-09T17:26:25Z"
+    }
+  ],
+  "output_excerpts": [
+    "backend\tRun uv run --frozen ruff check .\t2026-12-09T17:25:05.8974523Z All checks passed!",
+    "backend\tRun uv run --frozen ruff format --check .\t2026-12-09T17:25:05.9339710Z 14 files already formatted",
+    "backend\tRun uv run --frozen pytest -q\t2026-12-09T17:25:09.9198750Z 20 passed, 1 warning in 2.27s",
+    "frontend\tRun npm run build\t2026-12-09T17:25:09.1041996Z \u2713 built in 2.94s",
+    "compose-browser\tRun docker compose up --build --wait --wait-timeout 180\t2026-12-09T17:25:17.7468786Z #22 8.140 \u2713 built in 2.96s",
+    "compose-browser\tRun npm ci && npx playwright install --with-deps chromium && npm run test:e2e\t2026-12-09T17:26:18.3111650Z   8 passed (11.1s)"
+  ]
+}

@@ -1,0 +1,29 @@
+from pathlib import Path
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
+
+    postgres_host: str = "127.0.0.1"
+    postgres_port: int = Field(default=5433, ge=1, le=65535)
+    postgres_user: str = "queryflight"
+    postgres_password: SecretStr
+    postgres_db: str = "queryflight_demo"
+    metadata_path: Path = Path("./data/metadata.db")
+    static_dir: Path = Path("../frontend/dist")
+    docs_dir: Path = Path("../frontend/node_modules/swagger-ui-dist")
+
+    @property
+    def database_url(self) -> URL:
+        return URL.create(
+            "postgresql+psycopg",
+            username=self.postgres_user,
+            password=self.postgres_password.get_secret_value(),
+            host=self.postgres_host,
+            port=self.postgres_port,
+            database=self.postgres_db,
+        )
