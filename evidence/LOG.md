@@ -136,3 +136,14 @@ Local implementation and evidence are ready for meaningful commits and the expli
 ### Automate
 
 The existing GitHub Actions backend, frontend and Compose/browser jobs automatically discover the new tests. Playwright uses two workers to match the local analysis capacity; overload is tested explicitly. Remote execution is pending publication at this snapshot, not inferred from local success.
+
+
+### Day 2 publication and remote verification snapshot
+
+Published [draft PR #2](https://github.com/panda-510/QueryFlight/pull/2) from `feature/day-02-sql-analysis-engine` into `develop` under the owner's explicit Day 2 authorization. Commits: `79e0a70` preserved Day 1 evidence; `780430d` backend; `ba8a55f` UI; `901f9b5` documentation/local verification. Reviewed all four outgoing commits (48 unique file versions): targeted credential patterns and unnecessary generated-artifact checks found no matches. Repository visibility and develop/main were not changed.
+
+At head `901f9b53a7c9780cfe27a5a42110ed606cf5f312`, all six checks passed: [push run 48873657183](https://github.com/panda-510/QueryFlight/actions/runs/48873657183) and [PR run 48873699343](https://github.com/panda-510/QueryFlight/actions/runs/48873699343), each with backend, frontend and Compose/browser jobs. PR logs report 104 backend tests passed (one warning) and 14 browser checks passed. Machine-readable snapshot: `evidence/day-02-github-ci.json`. No CI failures required fixes.
+
+[Requested @codex review](https://github.com/panda-510/QueryFlight/pull/2#issuecomment-7634596417). At this snapshot only the owner's request comment exists; submitted reviews and inline review comments are empty. Integration availability remains unconfirmed. No GitHub Codex review, approval, or independent human/agent review is claimed. The separate same-assistant local review and resolved findings are in `evidence/day-02-review.md`.
+
+This evidence-only follow-up is checked again after push; its own result is reported on the PR to avoid claiming checks before they run or creating a self-referential evidence-commit loop. PR remains draft and unmerged. Owner approval is required before merge; Day 3 has not started. The temporary native server was stopped; the verified Compose application remains running locally.

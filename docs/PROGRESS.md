@@ -7,7 +7,7 @@
 - Final local verification: 104 backend tests passed against isolated PostgreSQL (one test-client deprecation warning), 14 Chromium checks passed across desktop/mobile including all Day 1 journeys, Ruff lint/format and frontend lint/format/typecheck/build passed, Compose app/database healthy.
 - Inspected all ten Day 2 state screenshots. Fixed rule false positives, CTE scope, comment handling, window classification, editor labeling and test-evidence issues. See `evidence/day-02-review.md` for the same-assistant local review and limitations.
 - Preserved historical Day 1 screenshots; Day 2 evidence is separate. No runtime tracing, SQL execution, simulation, index experimentation or rewriting was added.
-- Publication and remote CI are pending at this local snapshot. No merge or Day 3 is authorized. Actual remote results will be appended after publication.
+- Published [draft PR #2](https://github.com/panda-510/QueryFlight/pull/2). All six push/PR checks passed at `901f9b5`; PR logs confirm 104 backend and 14 browser tests. No Codex review response or submitted review exists at the snapshot. This evidence-only follow-up is verified separately after push; see the PR for latest-head checks. No merge or Day 3 is authorized.
 
 ## 2026-12-11 — Day 1 merged
 
