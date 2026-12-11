@@ -83,3 +83,16 @@
     background: #dbeafe;
   }
 }
+
+/* Keep long SQL lines inside the editor, not the page. */
+.cm-editor {
+  min-width: 0;
+  font-size: 13px;
+}
+.cm-scroller {
+  overflow: auto;
+}
+.cm-editor.cm-focused {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}

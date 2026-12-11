@@ -1,5 +1,6 @@
 import {
   Activity,
+  Braces,
   ArrowLeft,
   ArrowUpRight,
   ChartNoAxesCombined,
@@ -13,16 +14,18 @@ import {
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
+import { Analyzer } from "@/pages/analyzer";
 import { Overview } from "@/pages/overview";
 import { cn } from "@/lib/utils";
 
 const navigation = [
   { path: "/", title: "Overview", icon: House },
+  { path: "/analyzer", title: "SQL Analyzer", icon: Braces },
   {
     path: "/traces",
     title: "Traces",
     icon: Activity,
-    day: 2,
+    day: 3,
     description: "Inspect individual requests and their SQL queries.",
   },
   {
@@ -78,7 +81,7 @@ export function App() {
         </div>
         <nav
           aria-label="Main navigation"
-          className="grid grid-cols-3 gap-1 px-3 pb-3 sm:grid-cols-5 lg:flex lg:flex-col lg:px-4"
+          className="grid grid-cols-3 gap-1 px-3 pb-3 sm:grid-cols-6 lg:flex lg:flex-col lg:px-4"
         >
           {navigation.map(({ path, title, icon: Icon }) => (
             <NavLink
@@ -112,7 +115,7 @@ export function App() {
             </p>
           </div>
           <p className="mt-5 px-1 font-mono text-[10px] text-muted-foreground">
-            v0.1.0 / foundation
+            v0.1.0 / static analysis
           </p>
         </div>
       </aside>
@@ -145,6 +148,7 @@ export function App() {
         >
           <Routes>
             <Route path="/" element={<Overview />} />
+            <Route path="/analyzer" element={<Analyzer />} />
             {navigation
               .filter((item) => item.day)
               .map(({ path, title, icon, day, description }) => (
@@ -197,7 +201,7 @@ export function App() {
           </Routes>
           <footer className="mt-10 flex flex-wrap justify-between gap-2 border-t pt-5 text-xs text-muted-foreground">
             <span>QueryFlight · Local-first API & SQL Performance Lab</span>
-            <span>Foundation / Day 01</span>
+            <span>SQL analysis / Day 02</span>
           </footer>
         </main>
       </div>
