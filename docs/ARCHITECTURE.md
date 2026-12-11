@@ -8,7 +8,7 @@ API contracts: typed schemas for traces, findings, runs, experiments, baselines 
 
 ## Day 1 implementation boundary
 
-The preceding sections define the intended architecture across the ten-day plan. Only the foundation below is implemented. No tracing middleware, SQL event collection, analysis, jobs, benchmarks or baseline contracts have been added prematurely.
+The preceding sections define the intended architecture across the ten-day plan. This section records the Day 1 baseline; the Day 2 addition is described below. No tracing middleware, SQL event collection, analysis, jobs, benchmarks or baseline contracts have been added prematurely.
 
 | Module | Responsibility |
 |---|---|
@@ -30,6 +30,10 @@ Startup: Compose waits for PostgreSQL → bootstrap acquires a transaction-scope
 
 Request flow: React fetch → FastAPI route → request-scoped SQLAlchemy session → fixed PostgreSQL SELECT → Pydantic response → dashboard. Orders use eager relationship loading and integer cent totals. No request timing or tracing is recorded. SQLite stores workspace name and initialization timestamp, leaving future trace/run schemas to their milestones.
 
-Routes: `GET /api/health/live`, `/api/health/ready`, `/api/demo/summary`, `/api/demo/products`, `/api/demo/orders`, `/api/demo/orders/{order_id}`. List inputs use `limit=1..100`, `offset=0..1000`; IDs are bounded positive integers. No public write, SQL, URL, credential or shell-execution endpoint exists. PostgreSQL connection and pool acquisition have 5-second limits; statements have a 3-second timeout. SQLite lock wait is 3 seconds; browser requests time out after 15 seconds.
+Routes: `GET /api/health/live`, `/api/health/ready`, `/api/demo/summary`, `/api/demo/products`, `/api/demo/orders`, `/api/demo/orders/{order_id}`. List inputs use `limit=1..100`, `offset=0..1000`; IDs are bounded positive integers. At the Day 1 baseline, no public write, SQL, URL, credential or shell-execution endpoint existed. Day 2 accepts SQL for parsing only. PostgreSQL connection and pool acquisition have 5-second limits; statements have a 3-second timeout. SQLite lock wait is 3 seconds; browser requests time out after 15 seconds.
 
 Compose uses one application process, separate persistent database volumes, a non-root runtime user and loopback-only published ports. The `test` profile has a distinct, disposable PostgreSQL database. Future public hosting requires the quota and isolation controls described above.
+
+## Day 2 static analysis boundary
+
+The owner replaced the original Day 2 tracing scope with static SQL analysis. `app/analysis/` separates contracts, parser, structure extraction, versioned fingerprinting, callable rules, orchestration, bounded subprocess execution and HTTP routing. `POST /api/analysis/sql` has no database dependency and never executes submitted SQL. `/analyzer` uses local CodeMirror assets and typed HTTP results. No analysis is persisted in SQLite. See [SQL_ANALYSIS.md](SQL_ANALYSIS.md) for the full flow, bounds, rule catalog and caveats. Runtime tracing, EXPLAIN, simulation, benchmarks, indexes and rewriting remain unimplemented.
