@@ -176,3 +176,11 @@ def test_relational_integrity(engine):
     with Session(engine) as session:
         assert session.scalar(select(func.count()).select_from(Order).join(Customer)) == 16
         assert session.scalar(select(func.count()).select_from(OrderItem).join(Product)) == 32
+
+
+def test_static_analysis_does_not_modify_demo(client):
+    before = client.get("/api/demo/orders").json()
+    response = client.post("/api/analysis/sql", json={"sql": "DELETE FROM orders"})
+    assert response.status_code == 200
+    assert response.json()["findings"][0]["rule_id"] == "QF003"
+    assert client.get("/api/demo/orders").json() == before
