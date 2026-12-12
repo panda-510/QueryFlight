@@ -6,7 +6,7 @@ Documentation-only correction to approved commit `8522473` on `codex/product-vis
 
 Resolved the incomplete project-detection requirement and recorded all ten P1 and eight P2 items. Mandatory P0 remains the priority; P1 depends on reliable P0 and available pre-freeze time; P2 is excluded from the challenge. The five-minute target is still unverified. Remaining feasibility risks concern isolated experiments and CLI/budget/onboarding integration before the freeze; any smaller P0 implementation or scope reduction requires approval.
 
-No working source code, tests, dependencies, workflows or benchmark artifacts changed. Day 4 is Request Explorer and remains unstarted. Publication and merge are authorized conditionally; actual results are recorded in evidence/LOG.md and on the PR after they exist. Earlier entries below are historical snapshots; their unresolved freeze/truncation and publication restrictions are superseded by this owner's request.
+No working source code, tests, dependencies, workflows or benchmark artifacts changed. Day 4 is Request Explorer and remains unstarted. Published [documentation PR #4](https://github.com/panda-510/QueryFlight/pull/4), including roadmap commit `076b0d2`. Merge is authorized conditionally; this publication snapshot precedes latest-head verification. Actual final CI and merge results are recorded on PR #4 after they exist; evidence/LOG.md records the observed publication state. Earlier entries below are historical snapshots; their unresolved freeze/truncation and publication restrictions are superseded by this owner's request.
 
 ## 2026-12-12 — Product vision and enterprise requirements update
 
