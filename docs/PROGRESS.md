@@ -1,5 +1,15 @@
 # Progress
 
+## 2026-12-12 — Day 3 runtime instrumentation
+
+Implementation: opt-in ASGI request context, removable SQLAlchemy event listeners, bounded immutable in-memory traces, runtime SQL sanitization reusing Day 2, optional source metadata and a separate read-only local demo. No frontend redesign, trace exporter, persistent history or advanced analysis. Started from verified develop `aabbf61` on `feature/day-03-runtime-instrumentation` with a clean tree.
+
+Local backend verification: 132 tests passed against isolated PostgreSQL (including all 104 Day 1/2 tests). Ruff lint/format and frontend lint/format/typecheck/build passed. Compose reached healthy app/database state after retrying one registry TLS timeout. Final browser/remote CI status is recorded in evidence/LOG.md as it becomes available.
+
+Actual overhead experiment: 500 measured requests per mode; baseline p50 0.4085415 ms / p95 0.554042 ms; instrumented p50 0.428146 ms / p95 0.517709 ms; median difference +0.0196045 ms; zero errors. Warm cache, source capture disabled, concurrency one, in-process HTTP client, real PostgreSQL. Not a general overhead or speedup claim. Same-assistant local review and limitations: evidence/day-03-review.md and docs/RUNTIME.md.
+
+Publication is authorized by the Day 3 request; draft PR/CI links will be recorded after creation. Merge requires separate approval. Day 4 has not started.
+
 ## 2026-12-12 — Day 2 static analysis, local verification complete
 
 - Implemented the owner-approved replacement for the original Day 2 tracing scope: SQLGlot PostgreSQL AST extraction, query structure, versioned fingerprints and seven independently testable static rules.
