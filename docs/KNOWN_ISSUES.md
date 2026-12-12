@@ -1,9 +1,18 @@
 # Known issues
-Day 2 assessment: 2026-12-12. Historical Day 1 workflow entries are retained below.
+Current requirements assessment: 2026-12-13. Historical workflow entries are retained below.
+
+## Product update constraints
+
+- Resolved on 2026-12-13: the owner supplied “Basic automatic project detection,” the complete P1/P2 lists and an authoritative daily schedule. Prior unresolved requirements/freeze decisions are superseded by [PLAN.md](PLAN.md).
+- Delivery is strictly 20 days total: Days 1–3 complete, 17 days remaining, final feature freeze on Day 15, and absolute release/submission deadline on Day 20. No extra buffer. Days 16–20 are not feature-development time.
+- Feasibility risk: isolated experiments, basic three-mode workflows and CLI/budget/onboarding integration must be reliable before the freeze. Defer P1 first; report risks immediately and seek approval for any smaller mandatory implementation or explicit P0 reduction. Do not extend the deadline or trade away security, correctness or usability.
+- Database-only connections/plans, API-only benchmarking, Request Explorer, N+1, laboratory, CLI, budgets and performance gates remain unimplemented. Existing instrumentation, static analysis and development CI must not be presented as the complete platform.
+- Five-minute onboarding and one-command existing-project setup are unverified targets. P1 retention/sampling/reports and P2 enterprise integrations remain proposals. Existing runtime masking/collection has the limitations below; basic sensitive-data masking remains P0.
+- Day 4 remains focused on Request Explorer and has not started. This task changes documentation only.
 
 | Severity / status | Issue | Reproduction / actual behavior | Expected follow-up |
 |---|---|---|---|
-| Scope / planned | Performance features are not implemented | Open Traces, Scale Lab, Experiments or Baselines: explicit planned-state page | Implement only on their assigned days; static SQL analysis is implemented; runtime performance functionality remains deferred |
+| Scope / planned | Performance workflow UI is not implemented | Open Traces, Scale Lab, Experiments or Baselines: explicit planned-state page | Implement only after milestone approval; static analysis and opt-in Day 3 instrumentation exist, later workflow features remain proposed |
 | Review / pending | Codex review availability is unconfirmed | [Review request posted on PR #1](https://github.com/panda-510/QueryFlight/pull/1#issuecomment-7559858934); no acknowledgment or submitted review at this snapshot | Await actual review; repository owner may need to enable the integration; do not infer approval |
 | Workflow / limitation | Private-repository branch protection unavailable under current plan | GitHub returned HTTP 403 with an upgrade/public-repository requirement | Keep visibility unchanged; manually require successful configured checks and separate owner approval before merging |
 | Low / open | GitHub Actions runtime warnings | Initial successful remote runs warn that checkout v4, setup-node v4, setup-uv v6 and upload-artifact v4 target Node 20 and run under forced Node 24 | Track a future Action version update; all configured jobs currently pass |

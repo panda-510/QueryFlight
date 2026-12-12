@@ -1,7 +1,13 @@
 # QueryFlight
 Test your backend at tomorrow’s scale, today.
 Local-first API and SQL performance laboratory for FastAPI, SQLAlchemy and PostgreSQL.
-Implemented: React dashboard, FastAPI API, PostgreSQL synthetic shop, SQLite local metadata and Day 2 static PostgreSQL SQL Analyzer. Runtime tracing, scaling, benchmarks and experiments remain later milestones. See docs/PRODUCT.md and docs/PLAN.md.
+Implemented: React dashboard, FastAPI API, PostgreSQL synthetic shop, SQLite local metadata, static PostgreSQL SQL Analyzer and opt-in Day 3 runtime instrumentation. Request Explorer, runtime N+1 detection, scaling, general benchmarking and index experiments remain proposed. See [product vision and integration modes](docs/PRODUCT.md) and [the revised roadmap](docs/PLAN.md).
+
+The long-term goal is minimal-effort integration into existing projects through independent database-only, API-only and full instrumentation modes. CLI, imports, cross-language SDKs, enterprise regression workflows and a five-minute onboarding target are requirements, not verified capabilities. Core runtime stays local-first and independent of runtime AI; optional future GitHub/GitLab integrations require network access.
+
+## Delivery status
+
+Days 1–3 are complete; 17 days remain in the strict 20-day plan. Day 4 is Request Explorer and has not started. Day 15 is the final feature freeze; Days 16–20 are reserved for verification, packaging, documentation and release/submission. Day 20 is the absolute internal deadline, with no extension or extra buffer. See the [authoritative roadmap](docs/PLAN.md) and [mandatory P0, optional P1 and post-hackathon P2 scope](docs/PRODUCT.md). P1 requires reliable P0 and time before the freeze; P2 is excluded from this challenge.
 
 ## Setup
 Requires Docker Engine / Docker Desktop with Docker Compose v2 or newer. The first build needs internet access to download dependencies and images. No external service account or AI API key is required.
@@ -88,7 +94,7 @@ Day 1 binds both published services to loopback and exposes only fixed read endp
 
 ## Day 2: SQL Analyzer
 
-Open [the local SQL Analyzer](http://localhost:8000/analyzer) after starting Compose. Analyze one synthetic PostgreSQL statement to inspect its AST, tables/columns/joins, clauses, versioned fingerprint and seven deterministic static rules. SQL is parsed only: no execution, persistence, runtime AI, EXPLAIN or performance measurements. See [the analysis contract and limitations](docs/SQL_ANALYSIS.md). Runtime tracing and later milestones remain deferred.
+Open [the local SQL Analyzer](http://localhost:8000/analyzer) after starting Compose. Analyze one synthetic PostgreSQL statement to inspect its AST, tables/columns/joins, clauses, versioned fingerprint and seven deterministic static rules. SQL is parsed only: no execution, persistence, runtime AI, EXPLAIN or performance measurements. See [the analysis contract and limitations](docs/SQL_ANALYSIS.md). Opt-in runtime instrumentation is separate, as described below.
 
 ## Day 3: runtime instrumentation foundation
 

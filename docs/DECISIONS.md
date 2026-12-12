@@ -1,6 +1,27 @@
 # Decisions
 Proposed: narrow stack, local-first, no runtime AI, fixed hosted scenarios. Confirm against existing repository. Record date, decision, alternatives and rationale.
 
+## 2026-12-13 — Strict delivery and finalized priorities
+
+- Accept the owner's authoritative 20-day schedule: Days 1–3 complete, 17 days remain; Day 15 final feature freeze and Day 20 absolute internal release/submission deadline. No buffer or extension. Days 16–20 are for verification, necessary defect fixes, packaging, documentation and release/submission, never new features.
+- Supersede the prior freeze, provisional future-day assignments and incomplete P1 item. “Basic automatic project detection” is now explicit. PRODUCT.md records all ten P1 items and eight P2 items; P2 cannot be implemented during the challenge.
+- Preserve P0 and the three independent modes. Basic baseline/budget evaluation is P0; cross-branch comparison is P1. Local Docker/offline operation is distinct from P2 centralized deployment. Day 4 is Request Explorer only; reuse Day 3 instrumentation.
+- Prefer complete tested workflows. Defer P1 until P0 is reliable and time remains before the freeze. Report feasibility risks immediately and request approval for smaller mandatory implementations or scope reductions; do not trade away security, correctness or usability.
+- Archive starter prompt instructions in place with explicit superseded notices, preserving historical text while directing all active work to PLAN.md. Historical entries below remain evidence of prior decisions, not current schedule instructions.
+- Continue codex/product-vision-update; the owner authorizes this documentation PR's push and conditional history-preserving merge after successful required checks, no conflicts and normal branch-protection enforcement. No Day 4 implementation or product release is authorized.
+
+## 2026-12-12 — Product vision and integration requirements
+
+Historical snapshot: the schedule/freeze and incomplete-P1 decisions in this section were superseded by the 2026-12-13 decision above.
+
+- Adopt the owner's broader platform vision as proposed requirements, preserving the implemented Day 1–3 baseline and deterministic local-first runtime. This is documentation work, not Day 4 authorization.
+- Plan three independent modes rather than requiring an SDK for every workflow. Database-only uses explicitly configured least-privilege PostgreSQL access; API-only measures authorized HTTP workloads without claiming internal SQL attribution; full instrumentation reuses Day 3.
+- Promote core CLI, basic API/database modes, performance budgets and a GitHub Actions regression gate into mandatory P0. Retire conflicting earlier optional classifications; retain imports as optional P1 and undated enterprise/cross-language proposals separately.
+- Retain current modules rather than build speculative adapters. Document framework, ORM, database, workload, benchmark, collection, analysis, reporting and regression boundaries; add interfaces only for real consumers.
+- Separate offline/self-hosted runtime from initial artifact acquisition and optional network-dependent repository integrations. Keep credentials and connectors outside the local analysis requirement.
+- Treat five-minute onboarding as a usability target with a recorded measurement protocol, not a verified installation-time claim. Existing Compose and Day 3 privacy controls do not imply one-command project onboarding or comprehensive masking.
+- Replace provisional future day assignments with a dependency roadmap. Preserve the AGENTS.md Day 8 freeze pending explicit revision; do not invent a schedule fitting expanded P0 into 20 days. The attachment ends mid-P1 bullet, so record that gap instead of inventing its continuation.
+
 ## 2026-12-08 — Day 1 foundation
 
 - Confirmed the repository had no application implementation; retained the starter documents and milestone scope. Local `main` and remote `main` both pointed to `d8204fe`; created `develop` there, then `feature/01-foundation` from `develop`. No push or merge is authorized yet.
