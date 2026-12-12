@@ -11,80 +11,80 @@
     {
       "baseline": {
         "samples": 100,
-        "p50_ms": 0.387771,
-        "p95_ms": 0.423833
+        "p50_ms": 0.40589600000000003,
+        "p95_ms": 0.630584
       },
       "instrumented": {
         "samples": 100,
-        "p50_ms": 0.431937,
-        "p95_ms": 0.487459
+        "p50_ms": 0.491854,
+        "p95_ms": 0.517666
       }
     },
     {
       "instrumented": {
         "samples": 100,
-        "p50_ms": 0.4205415,
-        "p95_ms": 0.450125
+        "p50_ms": 0.499583,
+        "p95_ms": 0.598875
       },
       "baseline": {
         "samples": 100,
-        "p50_ms": 0.45710399999999995,
-        "p95_ms": 0.668167
+        "p50_ms": 0.47718700000000003,
+        "p95_ms": 0.588958
       }
     },
     {
       "baseline": {
         "samples": 100,
-        "p50_ms": 0.5001045,
-        "p95_ms": 0.531625
+        "p50_ms": 0.3895415,
+        "p95_ms": 0.440542
       },
       "instrumented": {
         "samples": 100,
-        "p50_ms": 0.49564549999999996,
-        "p95_ms": 0.599458
+        "p50_ms": 0.411729,
+        "p95_ms": 0.503917
       }
     },
     {
       "instrumented": {
         "samples": 100,
-        "p50_ms": 0.4220625,
-        "p95_ms": 0.468708
+        "p50_ms": 0.413625,
+        "p95_ms": 0.4315
       },
       "baseline": {
         "samples": 100,
-        "p50_ms": 0.4082285,
-        "p95_ms": 0.4415
+        "p50_ms": 0.388646,
+        "p95_ms": 0.424583
       }
     },
     {
       "baseline": {
         "samples": 100,
-        "p50_ms": 0.39737500000000003,
-        "p95_ms": 0.420792
+        "p50_ms": 0.3933955,
+        "p95_ms": 0.427208
       },
       "instrumented": {
         "samples": 100,
-        "p50_ms": 0.422146,
-        "p95_ms": 0.457417
+        "p50_ms": 0.420458,
+        "p95_ms": 0.455167
       }
     }
   ],
   "warmup_per_mode_per_round": 20,
   "baseline": {
     "samples": 500,
-    "p50_ms": 0.4085415,
-    "p95_ms": 0.554042
+    "p50_ms": 0.39820849999999997,
+    "p95_ms": 0.513625
   },
   "instrumented": {
     "samples": 500,
-    "p50_ms": 0.428146,
-    "p95_ms": 0.517709
+    "p50_ms": 0.429771,
+    "p95_ms": 0.528375
   },
-  "p50_delta_ms": 0.019604500000000025,
+  "p50_delta_ms": 0.03156250000000005,
   "errors": 0,
   "limitations": [
     "Warm normalization cache; source inspection disabled",
-    "Small synthetic workload, shared local machine, no universal overhead guarantee",
+    "Small synthetic workload on a shared machine; no universal overhead guarantee",
     "Includes framework, threadpool, pool pre-ping, DB and client overhead",
     "Query duration excludes result fetch, commit and connection acquisition"
   ]

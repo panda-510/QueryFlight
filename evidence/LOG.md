@@ -179,3 +179,12 @@ All six checks passed at `5ac35174f936d833917c6ad569f6274ad5596dce`: [push workf
 [Requested @codex review](https://github.com/panda-510/QueryFlight/pull/3#issuecomment-7649256558). At inspection only the owner's request comment existed; submitted reviews and inline review findings were empty. Integration availability remains unconfirmed. No GitHub Codex review or external approval is claimed; same-assistant local review is documented in `evidence/day-03-review.md`.
 
 This documentation-only evidence follow-up is checked again after push, with final-head results recorded on the PR to avoid claiming checks before they complete. No merge is authorized and Day 4 has not started. Recommended next scope: a bounded, read-only Request Explorer over these contracts, subject to owner approval.
+
+
+### Day 3 final privacy correction
+
+A final local synthetic-input check found that SQLGlot transforms quoted JSON paths into non-Literal AST nodes, allowing initial AST-only sanitization to retain that input. Fixed by replacing literal/quoted-identifier token spans and removing comments/hints before parsing, then applying the existing fingerprint transform. Runtime namespace bumped to `qf-runtime-v2`; added JSON-path, date-unit and hint regressions. This was a same-assistant local finding, not external review.
+
+Reran the complete backend suite: **135 passed**, one existing warning; Ruff lint/format passed. Repeated the exact bounded benchmark after this functional change: 500 samples per mode, baseline p50 **0.3982085 ms** / p95 **0.513625 ms**, instrumented p50 **0.429771 ms** / p95 **0.528375 ms**, median difference **+0.0315625 ms**, zero errors. The current `day-03-benchmark.json` contains this final run; the earlier measurements above remain an explicitly historical first run. Same warm-cache/source-disabled/shared-machine caveats apply.
+
+No frontend code changed; the 14 local browser regressions already passed and final CI reruns them. The final fix's actual remote CI status is recorded on PR #3 after completion. No merge or Day 4 work is authorized.

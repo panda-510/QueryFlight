@@ -4,9 +4,9 @@
 
 Implementation: opt-in ASGI request context, removable SQLAlchemy event listeners, bounded immutable in-memory traces, runtime SQL sanitization reusing Day 2, optional source metadata and a separate read-only local demo. No frontend redesign, trace exporter, persistent history or advanced analysis. Started from verified develop `aabbf61` on `feature/day-03-runtime-instrumentation` with a clean tree.
 
-Local backend verification: 132 tests passed against isolated PostgreSQL (including all 104 Day 1/2 tests). Ruff lint/format and frontend lint/format/typecheck/build passed. Compose reached healthy app/database state after retrying one registry TLS timeout. All 14 existing browser checks passed. All six remote checks passed at `5ac3517`; see evidence/LOG.md and the PR for subsequent latest-head status.
+Local backend verification: 135 tests passed against isolated PostgreSQL (including all 104 Day 1/2 tests). Ruff lint/format and frontend lint/format/typecheck/build passed. Compose reached healthy app/database state after retrying one registry TLS timeout. All 14 existing browser checks passed. All six remote checks passed at `5ac3517`; see evidence/LOG.md and the PR for subsequent latest-head status.
 
-Actual overhead experiment: 500 measured requests per mode; baseline p50 0.4085415 ms / p95 0.554042 ms; instrumented p50 0.428146 ms / p95 0.517709 ms; median difference +0.0196045 ms; zero errors. Warm cache, source capture disabled, concurrency one, in-process HTTP client, real PostgreSQL. Not a general overhead or speedup claim. Same-assistant local review and limitations: evidence/day-03-review.md and docs/RUNTIME.md.
+Actual overhead experiment: 500 measured requests per mode; baseline p50 0.3982085 ms / p95 0.513625 ms; instrumented p50 0.429771 ms / p95 0.528375 ms; median difference +0.0315625 ms; zero errors. Warm cache, source capture disabled, concurrency one, in-process HTTP client, real PostgreSQL. Not a general overhead or speedup claim. Same-assistant local review and limitations: evidence/day-03-review.md and docs/RUNTIME.md.
 
 Published [draft PR #3](https://github.com/panda-510/QueryFlight/pull/3) into develop. Codex review was requested, but no response/submitted review was observed; local review is explicitly same-assistant self-review. Merge requires separate approval. Day 4 has not started.
 
@@ -52,3 +52,5 @@ Implementation and local verification complete. Remote publication is pending ap
 Implementation commit: `3282160` — `feat(foundation): add local demo dashboard and database services`. A clean `git archive` of this commit was built and started with new, isolated PostgreSQL and SQLite volumes; readiness, shop summary, five-order response, UI and local API docs assets passed. Verification containers/volumes were then removed successfully. The primary local demo remains running. See `evidence/day-01-clean-start.txt`.
 
 Next milestone: Day 2 tracing, only after the foundation review/merge workflow. No Day 2 implementation was started.
+
+Final privacy follow-up: sanitized literal token spans before parsing to prevent JSON-path/date-unit reclassification from retaining literal text; runtime namespace is now `qf-runtime-v2`. Three new regressions pass. The final benchmark artifact replaces the initial measurement; historical initial results remain in evidence/LOG.md. Latest fix CI is reported on the PR after execution.

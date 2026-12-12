@@ -168,7 +168,7 @@ def test_normalization_cache_is_bounded_and_oversize_omitted():
     assert normalizer.normalize("x" * 4097) == (None, None, None)
     a = normalizer.normalize("SELECT id FROM orders WHERE name='one'")
     b = normalizer.normalize("SELECT id FROM orders WHERE name='two'")
-    assert a == b and a[2].startswith("qf-runtime-v1/qf-static-v1/")
+    assert a == b and a[2].startswith("qf-runtime-v2/qf-static-v1/")
 
 
 def test_failed_collector_preserves_host_exception():
@@ -224,3 +224,18 @@ def test_streaming_completion_send_failure_and_non_http():
         assert len(collector.snapshot()) == 2
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT payload->>'private-field' FROM events",
+        "SELECT DATE_TRUNC('private-field', created_at) FROM events",
+        "SELECT /*+ private-field */ 1",
+    ],
+)
+def test_literals_reclassified_by_parser_are_sanitized(sql):
+    normalizer = SQLNormalizer()
+    result = normalizer.normalize(sql)
+    assert "private-field" not in str(result) + str(normalizer._cache)
+    assert result[0] is not None
