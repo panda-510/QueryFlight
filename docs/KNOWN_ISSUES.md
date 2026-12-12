@@ -25,3 +25,14 @@ Resolved during this session: missing project skills were supplied by the user; 
 - The local CodeMirror editor increases the app bundle to approximately 782 kB minified / 254 kB gzip, triggering Vite's size advisory. Build succeeds; no performance benchmark is claimed.
 - Only Chromium desktop/mobile viewports and the existing light theme were verified. No dark theme exists. Screen-reader, Firefox, WebKit and real-device coverage remain unverified.
 - GitHub Codex review must be confirmed from an actual response. The local review is explicitly the same assistant's self-review, not independent external approval.
+
+## Day 3 runtime limitations (2026-12-12)
+
+- Instrumentation is opt-in; the main dashboard and its planned Traces page are unchanged. The separate read-only demo has no trace-export endpoint.
+- Only PostgreSQL/psycopg sync and async SQLAlchemy engine paths are verified. No other ORM/driver certification, cross-process context propagation or raw-thread propagation is claimed.
+- Requests close at final response body. Background SQL is excluded; in-flight SQL completion after closure is dropped. Outer error handlers can generate a status the middleware never sees, represented by null.
+- SQL duration is cursor execution, not total query/transaction/ORM time. Compilation/connection failures may lack a SQL event.
+- Bounded sanitization preserves unquoted schema identifiers; it is not general confidential-query anonymization. First-seen statements are parsed synchronously; digest/sanitized-output caching amortizes repeated statements. Optional source capture adds stack-inspection cost.
+- Collection is per process and in memory. Custom collector callbacks must remain fast/nonblocking and bounded; fail-open catches ordinary exceptions, not blocking or resource exhaustion. No authentication, public hosting controls, persistence or Request Explorer was added.
+- The overhead result is a small warm-cache local experiment, not a performance guarantee; full configuration and actual samples are retained in evidence/day-03-benchmark.json.
+- Local review is same-assistant self-review. External Codex review status must be determined from the actual PR response, never inferred.

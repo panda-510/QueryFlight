@@ -37,3 +37,7 @@ Compose uses one application process, separate persistent database volumes, a no
 ## Day 2 static analysis boundary
 
 The owner replaced the original Day 2 tracing scope with static SQL analysis. `app/analysis/` separates contracts, parser, structure extraction, versioned fingerprinting, callable rules, orchestration, bounded subprocess execution and HTTP routing. `POST /api/analysis/sql` has no database dependency and never executes submitted SQL. `/analyzer` uses local CodeMirror assets and typed HTTP results. No analysis is persisted in SQLite. See [SQL_ANALYSIS.md](SQL_ANALYSIS.md) for the full flow, bounds, rule catalog and caveats. Runtime tracing, EXPLAIN, simulation, benchmarks, indexes and rewriting remain unimplemented.
+
+## Day 3 opt-in runtime foundation
+
+`app/instrumentation/` adds pure ASGI request context, engine-scoped removable SQLAlchemy listeners, frozen trace contracts and a bounded in-memory collector. It reuses Day 2 parsing/fingerprints with stricter runtime redaction. The existing dashboard/app remains unchanged; a separate small loopback demo exercises one query, multiple queries and controlled failure. See [RUNTIME.md](RUNTIME.md) for lifecycle, supported configurations, developer integration, timing semantics, bounds and known limitations. No Request Explorer or persistent trace history is implemented.

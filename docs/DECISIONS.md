@@ -24,3 +24,13 @@ Proposed: narrow stack, local-first, no runtime AI, fixed hosted scenarios. Conf
 - Bundle CodeMirror and PostgreSQL syntax support locally, reusing existing tokens/components. Keep the existing light theme. Cancel/invalidate stale browser responses when editing; retain a server deadline after client cancellation.
 - Keep browser workers at two to match the local analyzer capacity. Test overload deterministically in the backend instead of making ordinary UI journeys race for capacity.
 - The editor adds a large-bundle build warning (about 782 kB minified / 254 kB gzip for the app bundle). It is a nonblocking local-first tradeoff for this milestone; route-level splitting is a possible later optimization, not a fabricated speed claim.
+
+## 2026-12-12 — Day 3 runtime instrumentation
+
+- Start the requested feature branch from verified local/remote develop `aabbf6129bfe8853535336b2486b141625e5a986`, with a clean working tree. No foundation rebuild or frontend change.
+- Use opt-in ASGI middleware and SQLAlchemy engine events with a ContextVar carrying lock-protected mutable request state. Close at final response body to exclude background work; retain immutable completed traces in memory.
+- Use monotonic clocks for durations and UTC only for start timestamps. Distinguish cursor execution timing from total request latency; omit an unobserved HTTP status instead of inferring one.
+- Reuse the static parser/fingerprint implementation. Runtime sanitization also removes parameter names, quoted identifiers and specialized string literals; declare a separate runtime version namespace. Cache digest keys and sanitized values only, with 128 entries; never cache raw SQL.
+- Ignore out-of-context SQL explicitly. Bound active requests, SQL events and completed traces; fail open on collector/parser failures. Suppress neither host nor genuine database exceptions. No queue/exporter/storage service.
+- Support verified psycopg sync and async engine paths. Capture source only through bounded opt-in inspection under an explicit application root. No universal ORM/driver claims.
+- Keep a separate small read-only local demo rather than adding incomplete tracing UI or modifying existing demo behavior. Benchmark identical fixed SELECT workloads with alternating baseline/instrumented rounds; no CI timing gate.

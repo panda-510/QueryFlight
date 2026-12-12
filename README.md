@@ -89,3 +89,7 @@ Day 1 binds both published services to loopback and exposes only fixed read endp
 ## Day 2: SQL Analyzer
 
 Open [the local SQL Analyzer](http://localhost:8000/analyzer) after starting Compose. Analyze one synthetic PostgreSQL statement to inspect its AST, tables/columns/joins, clauses, versioned fingerprint and seven deterministic static rules. SQL is parsed only: no execution, persistence, runtime AI, EXPLAIN or performance measurements. See [the analysis contract and limitations](docs/SQL_ANALYSIS.md). Runtime tracing and later milestones remain deferred.
+
+## Day 3: runtime instrumentation foundation
+
+An opt-in ASGI/SQLAlchemy module now associates local HTTP requests with real PostgreSQL cursor operations. The existing dashboard is unchanged. See [runtime integration, demo commands and limitations](docs/RUNTIME.md). Collection is bounded and in memory, parameters/literals are sanitized, and completed requests exclude later background SQL. The separate local example exercises healthy, multiple-query and controlled-failure endpoints. No Request Explorer or persistent trace history is included.
