@@ -13,3 +13,5 @@ Method: source inspection and targeted tests by the same implementing Codex assi
 - The benchmark alternates baseline/instrumented rounds on identical fixed SQL, uses warmups and reports actual per-round samples. Its lower observed instrumented p95 is noise in this small shared-machine experiment, not a performance improvement claim.
 
 No verified blocking issue remains in the tested scope. Limitations: local-only, in-memory, no exporter/UI/history, PostgreSQL/psycopg only, no other ORM certification, no automatic cross-thread/process propagation, no universal SQL anonymization, custom collectors can block or retain unbounded data, first-seen normalization runs on the request path, and no independent external review yet. See docs/RUNTIME.md for the full contract.
+
+Publication snapshot: [PR #3](https://github.com/panda-510/QueryFlight/pull/3), head `5ac3517`, all six configured checks successful. Codex review requested, but no bot response, submitted review or inline findings observed. Integration remains unconfirmed; no independent external approval is inferred.

@@ -168,3 +168,14 @@ This evidence-only follow-up is checked again after push; its own result is repo
 **Ship:** The Day 3 request explicitly authorizes feature push and draft PR into develop, but not merge. Actual publication links and remote CI/review status will be appended only after they exist.
 
 **Automate:** Existing CI automatically discovers the new backend tests and reruns unchanged frontend/Compose checks. The benchmark is manually reproducible and intentionally has no fragile timing threshold. Remote results are not inferred from local success.
+
+
+### Day 3 publication and remote verification
+
+Published [draft PR #3](https://github.com/panda-510/QueryFlight/pull/3) into develop under the owner's explicit authorization. Commits: `4935ebb` implementation, `1df7d88` tests/benchmark, `5ac3517` documentation and local evidence. Targeted checks of the 21 changed files found no credential-pattern matches; no environment files, databases, generated dependency/build outputs or unrelated changes were included. This is not a comprehensive secret audit.
+
+All six checks passed at `5ac35174f936d833917c6ad569f6274ad5596dce`: [push workflow](https://github.com/panda-510/QueryFlight/actions/runs/48958519438) and [PR workflow](https://github.com/panda-510/QueryFlight/actions/runs/48958553076), each running backend, frontend and Compose/browser checks. Actual PR logs report 132 backend tests passed (one existing warning) and 14 browser checks passed. No CI failures required code changes. Snapshot: `evidence/day-03-github-ci.json`.
+
+[Requested @codex review](https://github.com/panda-510/QueryFlight/pull/3#issuecomment-7649256558). At inspection only the owner's request comment existed; submitted reviews and inline review findings were empty. Integration availability remains unconfirmed. No GitHub Codex review or external approval is claimed; same-assistant local review is documented in `evidence/day-03-review.md`.
+
+This documentation-only evidence follow-up is checked again after push, with final-head results recorded on the PR to avoid claiming checks before they complete. No merge is authorized and Day 4 has not started. Recommended next scope: a bounded, read-only Request Explorer over these contracts, subject to owner approval.
