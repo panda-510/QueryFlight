@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.analysis.router import router as analysis_router
 from app.config import Settings
 from app.database import demo_engine, metadata_engine
 from app.demo.router import router as demo_router
@@ -28,6 +29,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="QueryFlight", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None
     )
+    app.include_router(analysis_router)
     app.include_router(health_router)
     app.include_router(demo_router)
 
@@ -59,7 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 config.static_dir / "index.html", headers={"Cache-Control": "no-cache"}
             )
 
-        for route in ("/", "/traces", "/scale-lab", "/experiments", "/baselines"):
+        for route in ("/", "/analyzer", "/traces", "/scale-lab", "/experiments", "/baselines"):
             app.add_api_route(route, frontend, include_in_schema=False)
 
     return app

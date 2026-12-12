@@ -1,7 +1,7 @@
 # QueryFlight
 Test your backend at tomorrow’s scale, today.
 Local-first API and SQL performance laboratory for FastAPI, SQLAlchemy and PostgreSQL.
-Day 1 foundation: a React dashboard, FastAPI API, PostgreSQL synthetic shop and SQLite local metadata. Tracing, analysis, scaling, benchmarks and experiments are later milestones. See docs/PRODUCT.md and docs/PLAN.md.
+Implemented: React dashboard, FastAPI API, PostgreSQL synthetic shop, SQLite local metadata and Day 2 static PostgreSQL SQL Analyzer. Runtime tracing, scaling, benchmarks and experiments remain later milestones. See docs/PRODUCT.md and docs/PLAN.md.
 
 ## Setup
 Requires Docker Engine / Docker Desktop with Docker Compose v2 or newer. The first build needs internet access to download dependencies and images. No external service account or AI API key is required.
@@ -85,3 +85,7 @@ See [evidence/README.md](evidence/README.md) and [evidence/LOG.md](evidence/LOG.
 ## Safety
 Never connect experiments to production databases. Hosted demo must use bounded synthetic fixtures.
 Day 1 binds both published services to loopback and exposes only fixed read endpoints. It has no authentication or hosted quotas and is not a public deployment. Prices are integer cents; displayed row counts and orders are actual database results, not performance measurements.
+
+## Day 2: SQL Analyzer
+
+Open [the local SQL Analyzer](http://localhost:8000/analyzer) after starting Compose. Analyze one synthetic PostgreSQL statement to inspect its AST, tables/columns/joins, clauses, versioned fingerprint and seven deterministic static rules. SQL is parsed only: no execution, persistence, runtime AI, EXPLAIN or performance measurements. See [the analysis contract and limitations](docs/SQL_ANALYSIS.md). Runtime tracing and later milestones remain deferred.

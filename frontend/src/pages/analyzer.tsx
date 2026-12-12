@@ -1,0 +1,418 @@
+import { useEffect, useRef, useState } from "react";
+import CodeMirror, { EditorView } from "@uiw/react-codemirror";
+import { sql, PostgreSQL } from "@codemirror/lang-sql";
+import { Braces, Play, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty-state";
+import { analyzeSql, type Analysis, type Finding } from "@/lib/analysis-api";
+import { errorMessage } from "@/lib/api";
+
+const examples = [
+  { name: "Select an example", sql: "" },
+  {
+    name: "Filtered orders",
+    sql: "SELECT id, status\nFROM orders\nWHERE customer_id = 3\nORDER BY id\nLIMIT 20;",
+  },
+  {
+    name: "Patterns to inspect",
+    sql: "SELECT *\nFROM customers\nWHERE LOWER(name) LIKE '%demo%'\nORDER BY id\nLIMIT 20 OFFSET 12000;",
+  },
+  {
+    name: "CTE and window function",
+    sql: "WITH totals AS (\n  SELECT customer_id, COUNT(*) AS order_count\n  FROM orders\n  GROUP BY customer_id\n  HAVING COUNT(*) > 1\n)\nSELECT customer_id, order_count,\n       RANK() OVER (ORDER BY order_count DESC) AS rank\nFROM totals\nORDER BY order_count DESC;",
+  },
+  { name: "Write safety", sql: "UPDATE orders SET status = 'shipped';" },
+];
+const editorExtensions = [
+  sql({ dialect: PostgreSQL }),
+  EditorView.contentAttributes.of({ "aria-label": "SQL query" }),
+];
+function SqlText({ children }: { children: string }) {
+  return (
+    <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md border bg-background p-4 font-mono text-xs leading-6">
+      {children}
+    </pre>
+  );
+}
+function FindingRow({ finding }: { finding: Finding }) {
+  return (
+    <details className="border-b last:border-b-0">
+      <summary className="cursor-pointer px-5 py-4 text-sm font-medium focus-visible:outline-primary">
+        <span className="mr-3 font-mono text-xs text-muted-foreground">
+          {finding.rule_id}
+        </span>
+        {finding.title}
+        <span className="ml-3 text-xs font-normal text-muted-foreground">
+          {finding.certainty === "structural"
+            ? "Structural observation"
+            : "Potential concern"}
+        </span>
+      </summary>
+      <div className="space-y-4 px-5 pb-5 text-sm leading-6">
+        <p>{finding.explanation}</p>
+        <p className="text-muted-foreground">{finding.evidence}</p>
+        <SqlText>{finding.sql_fragment}</SqlText>
+        {finding.location && (
+          <p className="text-xs text-muted-foreground">
+            Parser token anchor: line {finding.location.line}, ending column{" "}
+            {finding.location.column}.
+          </p>
+        )}
+        <div>
+          <h4 className="font-semibold">Recommended next step</h4>
+          <p>{finding.recommendation}</p>
+        </div>
+        <p className="text-xs text-warning">
+          Not runtime verified · No SQL was executed
+        </p>
+      </div>
+    </details>
+  );
+}
+export function Analyzer() {
+  const [source, setSource] = useState("");
+  const [example, setExample] = useState("0");
+  const [result, setResult] = useState<Analysis | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const controller = useRef<AbortController | null>(null);
+  const generation = useRef(0);
+  useEffect(() => () => controller.current?.abort(), []);
+  function edit(value: string) {
+    generation.current += 1;
+    controller.current?.abort();
+    setSource(value);
+    setResult(null);
+    setError(null);
+    setLoading(false);
+  }
+  async function analyze() {
+    const current = ++generation.current;
+    controller.current?.abort();
+    const request = new AbortController();
+    controller.current = request;
+    setLoading(true);
+    setResult(null);
+    setError(null);
+    try {
+      const data = await analyzeSql(source, request.signal);
+      if (current === generation.current && !request.signal.aborted)
+        setResult(data);
+    } catch (cause) {
+      if (current === generation.current && !request.signal.aborted)
+        setError(errorMessage(cause));
+    } finally {
+      if (current === generation.current && !request.signal.aborted)
+        setLoading(false);
+    }
+  }
+  const bytes = new TextEncoder().encode(source).length;
+  const tooLarge = bytes > 32000;
+  return (
+    <>
+      <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        PostgreSQL · Static analysis
+      </p>
+      <h1 className="text-3xl font-semibold tracking-tight">SQL Analyzer</h1>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+        Understand a query’s structure and inspect evidence-backed observations
+        before running it.
+      </p>
+      <div className="mt-6 flex items-start gap-3 rounded-lg border bg-card p-4 text-sm leading-6">
+        <ShieldCheck
+          className="mt-1 shrink-0 text-success"
+          size={18}
+          aria-hidden="true"
+        />
+        <p>
+          Analysis stays on your machine. Submitted SQL is parsed only, never
+          executed or saved. Static findings do not establish runtime
+          performance.
+        </p>
+      </div>
+      <section
+        className="mt-6 min-w-0 overflow-hidden rounded-lg border bg-card"
+        aria-labelledby="sql-input-heading"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b p-5">
+          <h2 id="sql-input-heading" className="text-sm font-semibold">
+            Query input
+          </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <label
+              htmlFor="sql-example"
+              className="text-xs text-muted-foreground"
+            >
+              Synthetic examples
+            </label>
+            <select
+              id="sql-example"
+              value={example}
+              onChange={(e) => {
+                setExample(e.target.value);
+                edit(examples[Number(e.target.value)].sql);
+              }}
+              className="max-w-full rounded-md border bg-card p-2 text-sm"
+            >
+              {examples.map((item, i) => (
+                <option value={i} key={item.name}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <CodeMirror
+          value={source}
+          onChange={(value) => {
+            setExample("0");
+            edit(value);
+          }}
+          extensions={editorExtensions}
+          height="260px"
+          theme="light"
+          placeholder="Enter one PostgreSQL statement…"
+          basicSetup={{
+            lineNumbers: true,
+            foldGutter: false,
+            highlightActiveLine: false,
+          }}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4">
+          <p
+            className={`text-xs ${tooLarge ? "text-destructive" : "text-muted-foreground"}`}
+          >
+            {bytes.toLocaleString()} / 32,000 UTF-8 bytes · One statement
+          </p>
+          <Button
+            onClick={() => void analyze()}
+            disabled={loading || !source.trim() || tooLarge}
+          >
+            <Play aria-hidden="true" />
+            {loading ? "Analyzing…" : "Analyze SQL"}
+          </Button>
+        </div>
+      </section>
+      <section
+        className="mt-6 min-w-0"
+        aria-live="polite"
+        aria-busy={loading}
+        aria-label="Analysis results"
+      >
+        {loading && (
+          <p role="status" className="rounded-lg border bg-card p-8 text-sm">
+            Parsing and applying static rules…
+          </p>
+        )}
+        {error && (
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive bg-card p-5"
+          >
+            <h2 className="font-semibold text-destructive">
+              Analysis could not complete
+            </h2>
+            <p className="mt-2 text-sm">{error}</p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Correct the query or retry with Analyze SQL. Nothing was executed.
+            </p>
+          </div>
+        )}
+        {!loading && !error && !result && (
+          <div className="rounded-lg border bg-card">
+            <EmptyState icon={Braces} title="Start with a query">
+              Paste synthetic SQL or choose an example. Structure, fingerprint
+              and findings will appear here.
+            </EmptyState>
+          </div>
+        )}
+        {result && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-semibold">Analysis complete</h2>
+              <span className="text-xs font-medium text-warning">
+                Static only · Not runtime verified
+              </span>
+            </div>
+            <div className="rounded-lg border bg-card p-5">
+              <h3 className="mb-3 text-sm font-semibold">Query fingerprint</h3>
+              <code className="block break-all text-xs text-primary">
+                {result.fingerprint}
+              </code>
+              <p className="my-3 text-xs text-muted-foreground">
+                <span className="break-all">{result.fingerprint_version}</span>{" "}
+                · Formatting and literal values normalized
+              </p>
+              <details>
+                <summary className="cursor-pointer text-sm">
+                  Normalized representation
+                </summary>
+                <div className="mt-3">
+                  <SqlText>{result.normalized_sql}</SqlText>
+                </div>
+              </details>
+            </div>
+            <section
+              className="rounded-lg border bg-card p-5"
+              aria-labelledby="structure-heading"
+            >
+              <h3 id="structure-heading" className="text-sm font-semibold">
+                Query structure
+              </h3>
+              <p className="mt-3 text-sm">
+                {result.structure.query_type} · {result.structure.blocks.length}{" "}
+                query blocks · {result.structure.ctes.length} CTEs ·{" "}
+                {result.structure.subqueries.length} subqueries
+              </p>
+              <h4 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Table references
+              </h4>
+              <ul className="mt-2 space-y-2 text-sm">
+                {result.structure.tables.map((table, i) => (
+                  <li key={i} className="break-words font-mono text-xs">
+                    {table.name}
+                    {table.alias ? ` AS ${table.alias}` : ""}{" "}
+                    <span className="font-sans text-muted-foreground">
+                      ·{" "}
+                      {table.kind === "cte_reference"
+                        ? "CTE reference"
+                        : "Relation reference"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {result.structure.tables.length === 0 && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  No table references.
+                </p>
+              )}
+              <h4 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Column references (not schema-resolved)
+              </h4>
+              <p className="mt-2 break-words font-mono text-xs leading-6">
+                {result.structure.columns.join(", ") || "None"}
+              </p>
+              {result.structure.blocks.map((block) => (
+                <details key={block.id} className="mt-4 border-t pt-4">
+                  <summary className="cursor-pointer text-sm font-medium">
+                    Query block {block.id} · {block.joins.length} joins
+                  </summary>
+                  <div className="mt-4 space-y-4">
+                    {block.joins.map((join, i) => (
+                      <div key={i} className="text-sm">
+                        <p className="font-medium">{join.kind} join</p>
+                        <SqlText>
+                          {[
+                            join.relation,
+                            join.condition,
+                            join.using.length
+                              ? `USING (${join.using.join(", ")})`
+                              : "",
+                            ...join.column_relationships,
+                          ]
+                            .filter(Boolean)
+                            .join("\n")}
+                        </SqlText>
+                      </div>
+                    ))}
+                    {(
+                      [
+                        ["Projection", block.projections],
+                        ["WHERE", block.where],
+                        ["Filters", block.filters],
+                        ["Aggregations", block.aggregates],
+                        ["Windows", block.windows],
+                        ["GROUP BY", block.group_by],
+                        ["HAVING", block.having],
+                        ["ORDER BY", block.order_by],
+                        ["LIMIT", block.limit],
+                        ["OFFSET", block.offset],
+                      ] as const
+                    ).map(([label, value]) => {
+                      const content = Array.isArray(value)
+                        ? value.join("\n")
+                        : value;
+                      return content ? (
+                        <div key={label}>
+                          <h4 className="mb-2 text-xs font-semibold">
+                            {label}
+                          </h4>
+                          <SqlText>{content}</SqlText>
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
+                </details>
+              ))}
+              {[
+                ["CTEs", result.structure.ctes],
+                ["Subqueries", result.structure.subqueries],
+              ].map(([label, values]) =>
+                Array.isArray(values) && values.length > 0 ? (
+                  <details key={String(label)} className="mt-4 border-t pt-4">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      {label}
+                    </summary>
+                    <SqlText>{values.join("\n\n")}</SqlText>
+                  </details>
+                ) : null,
+              )}
+              <details className="mt-4 border-t pt-4">
+                <summary className="cursor-pointer text-sm font-medium">
+                  Parsed AST
+                </summary>
+                <div className="mt-3">
+                  <SqlText>
+                    {JSON.stringify(result.structure.ast, null, 2)}
+                  </SqlText>
+                </div>
+              </details>
+            </section>
+            <section aria-labelledby="findings-heading">
+              <h3 id="findings-heading" className="mb-4 text-lg font-semibold">
+                Findings · {result.findings.length}
+              </h3>
+              {result.findings.length === 0 && (
+                <div className="rounded-lg border bg-card p-5 text-sm">
+                  No findings from the supported static rules. This does not
+                  prove the query is valid, safe or fast.
+                </div>
+              )}
+              {(["high", "medium", "low", "info"] as const).map((severity) => {
+                const findings = result.findings.filter(
+                  (finding) => finding.severity === severity,
+                );
+                return findings.length ? (
+                  <div
+                    key={severity}
+                    className="mb-4 overflow-hidden rounded-lg border bg-card"
+                  >
+                    <h4 className="border-b bg-background px-5 py-3 text-xs font-semibold uppercase tracking-wide">
+                      {severity} · {findings.length}
+                    </h4>
+                    {findings.map((finding, i) => (
+                      <FindingRow
+                        key={`${finding.rule_id}-${i}`}
+                        finding={finding}
+                      />
+                    ))}
+                  </div>
+                ) : null;
+              })}
+            </section>
+            <details className="rounded-lg border bg-card p-5">
+              <summary className="cursor-pointer text-sm font-semibold">
+                Scope and limitations
+              </summary>
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
+                {result.limitations.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </details>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

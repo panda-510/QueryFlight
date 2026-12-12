@@ -1,5 +1,18 @@
 # Progress
 
+## 2026-12-12 — Day 2 static analysis, local verification complete
+
+- Implemented the owner-approved replacement for the original Day 2 tracing scope: SQLGlot PostgreSQL AST extraction, query structure, versioned fingerprints and seven independently testable static rules.
+- Added a bounded, database-independent API with subprocess timeout/capacity control and a functional SQL Analyzer using local CodeMirror assets, examples, structure/evidence views and explicit static-only status.
+- Final local verification: 104 backend tests passed against isolated PostgreSQL (one test-client deprecation warning), 14 Chromium checks passed across desktop/mobile including all Day 1 journeys, Ruff lint/format and frontend lint/format/typecheck/build passed, Compose app/database healthy.
+- Inspected all ten Day 2 state screenshots. Fixed rule false positives, CTE scope, comment handling, window classification, editor labeling and test-evidence issues. See `evidence/day-02-review.md` for the same-assistant local review and limitations.
+- Preserved historical Day 1 screenshots; Day 2 evidence is separate. No runtime tracing, SQL execution, simulation, index experimentation or rewriting was added.
+- Published [draft PR #2](https://github.com/panda-510/QueryFlight/pull/2). All six push/PR checks passed at `901f9b5`; PR logs confirm 104 backend and 14 browser tests. No Codex review response or submitted review exists at the snapshot. This evidence-only follow-up is verified separately after push; see the PR for latest-head checks. No merge or Day 3 is authorized.
+
+## 2026-12-11 — Day 1 merged
+
+PR #1 was merged into develop with explicit owner approval after all six latest-head checks passed. Merge commit: `6bf06e192a68a12469ec216da6a12f5ff30b570d`. Local develop was fast-forwarded to origin/develop. Post-merge evidence was subsequently preserved in commit `79e0a70` on the Day 2 feature branch. See evidence/LOG.md for exact CI links, review method and merge timestamp.
+
 ## 2026-12-09 — Day 1 publication
 
 - Publication approved by the owner; pushed `develop` and `feature/01-foundation` without changing `main` or repository visibility.

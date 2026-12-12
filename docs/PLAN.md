@@ -1,7 +1,7 @@
 # Ten-day plan
 - Day 1: `foundation` — Understand, Plan, Build. Inspect repository; establish docs, scaffold app and Docker Compose, CI skeleton, seeded demo, UI shell. Verify health and fresh startup.
-- Day 2: `tracing` — Build, Test. Implement request and SQL tracing, redaction, concurrent isolation, trace list/detail. Test real PostgreSQL.
-- Day 3: `analysis` — Build, Test. Implement SQL fingerprints, N+1 candidates and safe EXPLAIN JSON for fixed queries. Show evidence in UI.
+- Day 2: `sql-analysis-engine` — User-approved replacement: static PostgreSQL parsing, versioned fingerprints, evidence-backed rules, API and SQL Analyzer UI. No runtime tracing or query execution.
+- Day 3: follow-up scope requires owner approval; original tracing and runtime analysis remain deferred. Original plan included N+1 candidates and safe EXPLAIN JSON for fixed queries. Show evidence in UI.
 - Day 4: `scale` — Build, Test. Implement deterministic dataset generator, bounded scale jobs and progress UI. Verify foreign keys, cleanup and quotas.
 - Day 5: `benchmark` — Build, Test. Implement warmup, fixed workloads, percentiles, errors and scale chart. Test reproducibility and invalid inputs.
 - Day 6: `experiments` — Build, Test. Implement allowlisted index experiment and eager-loading comparison with matching workload and actual results.

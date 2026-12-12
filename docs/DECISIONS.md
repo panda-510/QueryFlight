@@ -13,3 +13,14 @@ Proposed: narrow stack, local-first, no runtime AI, fixed hosted scenarios. Conf
 - Keep later navigation pages visible and explicitly unimplemented. No fake metrics, mock traces or inactive controls implying functional benchmark tools.
 - Run backend integration tests on `queryflight_test` in a separate test service with temporary storage. Browser happy-path tests use real endpoints; injected failures and empty responses are labeled test fixtures, not application evidence of performance.
 - Retain Docker volumes on ordinary shutdown. No automatic reset endpoint or destructive seed operation is exposed. Schema migrations and authenticated hosting are deferred.
+
+## 2026-12-12 — Day 2 static SQL analysis
+
+- Follow the owner's attached Day 2 scope instead of the original tracing prompt. Preserve pending Day 1 merge evidence separately in `79e0a70`; start `feature/day-02-sql-analysis-engine` from verified develop `6bf06e1`.
+- Pin SQLGlot 30.40.0 and PostgreSQL dialect; use ASTs rather than regex. Version fingerprints with the SQLGlot version so dependency updates cannot silently masquerade as stable fingerprint identity.
+- Keep analysis independent of PostgreSQL and SQLite. Return submitted fragments only to the caller, without storage or logging; this is not a redaction service. No runtime verification or execution-plan claims.
+- Use fresh spawned processes, two nonqueued slots and a five-second deadline. A thread timeout alone would leave parser CPU work running; the subprocess permits termination. This is local input containment, not a hosted sandbox or full memory quota.
+- Favor conservative rule observations: skip ambiguous WHERE-based Cartesian checks, prove redundant DISTINCT only for scalar aggregate projections, and disclose expression-index caveats. Retain false negatives rather than invent schema/index facts.
+- Bundle CodeMirror and PostgreSQL syntax support locally, reusing existing tokens/components. Keep the existing light theme. Cancel/invalidate stale browser responses when editing; retain a server deadline after client cancellation.
+- Keep browser workers at two to match the local analyzer capacity. Test overload deterministically in the backend instead of making ordinary UI journeys race for capacity.
+- The editor adds a large-bundle build warning (about 782 kB minified / 254 kB gzip for the app bundle). It is a nonblocking local-first tradeoff for this milestone; route-level splitting is a possible later optimization, not a fabricated speed claim.
