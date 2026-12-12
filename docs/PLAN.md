@@ -1,35 +1,46 @@
-# Milestone plan
+# Strict 20-day roadmap
 
-## Completed baseline
+Authoritative owner-approved schedule as of 2026-12-13. Days 1–3 are complete; **17 days remain**. QueryFlight must be completed, tested, documented, packaged and submitted within these 20 days. **Day 15 is the final feature freeze. Day 20 is the absolute internal release and submission deadline.** There is no additional buffer or deadline extension. Day numbers are project milestones; no calendar start date is inferred.
 
-| Milestone | Delivered scope | Reference |
+## Authoritative daily milestones
+
+| Day | Milestone | Status / acceptance focus |
 |---|---|---|
-| Day 1 — foundation | Dashboard, fixed shop, databases, health, Docker Compose and development CI | [PR #1](https://github.com/panda-510/QueryFlight/pull/1) |
-| Day 2 — SQL analysis engine | PostgreSQL static parsing, fingerprints, rules, bounded API and analyzer UI | [PR #2](https://github.com/panda-510/QueryFlight/pull/2) |
-| Day 3 — runtime foundation | Request/SQL correlation, isolation, sanitization, bounded collection, local demo and overhead experiment | [PR #3](https://github.com/panda-510/QueryFlight/pull/3), merged as `14d4aeb` |
+| 1 | Project foundation | Completed — [PR #1](https://github.com/panda-510/QueryFlight/pull/1): runnable dashboard, shop, databases, health, Compose and CI |
+| 2 | Static SQL Analyzer | Completed — [PR #2](https://github.com/panda-510/QueryFlight/pull/2): bounded parser-only analysis and UI |
+| 3 | Runtime instrumentation | Completed — [PR #3](https://github.com/panda-510/QueryFlight/pull/3): request/SQL correlation, sanitization, isolation and measured overhead |
+| 4 | Request Explorer | Planned — bounded read-only list/detail over Day 3 traces; real timings, counts, errors and empty states. No N+1 or plan-analysis implementation in this slice. |
+| 5 | Runtime N+1 detection | Planned — repeated-query candidates with evidence, conservative rules and false-positive tests |
+| 6 | PostgreSQL execution plan analysis | Planned — structured plans for controlled queries; distinguish estimated plans from measured execution, preserve timeouts and isolation requirements |
+| 7 | Database-only integration | Planned — explicitly configured least-privilege PostgreSQL workflow independent of application instrumentation |
+| 8 | Isolated database sandbox | Planned — disposable experiment environments, quotas, authorization and failure cleanup |
+| 9 | Synthetic data generation | Planned — deterministic relational fixtures with integrity, size bounds and reproducibility |
+| 10 | Index experimentation | Planned — allowlisted index experiment with identical workloads, actual measurements and cleanup |
+| 11 | Scalability simulation | Planned — bounded growth experiments, comparable workload conditions and honest uncertainty |
+| 12 | Core CLI and basic API-only benchmarking | Planned — initialization/profiling/benchmark/regression entry points as available; authorized local/test HTTP workloads, bounded parameters/concurrency/requests, latency, throughput, statuses and errors |
+| 13 | Performance budgets and CI/CD regression gates | Planned — compatible saved baselines, configurable budgets and a verified GitHub Actions gate; complete CLI regression flow. Cross-branch comparison and GitLab integration are optional P1. |
+| 14 | Integration workflows and developer onboarding | Planned — three independent mode journeys, minimal supported-project setup, guided demo and measured onboarding trial |
+| 15 | Product integration, UI polish and feature freeze | Planned — complete P0 integration, usability/accessibility and state handling; final feature freeze |
+| 16 | Comprehensive functional and integration testing | Planned — verify completed workflows and regressions; fix defects only |
+| 17 | Security review and performance verification | Planned — verify masking, authorization, isolation, bounds and reproducible measurements; fix defects only |
+| 18 | Docker packaging and installation verification | Planned — verify release artifacts, fresh installation and prepared offline runtime; no new features |
+| 19 | Documentation, demonstration and Codex evidence pack | Planned — reconcile supported capabilities, limitations, actual runs and submission links |
+| 20 | Final acceptance, release and submission | Planned — final acceptance and authorized release/submission within the absolute deadline |
 
-## Revised dependency roadmap — proposed, not implementation approval
+## Dependencies and scope controls
 
-The owner's 2026-12-12 update establishes broader P0 requirements and a 20-day deadline. [PRODUCT.md](PRODUCT.md) is the priority source. This sequence replaces the provisional Day 4–10 feature assignments; it does not assign new dates or authorize Day 4.
+[PRODUCT.md](PRODUCT.md) defines mandatory P0, optional P1 and post-hackathon P2. Reuse Day 3 instrumentation and current module boundaries. Day 4 is specifically Request Explorer, remains unstarted and is not authorized by this documentation task.
 
-| Sequence | P0 work and dependencies | Completion evidence required |
-|---|---|---|
-| 1. Make traces useful | Request Explorer and conservative runtime N+1 findings over Day 3 contracts/collector | Real request/query journey; candidate evidence, false-positive tests and isolation/redaction regressions |
-| 2. Independent inputs | Basic database-only configuration/analysis with least privilege; basic API-only workloads with authorization, state-change configuration and budgets. Neither requires the SDK. | Static/estimated/measured labels; controlled PostgreSQL plans; actual HTTP latency, throughput, statuses/errors and execution bounds |
-| 3. Isolated laboratory | Deterministic relational synthetic data, bounded scale jobs and cleanup; benchmark execution with controlled workloads from the appropriate mode | Reproducible datasets, isolation/quotas, warmup, sample counts, concurrency, errors and environment records |
-| 4. Optimization and growth | Index experiments and scalability simulation using identical workloads; connect instrumented traces to laboratory analysis | Real before/after results, matching data/workloads, cleanup and uncertainty; no promised speedup |
-| 5. Regression prevention | Compatible baselines, performance budgets and branch comparisons needed for a basic GitHub Actions gate; core CLI for initialization/profiling/benchmark/regression flows | Reproducible local/CI invocation, compatibility checks, deterministic budget cases and an actual gate run |
-| 6. Usable release | Primary Docker setup, guided demo, support documentation, tests and release verification; masking throughout preceding slices | Fresh setup and three-mode journeys, privacy checks on stored/displayed/exported data, onboarding trial and actual release evidence |
+- Deliver complete, tested P0 workflows before optional features. P1 is allowed only when the mandatory workflow is reliable and sufficient time remains before the freeze. Do not implement P2 during this challenge.
+- Days 16–20 are reserved for verification, necessary defect fixes, packaging, documentation and release/submission. They cannot be consumed by new feature work or used as a contingency extension.
+- Preserve security, correctness and usability. Do not expose incomplete functionality, create speculative abstractions or add unnecessary dependencies. Report schedule risks immediately.
+- If a mandatory capability becomes infeasible, propose a smaller complete implementation or explicit scope reduction for owner approval. Do not silently drop P0, move it after the freeze or extend the deadline.
+- Masking, authorization, least privilege, bounded execution and cleanup apply throughout, not just on Day 17. Execution/optimization experiments require isolated fixtures even before the general Day 8 sandbox exists; Day 6 can use controlled estimated plans without claiming measured results.
+- Index/scale experiments need a minimal internal benchmark executor and matching workload metadata by Days 10–11. Day 12 adds the user-facing CLI and basic API-only workflow; avoid duplicating benchmark logic. Day 13 adds budget/regression evaluation to that CLI.
+- Publication and release still follow repository approval rules. The owner explicitly authorized this documentation PR's push and conditional merge; that does not authorize Day 4 implementation or a product release.
 
-Full instrumentation grows from the existing module. Privacy, authorization, timeouts, workload budgets and cleanup are acceptance criteria for every applicable slice, not deferred until release. Share contracts only when implemented consumers justify them. Node.js/Java adapters, GitLab connectors, VS Code and advanced enterprise capabilities remain proposals without dates.
+## Feasibility and evidence
 
-P1 imports (OpenAPI, Postman and cURL) follow verified P0 if time remains. The attachment's final “Basic automatic project” bullet is incomplete; its scope/priority needs clarification.
+The largest remaining risks are completing isolated experiments and useful three-mode workflows before the freeze, then delivering reliable CLI/budget/onboarding integration on Days 12–15. Prefer the basic P0 workflows, one controlled index experiment and bounded fixture sizes; defer all P1 if needed. Any reduction to mandatory acceptance requires approval. The five-minute integration target is unverified and is measured, not assumed.
 
-## Scheduling and approval constraints
-
-- The 20-day deadline does not establish a calendar start/end date in this update. No new delivery dates are asserted.
-- AGENTS.md still requires stopping feature additions after Day 8 except for release correctness. The owner has not explicitly revised that freeze. Expanded P0 needs a schedule/freeze decision before committing to later feature days; document feasibility risk rather than silently weakening P0 or extending feature work.
-- Day 4 remains unstarted pending separate scope approval. A bounded read-only Request Explorer is a proposed next slice, not authorization.
-- Preserve meaningful feature commits and actual evidence. Publication, merge and release/hosting require approval. This requirements update includes no implementation, adapter scaffolding or refactoring.
-
-Historical Day 1–3 plans and verification remain in [PROGRESS.md](PROGRESS.md) and [the evidence log](../evidence/LOG.md); the original ten-day plan remains in Git history.
+Historical decisions, plans and test results remain in [PROGRESS.md](PROGRESS.md), [DECISIONS.md](DECISIONS.md) and [the evidence log](../evidence/LOG.md), with superseded instructions identified. Starter prompts are historical references, not an alternate schedule. No new implementation is included in this roadmap update.

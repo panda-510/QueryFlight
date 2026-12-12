@@ -37,7 +37,7 @@ The usability target is installation, configuration and first profiling of a sup
 - Self-hosted and fully offline runtime operation. Initial installation may need network access unless artifacts are preloaded. Optional GitHub/GitLab integrations require network access and explicitly configured credentials; core local analysis must work without them or runtime AI. Keep credentials out of reports, traces and browser assets.
 - Isolated simulation and optimization environments, explicit authorization boundaries, least privilege and no unauthorized production changes. Explicitly configured local targets do not relax hosted-demo restrictions.
 
-## Priorities from the 2026-12-12 owner update
+## Priorities finalized by the owner on 2026-12-13
 
 P0 is mandatory hackathon scope, not a claim of completion or authorization to start the next milestone:
 
@@ -50,8 +50,40 @@ P0 is mandatory hackathon scope, not a claim of completion or authorization to s
 
 Retain the earlier concrete laboratory acceptance targets where compatible: deterministic relational datasets at 1k/10k/100k rows, bounded benchmarks reporting p50/p95 and error counts, at least one safe index experiment, saved compatible baseline comparisons and a runnable release or separately approved public demo. These remain future deliverables; no arbitrary repository execution or production experiment access is introduced. All three guided demo scenarios must use real measurements and disclose limitations.
 
-P1 is optional within the 20-day deadline and follows P0: Swagger/OpenAPI, Postman collection and cURL imports. The supplied attachment ends at “Basic automatic project”; that incomplete priority item awaits clarification. Automatic detection remains a proposed requirement from the complete distribution section, without an invented P1 definition.
+### P1 — optional within the challenge
 
-Node.js, Java/Spring Boot, GitLab-specific integration, VS Code and remaining enterprise capabilities have no assigned delivery milestone in the supplied update. Do not promise their delivery within 20 days. The former P1 classification of CLI and CI regression gates is superseded: both are now P0. Earlier optional ideas such as 1M-row runs and HypoPG remain deferred, without a new commitment.
+Implement only after the mandatory workflow is reliable and sufficient time remains before Day 15:
 
-Acceptance requires runnable documented setup, real measurements with conditions/units/errors, explicit implementation status and verified evidence. The [roadmap](PLAN.md) orders dependencies and records scheduling constraints. Day 4 requires a separate implementation request.
+- Swagger/OpenAPI import.
+- Postman collection import.
+- cURL import.
+- Basic automatic project detection.
+- Branch-to-branch performance comparisons.
+- Shareable HTML/JSON reports.
+- Configurable data retention.
+- Configurable instrumentation sampling.
+- GitLab CI integration.
+- Advanced API benchmarking.
+
+Basic automatic project detection completes the previously truncated requirement. P0's saved baseline/budget comparison does not require P1 cross-branch orchestration; P0 basic HTTP benchmarking does not imply advanced workloads or importers. P0 sensitive-data masking remains mandatory even when optional reports, retention and sampling are deferred.
+
+### P2 — post-hackathon only
+
+- Node.js SDK.
+- Java/Spring Boot SDK.
+- VS Code extension.
+- Additional database engines.
+- Additional ORM adapters.
+- Advanced automatic framework detection.
+- Enterprise team management.
+- Centralized self-hosted deployment.
+
+P2 is prohibited during the challenge. Local self-hosted Docker/offline operation remains part of the vision and P0 setup; centralized enterprise deployment is a separate future capability. The current supported stack stays FastAPI, SQLAlchemy and PostgreSQL. Earlier optional ideas such as 1M-row runs and HypoPG remain deferred and are not additional challenge commitments.
+
+## Delivery and acceptance
+
+The strict timeline is **20 days total**, with Days 1–3 complete and **17 days remaining**. **Day 15 is the final feature freeze; Day 20 is the absolute internal release and submission deadline.** No extra buffer or extension is available. Days 16–20 are reserved for testing, security/performance verification, packaging, documentation and final acceptance/release/submission, not new features. Follow the authoritative [daily roadmap](PLAN.md).
+
+Prefer complete, tested functionality over feature count. Simplify ambitious work without sacrificing security, correctness or usability; report schedule risk immediately and seek approval for a smaller working P0 implementation or explicit scope reduction when needed. Never expose incomplete functionality. No speculative abstractions or unnecessary dependencies.
+
+Acceptance requires runnable documented setup, real measurements with conditions/units/errors, explicit implementation status and verified evidence. The five-minute integration experience remains an unverified usability target. Day 4 is focused on Request Explorer and requires a separate implementation request. This documentation update implements no proposed capabilities.

@@ -35,3 +35,9 @@ These are future verification requirements, not executed tests or current capabi
 - Verify self-hosted runtime with network access disabled after documented artifact preparation. Test optional GitHub/GitLab connector behavior separately; offline runtime does not imply offline installation or offline remote integrations.
 
 For the five-minute usability target, use a fresh supported existing-project fixture and a developer unfamiliar with its QueryFlight setup. Start timing at the documented installation entry point; stop at the first valid profile visible in the local dashboard. Record prerequisites, hardware, OS, network/cache state, installation/download time, configuration steps, errors and assistance. Report cold-install and prepared-artifact runs separately with individual durations and success counts; do not exclude setup time silently or infer a universal claim from one run. No such usability trial has been performed.
+
+## Strict delivery verification windows
+
+Follow [PLAN.md](PLAN.md): tests remain part of each feature slice before the Day 15 freeze. Day 16 consolidates functional/integration coverage; Day 17 checks security and measured performance; Day 18 verifies Docker packaging and fresh/prepared-offline installation; Day 19 reconciles documentation/demo/evidence; Day 20 performs final acceptance, release and submission. These days do not authorize new features or extend the deadline. Verify only implemented P1 capabilities; P2 is outside challenge acceptance. Missing mandatory functionality requires an approved scope decision, not an invented passing result.
+
+For documentation-only changes, run Markdown parsing, relative-link validation, scope/consistency review and diff checks. No full local application suite is required when source, dependencies, tests and workflows are unchanged. Existing GitHub Actions still run under repository policy for a PR; wait for actual latest-head results before an authorized merge.

@@ -44,6 +44,10 @@ The owner replaced the original Day 2 tracing scope with static SQL analysis. `a
 
 ## Future integration boundaries — requirements only
 
+Delivery follows the [strict 20-day roadmap](PLAN.md): Day 15 feature freeze, Days 16–20 verification/packaging/documentation/release only, and Day 20 absolute release/submission deadline. Day 4 is a bounded Request Explorer over the existing Day 3 collector/contracts, not N+1 detection, plan analysis or a new instrumentation layer. No application source changes are part of this documentation update.
+
+Priority boundaries follow [PRODUCT.md](PRODUCT.md): the core CLI, basic API/database modes, masking and GitHub Actions budgets/gates are P0. Imports, basic project detection, branch comparisons, HTML/JSON reports, configurable retention/sampling, GitLab and advanced API benchmarking are optional P1. Node.js/Java SDKs, VS Code, additional databases/ORMs, advanced framework detection, enterprise team management and centralized self-hosted deployment are P2, prohibited during this challenge. Local Docker self-hosting/offline operation is distinct from centralized deployment. Preserve future boundaries without adding speculative adapters or dependencies.
+
 Preserve the current module structure and single-origin local application. The three independent modes in [PRODUCT.md](PRODUCT.md) need separate entry paths: explicitly configured PostgreSQL → database analysis; authorized endpoint workload → HTTP benchmark; opt-in Day 3 instrumentation → correlated trace analysis. Database-only and API-only must not depend on installing instrumentation. Laboratory execution, reports and regression evaluation may consume their results as those features are implemented.
 
 These are responsibility boundaries, not new packages or interfaces to create now:

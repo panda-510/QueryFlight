@@ -1,4 +1,6 @@
 # Evidence log
+
+Historical entries retain the instructions and results observed at the time. The 2026-12-13 owner-approved strict roadmap supersedes prior scheduling/freeze decisions and resolves the truncated P1 requirement; see the finalization entry below and [PLAN.md](../docs/PLAN.md). Earlier publication restrictions describe their snapshots, not the current authorization.
 For each session record: date; lifecycle stage; model/effort (or unknown); capability used; prompt or sanitized excerpt; actual output; tests and results; commit/PR/CI link; human decision; limitations.
 
 ## 2026-12-08 — Day 1 foundation
@@ -202,3 +204,15 @@ No frontend code changed; the 14 local browser regressions already passed and fi
 **Preserved merge evidence:** Owner-approved [PR #3](https://github.com/panda-510/QueryFlight/pull/3) merged as `14d4aeb`, with all six checks passing at `e2bd7c0`: [push run](https://github.com/panda-510/QueryFlight/actions/runs/48989865562) and [PR run](https://github.com/panda-510/QueryFlight/actions/runs/48989869002). Those are the previously verified Day 3 results, not new checks on this documentation branch. External Codex review remained unconfirmed at merge. Historical benchmark/test artifacts and review findings are unchanged.
 
 **Publication:** Local documentation work only; no push, PR, merge or release is authorized by this requirements update. Remaining planning inputs are the attachment continuation and the schedule/freeze decision. No future feature implementation is claimed.
+
+## 2026-12-13 — Finalized requirements and strict 20-day roadmap
+
+**Understand:** Read the owner's finalization attachment and inspected the clean `codex/product-vision-update` branch at `8522473`, current instructions, roadmap, product/architecture/testing guidance and starter prompts. Verified the remote is `panda-510/QueryFlight`, develop is `14d4aeb`, and no PR or remote branch exists yet for this documentation work. The owner explicitly approves the prior vision subject to these corrections and authorizes push plus conditional merge; no Day 4 work is authorized.
+
+**Plan / document:** Replaced the provisional sequence with the exact 20-day roadmap: Days 1–3 complete, 17 days remaining, Day 15 final feature freeze and Day 20 absolute internal release/submission deadline. No extension or additional buffer; Days 16–20 are not feature-development time. Updated AGENTS.md and active entry-point documentation, completed all ten P1 and eight P2 requirements, and distinguished basic P0 budgets/HTTP benchmarking from optional cross-branch/advanced workflows. Preserved the three independent modes, offline/local-first runtime, masking, isolated experiments and unverified five-minute integration target. Marked all starter prompts as historical/superseded and preserved earlier evidence with a supersession notice.
+
+**Review / verification:** Reviewed the documentation against the complete owner request. Compared every numbered roadmap milestone to the supplied text: all 20 matched, with exactly ten P1 and eight P2 items. Markdown parsing passed for all 22 changed documents relative to develop; all 42 relative links resolved. Documentation-only scope and `git diff --check` passed. Targeted credential patterns found no matches; this is not a comprehensive secret audit. No application source, tests, dependencies, workflows, screenshots or benchmark artifacts changed. No local application suite or build was rerun; docs/TESTING.md now states the documentation-only verification policy. GitHub's existing PR workflow still runs normally; no CI configuration is bypassed or modified. Same-assistant local review only, no external review or subagents; exact model/effort identifiers are not exposed and are not invented.
+
+**Feasibility:** The main risks are isolated experiment correctness and completing the three-mode CLI/budget/onboarding workflow by the freeze. Defer P1 first; propose a smaller complete mandatory implementation or explicit scope reduction for owner approval if needed. Do not relax security, correctness or usability, expose incomplete features, consume the verification window for features or silently extend the deadline. Day 4 remains Request Explorer and unstarted.
+
+**Publication:** The owner authorizes a PR into develop and a history-preserving merge only after required checks pass, no conflicts exist and normal protection/approval requirements permit it. Publication, latest-head CI and merge evidence will be recorded after those events occur; none are inferred here.

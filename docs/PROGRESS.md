@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-13 — Finalized requirements and strict roadmap
+
+Documentation-only correction to approved commit `8522473` on `codex/product-vision-update`. Updated AGENTS.md, README, START_HERE, product/architecture/roadmap/testing guidance and evidence. Marked starter prompts as superseded. The authoritative schedule has exactly 20 days: Days 1–3 complete, 17 days remain; Day 15 feature freeze, Days 16–20 verification/packaging/documentation/release only, Day 20 absolute release/submission deadline with no buffer.
+
+Resolved the incomplete project-detection requirement and recorded all ten P1 and eight P2 items. Mandatory P0 remains the priority; P1 depends on reliable P0 and available pre-freeze time; P2 is excluded from the challenge. The five-minute target is still unverified. Remaining feasibility risks concern isolated experiments and CLI/budget/onboarding integration before the freeze; any smaller P0 implementation or scope reduction requires approval.
+
+No working source code, tests, dependencies, workflows or benchmark artifacts changed. Day 4 is Request Explorer and remains unstarted. Publication and merge are authorized conditionally; actual results are recorded in evidence/LOG.md and on the PR after they exist. Earlier entries below are historical snapshots; their unresolved freeze/truncation and publication restrictions are superseded by this owner's request.
+
 ## 2026-12-12 — Product vision and enterprise requirements update
 
 Documentation only on `codex/product-vision-update`, from clean develop at `14d4aeb`. Incorporated the provided platform vision, three independent integration modes, distribution/enterprise requirements, P0/P1 priorities, developer experience target and future extension boundaries. Updated PRODUCT, ARCHITECTURE, PLAN, TESTING, UI guidance, README, decisions and known issues. No application, benchmark, dependency, workflow or test code changed; Day 4 remains unstarted.

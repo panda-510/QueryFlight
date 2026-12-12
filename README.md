@@ -5,6 +5,10 @@ Implemented: React dashboard, FastAPI API, PostgreSQL synthetic shop, SQLite loc
 
 The long-term goal is minimal-effort integration into existing projects through independent database-only, API-only and full instrumentation modes. CLI, imports, cross-language SDKs, enterprise regression workflows and a five-minute onboarding target are requirements, not verified capabilities. Core runtime stays local-first and independent of runtime AI; optional future GitHub/GitLab integrations require network access.
 
+## Delivery status
+
+Days 1–3 are complete; 17 days remain in the strict 20-day plan. Day 4 is Request Explorer and has not started. Day 15 is the final feature freeze; Days 16–20 are reserved for verification, packaging, documentation and release/submission. Day 20 is the absolute internal deadline, with no extension or extra buffer. See the [authoritative roadmap](docs/PLAN.md) and [mandatory P0, optional P1 and post-hackathon P2 scope](docs/PRODUCT.md). P1 requires reliable P0 and time before the freeze; P2 is excluded from this challenge.
+
 ## Setup
 Requires Docker Engine / Docker Desktop with Docker Compose v2 or newer. The first build needs internet access to download dependencies and images. No external service account or AI API key is required.
 

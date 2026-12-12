@@ -1,3 +1,5 @@
+> **Historical starter prompt — superseded.** Retained for provenance only; do not execute these instructions. The authoritative schedule is [docs/PLAN.md](../docs/PLAN.md), finalized 2026-12-13. Use a separate owner-approved milestone request. Day 4 is Request Explorer; the final feature freeze is Day 15 and release/submission is due Day 20.
+
 # Day 6: experiments
 Work in QueryFlight. Inspect git status, existing implementation and applicable AGENTS.md. Read relevant docs only. Follow docs/GIT.md; create or reuse feature/06-experiments from current develop after checking existing branches; do not overwrite work. If previous milestone is not merged, stop and report dependency.
 Task: Implement allowlisted index experiment and eager-loading comparison with matching workload and actual results.
