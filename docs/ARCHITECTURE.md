@@ -8,7 +8,7 @@ API contracts: typed schemas for traces, findings, runs, experiments, baselines 
 
 ## Day 1 implementation boundary
 
-The preceding sections define the intended architecture across the ten-day plan. This section records the Day 1 baseline; the Day 2 addition is described below. No tracing middleware, SQL event collection, analysis, jobs, benchmarks or baseline contracts have been added prematurely.
+The preceding sections define intended architecture, not a list of completed features. This section records the historical Day 1 baseline; Day 2 and Day 3 additions are described below. At Day 1, no tracing middleware, SQL event collection, analysis, jobs, benchmarks or baseline contracts had been added.
 
 | Module | Responsibility |
 |---|---|
@@ -36,8 +36,34 @@ Compose uses one application process, separate persistent database volumes, a no
 
 ## Day 2 static analysis boundary
 
-The owner replaced the original Day 2 tracing scope with static SQL analysis. `app/analysis/` separates contracts, parser, structure extraction, versioned fingerprinting, callable rules, orchestration, bounded subprocess execution and HTTP routing. `POST /api/analysis/sql` has no database dependency and never executes submitted SQL. `/analyzer` uses local CodeMirror assets and typed HTTP results. No analysis is persisted in SQLite. See [SQL_ANALYSIS.md](SQL_ANALYSIS.md) for the full flow, bounds, rule catalog and caveats. Runtime tracing, EXPLAIN, simulation, benchmarks, indexes and rewriting remain unimplemented.
+The owner replaced the original Day 2 tracing scope with static SQL analysis. `app/analysis/` separates contracts, parser, structure extraction, versioned fingerprinting, callable rules, orchestration, bounded subprocess execution and HTTP routing. `POST /api/analysis/sql` has no database dependency and never executes submitted SQL. `/analyzer` uses local CodeMirror assets and typed HTTP results. No analysis is persisted in SQLite. See [SQL_ANALYSIS.md](SQL_ANALYSIS.md) for the full flow, bounds, rule catalog and caveats. EXPLAIN, simulation, general benchmarking, index experiments and rewriting remain unimplemented; the subsequent runtime foundation is described below.
 
 ## Day 3 opt-in runtime foundation
 
 `app/instrumentation/` adds pure ASGI request context, engine-scoped removable SQLAlchemy listeners, frozen trace contracts and a bounded in-memory collector. It reuses Day 2 parsing/fingerprints with stricter runtime redaction. The existing dashboard/app remains unchanged; a separate small loopback demo exercises one query, multiple queries and controlled failure. See [RUNTIME.md](RUNTIME.md) for lifecycle, supported configurations, developer integration, timing semantics, bounds and known limitations. No Request Explorer or persistent trace history is implemented.
+
+## Future integration boundaries — requirements only
+
+Preserve the current module structure and single-origin local application. The three independent modes in [PRODUCT.md](PRODUCT.md) need separate entry paths: explicitly configured PostgreSQL → database analysis; authorized endpoint workload → HTTP benchmark; opt-in Day 3 instrumentation → correlated trace analysis. Database-only and API-only must not depend on installing instrumentation. Laboratory execution, reports and regression evaluation may consume their results as those features are implemented.
+
+These are responsibility boundaries, not new packages or interfaces to create now:
+
+| Boundary | Responsibility and existing starting point |
+|---|---|
+| Framework adapters | Request lifecycle and normalized routes; reuse Day 3 ASGI middleware. Node.js and Java/Spring Boot remain future proposals. |
+| ORM instrumentation adapters | Engine hooks, SQL association and timing; reuse SQLAlchemy listeners rather than replacing them with a speculative registry. |
+| Database adapters | Explicit PostgreSQL configuration, capabilities, least privilege, timeouts and controlled plans/experiments; SQLite remains metadata only. |
+| Workload providers | Authorized endpoint parameters and controlled SQL scenarios; future importers produce validated workloads, never executable shell commands. |
+| Benchmark execution | Bounded requests/concurrency, warmup, monotonic timing, errors, cancellation and cleanup; comparable environment/workload metadata. |
+| Trace collection | Reuse bounded immutable contracts and collector; introduce retention/sampling/export interfaces only for implemented consumers. |
+| Analysis engines | Reuse static SQL analysis and runtime fingerprints; label static observations, estimated plans and measured evidence distinctly. |
+| Report generation | Sanitized, shareable results with units, conditions, limitations and provenance; no credentials or raw sensitive payloads. |
+| Regression evaluation | Compatible baselines, configurable budgets and reproducible outcomes; CLI/local operation independent of optional CI connectors. |
+
+Introduce an extension interface only when a real implementation needs it. No empty adapters, speculative abstraction layer, microservice split or current-code refactor is required by this update.
+
+Configuration and authorization belong at mode entry points. Local database connections must be explicit and least-privilege; optimization writes and execution experiments use isolated databases. API workloads default to development/test targets, enforce budgets and require explicit state-changing configuration. Hosted operation continues to use fixed synthetic targets and must not expose arbitrary URLs, SQL, database credentials or production access.
+
+Mask data before collection, persistence, display or export; future configurable retention/sampling must preserve bounds and disclose dropped samples and overhead conditions. Day 3 sanitization is limited and does not establish universal confidentiality. Reports and branch comparisons must carry compatible dataset/workload/environment and version information rather than imply causation from incomparable measurements.
+
+Offline/self-hosted core runtime must be independent of optional network-dependent GitHub/GitLab integrations. Installation may require downloads or preloaded artifacts. Future repository connectors use explicit authorization and isolated credentials; no connector failure should prevent local analysis. Performance merge gates require actual regression evaluation and repository configuration; existing development CI alone is not such a gate.

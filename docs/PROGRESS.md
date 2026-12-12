@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-12 — Product vision and enterprise requirements update
+
+Documentation only on `codex/product-vision-update`, from clean develop at `14d4aeb`. Incorporated the provided platform vision, three independent integration modes, distribution/enterprise requirements, P0/P1 priorities, developer experience target and future extension boundaries. Updated PRODUCT, ARCHITECTURE, PLAN, TESTING, UI guidance, README, decisions and known issues. No application, benchmark, dependency, workflow or test code changed; Day 4 remains unstarted.
+
+The supplied attachment ends at “Basic automatic project”; its continuation was requested and is not invented. The 20-day deadline and existing Day 8 freeze remain an explicit scheduling decision for the owner. Five-minute onboarding and future enterprise capabilities are proposals, not verified claims.
+
+Day 3 merge status: [PR #3](https://github.com/panda-510/QueryFlight/pull/3) was merged with owner approval as `14d4aebaf4d261a738f5685df55da6d2ba7486f4`, preserving head `e2bd7c0`. All six checks passed at that head before merge; local develop was synchronized and clean. Benchmark artifacts, redaction regression tests and historical evidence remain preserved. No external Codex review was confirmed. Earlier entries below are historical snapshots, including their then-pending merge status.
+
 ## 2026-12-12 — Day 3 runtime instrumentation
 
 Implementation: opt-in ASGI request context, removable SQLAlchemy event listeners, bounded immutable in-memory traces, runtime SQL sanitization reusing Day 2, optional source metadata and a separate read-only local demo. No frontend redesign, trace exporter, persistent history or advanced analysis. Started from verified develop `aabbf61` on `feature/day-03-runtime-instrumentation` with a clean tree.

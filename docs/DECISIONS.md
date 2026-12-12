@@ -1,6 +1,16 @@
 # Decisions
 Proposed: narrow stack, local-first, no runtime AI, fixed hosted scenarios. Confirm against existing repository. Record date, decision, alternatives and rationale.
 
+## 2026-12-12 — Product vision and integration requirements
+
+- Adopt the owner's broader platform vision as proposed requirements, preserving the implemented Day 1–3 baseline and deterministic local-first runtime. This is documentation work, not Day 4 authorization.
+- Plan three independent modes rather than requiring an SDK for every workflow. Database-only uses explicitly configured least-privilege PostgreSQL access; API-only measures authorized HTTP workloads without claiming internal SQL attribution; full instrumentation reuses Day 3.
+- Promote core CLI, basic API/database modes, performance budgets and a GitHub Actions regression gate into mandatory P0. Retire conflicting earlier optional classifications; retain imports as optional P1 and undated enterprise/cross-language proposals separately.
+- Retain current modules rather than build speculative adapters. Document framework, ORM, database, workload, benchmark, collection, analysis, reporting and regression boundaries; add interfaces only for real consumers.
+- Separate offline/self-hosted runtime from initial artifact acquisition and optional network-dependent repository integrations. Keep credentials and connectors outside the local analysis requirement.
+- Treat five-minute onboarding as a usability target with a recorded measurement protocol, not a verified installation-time claim. Existing Compose and Day 3 privacy controls do not imply one-command project onboarding or comprehensive masking.
+- Replace provisional future day assignments with a dependency roadmap. Preserve the AGENTS.md Day 8 freeze pending explicit revision; do not invent a schedule fitting expanded P0 into 20 days. The attachment ends mid-P1 bullet, so record that gap instead of inventing its continuation.
+
 ## 2026-12-08 — Day 1 foundation
 
 - Confirmed the repository had no application implementation; retained the starter documents and milestone scope. Local `main` and remote `main` both pointed to `d8204fe`; created `develop` there, then `feature/01-foundation` from `develop`. No push or merge is authorized yet.

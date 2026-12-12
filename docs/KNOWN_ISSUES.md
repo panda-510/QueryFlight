@@ -1,9 +1,16 @@
 # Known issues
-Day 2 assessment: 2026-12-12. Historical Day 1 workflow entries are retained below.
+Current requirements assessment: 2026-12-12. Historical workflow entries are retained below.
+
+## Product update constraints
+
+- The supplied requirements attachment ends mid-bullet at “Basic automatic project”. Complete P0 and the three explicit P1 import requirements are recorded; the incomplete P1 item's definition is pending clarification. Long-term automatic detection is proposed, not implemented.
+- Expanded P0 and the 20-day deadline conflict with the still-active AGENTS.md Day 8 feature freeze unless the owner revises the schedule/freeze. The roadmap is dependency-ordered, not a delivery guarantee. Day 4 is not authorized by this documentation update.
+- Database-only connections/plans, API-only benchmarking, Request Explorer, N+1, laboratory, CLI, budgets and performance gates remain unimplemented. Existing instrumentation, static analysis and development CI must not be presented as the complete platform.
+- Five-minute onboarding, one-command existing-project setup, general sensitive-data masking, configurable sampling/retention and enterprise integrations remain unverified/proposed. Existing runtime redaction and bounded collection have the limitations below.
 
 | Severity / status | Issue | Reproduction / actual behavior | Expected follow-up |
 |---|---|---|---|
-| Scope / planned | Performance features are not implemented | Open Traces, Scale Lab, Experiments or Baselines: explicit planned-state page | Implement only on their assigned days; static SQL analysis is implemented; runtime performance functionality remains deferred |
+| Scope / planned | Performance workflow UI is not implemented | Open Traces, Scale Lab, Experiments or Baselines: explicit planned-state page | Implement only after milestone approval; static analysis and opt-in Day 3 instrumentation exist, later workflow features remain proposed |
 | Review / pending | Codex review availability is unconfirmed | [Review request posted on PR #1](https://github.com/panda-510/QueryFlight/pull/1#issuecomment-7559858934); no acknowledgment or submitted review at this snapshot | Await actual review; repository owner may need to enable the integration; do not infer approval |
 | Workflow / limitation | Private-repository branch protection unavailable under current plan | GitHub returned HTTP 403 with an upgrade/public-repository requirement | Keep visibility unchanged; manually require successful configured checks and separate owner approval before merging |
 | Low / open | GitHub Actions runtime warnings | Initial successful remote runs warn that checkout v4, setup-node v4, setup-uv v6 and upload-artifact v4 target Node 20 and run under forced Node 24 | Track a future Action version update; all configured jobs currently pass |
