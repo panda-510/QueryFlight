@@ -22,7 +22,7 @@ export interface Order {
   total_cents: number;
 }
 
-async function get<T>(
+export async function get<T>(
   path: string,
   signal?: AbortSignal,
   acceptDegraded = false,

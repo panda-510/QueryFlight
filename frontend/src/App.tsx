@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { Analyzer } from "@/pages/analyzer";
 import { Overview } from "@/pages/overview";
+import { Explorer } from "@/pages/explorer";
 import { cn } from "@/lib/utils";
 
 const navigation = [
@@ -25,21 +26,20 @@ const navigation = [
     path: "/traces",
     title: "Traces",
     icon: Activity,
-    day: 3,
     description: "Inspect individual requests and their SQL queries.",
   },
   {
     path: "/scale-lab",
     title: "Scale Lab",
     icon: ChartNoAxesCombined,
-    day: 4,
+    day: 11,
     description: "Generate bounded datasets and measure a repeatable workload.",
   },
   {
     path: "/experiments",
     title: "Experiments",
     icon: FlaskConical,
-    day: 6,
+    day: 10,
     description:
       "Compare controlled changes using the same workload and dataset.",
   },
@@ -47,7 +47,7 @@ const navigation = [
     path: "/baselines",
     title: "Baselines",
     icon: GitCompareArrows,
-    day: 7,
+    day: 13,
     description: "Save compatible runs and review performance changes.",
   },
 ];
@@ -115,7 +115,7 @@ export function App() {
             </p>
           </div>
           <p className="mt-5 px-1 font-mono text-[10px] text-muted-foreground">
-            v0.1.0 / static analysis
+            v0.1.0 / request explorer
           </p>
         </div>
       </aside>
@@ -149,6 +149,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<Overview />} />
             <Route path="/analyzer" element={<Analyzer />} />
+            <Route path="/traces" element={<Explorer />} />
             {navigation
               .filter((item) => item.day)
               .map(({ path, title, icon, day, description }) => (
@@ -201,7 +202,7 @@ export function App() {
           </Routes>
           <footer className="mt-10 flex flex-wrap justify-between gap-2 border-t pt-5 text-xs text-muted-foreground">
             <span>QueryFlight · Local-first API & SQL Performance Lab</span>
-            <span>SQL analysis / Day 02</span>
+            <span>Request Explorer / Day 04</span>
           </footer>
         </main>
       </div>

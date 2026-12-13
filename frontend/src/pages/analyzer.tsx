@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { sql, PostgreSQL } from "@codemirror/lang-sql";
 import { Braces, Play, ShieldCheck } from "lucide-react";
@@ -70,7 +71,11 @@ function FindingRow({ finding }: { finding: Finding }) {
   );
 }
 export function Analyzer() {
-  const [source, setSource] = useState("");
+  const location = useLocation();
+  const candidate: unknown = location.state?.runtimeSql;
+  const runtimeSql =
+    typeof candidate === "string" && candidate.length <= 4096 ? candidate : "";
+  const [source, setSource] = useState(runtimeSql);
   const [example, setExample] = useState("0");
   const [result, setResult] = useState<Analysis | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -114,6 +119,14 @@ export function Analyzer() {
         PostgreSQL · Static analysis
       </p>
       <h1 className="text-3xl font-semibold tracking-tight">SQL Analyzer</h1>
+      {runtimeSql && (
+        <p className="mt-4 rounded-md border bg-accent p-4 text-sm" role="note">
+          Captured sanitized SQL · Runtime duration is an observation; findings
+          here are static only. No original values are restored and nothing is
+          executed. If this representation cannot be parsed, its sanitized
+          placeholders may not be supported; do not substitute sensitive values.
+        </p>
+      )}
       <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
         Understand a query’s structure and inspect evidence-backed observations
         before running it.
