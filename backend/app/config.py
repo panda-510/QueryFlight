@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     static_dir: Path = Path("../frontend/dist")
     docs_dir: Path = Path("../frontend/node_modules/swagger-ui-dist")
 
+    trace_capacity: int = Field(default=100, ge=1, le=1000)
+    trace_page_limit: int = Field(default=25, ge=1, le=100)
+    trace_query_limit: int = Field(default=100, ge=1, le=100)
+
     @property
     def database_url(self) -> URL:
         return URL.create(

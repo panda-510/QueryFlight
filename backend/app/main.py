@@ -10,18 +10,25 @@ from app.analysis.router import router as analysis_router
 from app.config import Settings
 from app.database import demo_engine, metadata_engine
 from app.demo.router import router as demo_router
+from app.explorer import router as explorer_router
 from app.health import router as health_router
+from app.instrumentation import MemoryCollector
+from app.instrumentation.demo import create_app as create_runtime_demo
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings or Settings()
+    collector = MemoryCollector(config.trace_capacity)
+    runtime_demo = create_runtime_demo(config, collector)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.demo_engine = demo_engine(config)
         app.state.metadata_engine = metadata_engine(config)
         try:
-            yield
+            # Mounted ASGI apps do not receive lifespan automatically.
+            async with runtime_demo.router.lifespan_context(runtime_demo):
+                yield
         finally:
             app.state.demo_engine.dispose()
             app.state.metadata_engine.dispose()
@@ -29,6 +36,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="QueryFlight", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None
     )
+    app.state.trace_collector = collector
+    app.state.explorer_settings = config
+    app.include_router(explorer_router)
+    # Only this target is instrumented: explorer, health, assets and analysis stay out of traces.
+    app.mount("/api/runtime-demo", runtime_demo)
     app.include_router(analysis_router)
     app.include_router(health_router)
     app.include_router(demo_router)
