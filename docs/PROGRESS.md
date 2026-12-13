@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-13 — Day 5 runtime intelligence
+
+Implemented on `feature/day-05-runtime-intelligence` from verified develop `caf5d7f`. Added bounded post-capture grouping, conservative N+1/repetition/slow/cumulative findings, validated thresholds, typed additive detail results, Explorer evidence/groups/event navigation and a real ORM comparison. Equivalent five-order/ten-item results produce **6 lazy → 2 eager SQL executions**, with **1 healthy control execution**. No fake timings, parameter tracking or Day 6 functionality.
+
+Full local backend regression: **200 passed**; full browser regression: **36 passed**. Ruff lint/format and frontend lint/typecheck/build passed; final minor UI follow-up checks are recorded in evidence/LOG.md. Compose reached healthy state using a cached runtime base and current source/UI after registry TLS failures; normal Dockerfile build verification is recorded separately when CI exists. See [runtime intelligence](RUNTIME_INTELLIGENCE.md), [self-review](../evidence/day-05-review.md), benchmark artifact and new Day 5 screenshots. External Codex review is unconfirmed. Publication/draft PR are authorized; merge requires separate approval. No mandatory scope reduction, Day 6 work or schedule extension.
+
+Day 4 merge verified: [PR #5](https://github.com/panda-510/QueryFlight/pull/5) merged into develop as `caf5d7f9c1dc83f9115901d1329fec51ca47e0e9`, preserving head `6d081f1`. Local/remote develop matched and the tree was clean before Day 5. Earlier entries below retain historical pending-merge status.
+
 ## 2026-12-13 — Day 4 Request Explorer
 
 Implemented on `feature/day-04-request-explorer`, based on verified local/remote develop `9ef22e0`. Added a bounded read-only trace API, deterministic list ordering/search/filters/pagination, retained summaries and SQL details. Mounted the existing Day 3 demo in the dashboard process with a shared collector and explicit lifespan; retrieval is outside tracing. Added the Explorer, guided three-request demo, ordered cursor-duration bars, expandable highlighted sanitized SQL, clipboard and existing Analyzer handoff. No new dependency, persistence, N+1 or enterprise integration.

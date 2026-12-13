@@ -64,3 +64,13 @@ Historical snapshot: the schedule/freeze and incomplete-P1 decisions in this sec
 - Define successful retained statistics as completed 2xx/3xx responses; preserve the underlying Day 3 outcome contract and null status. Count/sum only retained recorded SQL and disclose dropped events.
 - Reuse CodeMirror for unchanged sanitized text, progressively mounted when expanded; pass only that representation into the existing Analyzer. Relative execution timestamps do not exist, so show ordered duration comparisons instead of a fabricated waterfall.
 - Run exactly three fixed local demo HTTP operations from the browser with overlap prevention, timeouts and expected failure messaging. No arbitrary URL executor, polling, persistence, new adapter or dependency.
+
+## 2026-12-13 — Day 5 runtime intelligence
+
+- Start `feature/day-05-runtime-intelligence` from verified local/remote develop `caf5d7f`, preserving the approved Day 4 merge and evidence.
+- Analyze only selected completed traces, outside capture/list retrieval. Reuse versioned fingerprints and parser; cap events, structural parses/characters and findings. Return safe partial/unavailable status instead of disrupting trace inspection.
+- Treat N+1 as a candidate requiring collection/read ordering plus a narrow relationship-shaped lookup convention. Do not infer parameter diversity, foreign keys or loop intent. Writes, same-table/unrelated-key lookups, failed retries and identifiable initialization/transaction operations are not classified as relationship-loading N+1.
+- Combine group repetition/high-cost evidence in one finding; preserve individual slow events as separate measured observations. Document severity separately from confidence and all inclusive heuristic defaults.
+- Reference original sanitized SQL by event order instead of duplicating 4 KiB text per group. This retains the existing <500,000-byte detail regression. Do not collect new parameter information, add caches with unbounded lifetimes or create another fingerprint algorithm.
+- Add a read-only current trace-ID accessor for exact demo correlation. Compare the same five-order/ten-item ORM result using lazy access versus `selectinload`, and display actual counts from traces, not hardcoded savings. No latency speedup claim.
+- Extend existing Explorer/components/tokens with progressive evidence and event navigation. Keep the existing light theme; no dark theme or enterprise adapter was introduced. No mandatory Day 5 scope reduction; Day 15 freeze and 20-day deadline remain unchanged.
