@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from app.instrumentation.models import RequestTrace, SQLTrace
+from app.runtime_analysis import RuntimeAnalysis, analyze
 
 router = APIRouter(prefix="/api/traces", tags=["Request Explorer"])
 Method = Literal[
@@ -31,6 +32,7 @@ class TraceSummary(BaseModel):
 
 class TraceDetail(TraceSummary):
     queries: tuple[SQLTrace, ...]
+    analysis: RuntimeAnalysis
 
 
 class TracePage(BaseModel):
@@ -109,4 +111,8 @@ def get_trace(request: Request, trace_id: UUID):
         raise HTTPException(
             404, "Trace not retained: it may have been evicted or the server restarted"
         )
-    return TraceDetail(**summarize(trace).model_dump(), queries=trace.queries)
+    return TraceDetail(
+        **summarize(trace).model_dump(),
+        queries=trace.queries,
+        analysis=analyze(trace, request.app.state.explorer_settings.runtime_analysis),
+    )

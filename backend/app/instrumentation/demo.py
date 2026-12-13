@@ -4,12 +4,32 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from pydantic import BaseModel
+from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session, selectinload
 
 from app.config import Settings
 from app.database import demo_engine
+from app.demo.models import Order
 from app.instrumentation import Instrumentation, MemoryCollector, TraceMiddleware
+from app.instrumentation.runtime import current_trace_id
+
+
+class ComparisonItem(BaseModel):
+    product_id: int
+    quantity: int
+    unit_price_cents: int
+
+
+class ComparisonOrder(BaseModel):
+    id: int
+    items: list[ComparisonItem]
+
+
+class ComparisonResult(BaseModel):
+    trace_id: str | None
+    orders: list[ComparisonOrder]
 
 
 def create_app(
@@ -39,13 +59,44 @@ def create_app(
     def healthy():
         with app.state.engine.connect() as connection:
             value = connection.scalar(text("SELECT :value"), {"value": 1})
-        return {"value": value}
+        return {"value": value, "trace_id": current_trace_id()}
 
     @app.get("/multiple")
     def multiple():
         with app.state.engine.connect() as connection:
             values = [connection.scalar(text("SELECT :value"), {"value": n}) for n in range(3)]
         return {"values": values}
+
+    def read_orders(eager: bool) -> ComparisonResult:
+        # Fixed, read-only synthetic workload. No user SQL or adjustable fan-out.
+        statement = select(Order).order_by(Order.id).limit(5)
+        if eager:
+            statement = statement.options(selectinload(Order.items))
+        with Session(app.state.engine) as session:
+            orders = session.scalars(statement).all()
+            result = [
+                ComparisonOrder(
+                    id=order.id,
+                    items=[
+                        ComparisonItem(
+                            product_id=item.product_id,
+                            quantity=item.quantity,
+                            unit_price_cents=item.unit_price_cents,
+                        )
+                        for item in sorted(order.items, key=lambda item: item.id)
+                    ],
+                )
+                for order in orders
+            ]
+        return ComparisonResult(trace_id=current_trace_id(), orders=result)
+
+    @app.get("/orders-lazy", response_model=ComparisonResult)
+    def orders_lazy():
+        return read_orders(eager=False)
+
+    @app.get("/orders-eager", response_model=ComparisonResult)
+    def orders_eager():
+        return read_orders(eager=True)
 
     @app.get("/failure")
     def failure():

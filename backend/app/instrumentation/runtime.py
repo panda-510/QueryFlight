@@ -32,6 +32,12 @@ _registry = WeakKeyDictionary()
 _registry_lock = Lock()
 
 
+def current_trace_id() -> str | None:
+    """Read-only correlation for the active request; no event or parameter access."""
+    request = _current.get()
+    return request.start.trace_id if request is not None and request.active else None
+
+
 class Instrumentation:
     def __init__(
         self,
