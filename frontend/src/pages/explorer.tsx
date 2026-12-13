@@ -13,6 +13,8 @@ import {
   type TraceDetail,
   type TracePage,
 } from "@/lib/traces-api";
+import { RuntimeFindings } from "@/components/runtime-findings";
+import { RuntimeComparison } from "@/components/runtime-comparison";
 import { cn } from "@/lib/utils";
 
 const sqlExtensions = [
@@ -41,6 +43,8 @@ function QueryRow({ query, maximum }: { query: SQLTrace; maximum: number }) {
   }
   return (
     <details
+      id={`sql-event-${query.order}`}
+      data-query
       className="min-w-0 border-b last:border-b-0"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
@@ -201,6 +205,10 @@ function Detail({ trace }: { trace: TraceDetail }) {
           fetching and ORM processing.
         </p>
       </div>
+      <RuntimeFindings analysis={trace.analysis} queries={trace.queries} />
+      <h3 className="border-b px-5 py-3 font-semibold">
+        Ordered SQL executions
+      </h3>
       {trace.queries.length ? (
         trace.queries.map((q) => (
           <QueryRow key={q.order} query={q} maximum={maximum} />
@@ -247,7 +255,9 @@ export function Explorer() {
   const detailError = selected && !detailLoading ? detailResult?.error : "";
   const [demoStatus, setDemoStatus] = useState("");
   const [demoError, setDemoError] = useState("");
-  const [running, setRunning] = useState(false);
+  const [demoRunning, setRunning] = useState(false);
+  const [comparisonRunning, setComparisonRunning] = useState(false);
+  const running = demoRunning || comparisonRunning;
   const demoController = useRef<AbortController | null>(null);
   useEffect(() => () => demoController.current?.abort(), []);
   useEffect(() => {
@@ -342,7 +352,7 @@ export function Explorer() {
       <div className="mt-6 flex flex-wrap gap-3">
         <Button onClick={generate} disabled={running}>
           <Play size={16} aria-hidden="true" />
-          {running ? "Generating demo requests…" : "Generate demo traffic"}
+          {demoRunning ? "Generating demo requests…" : "Generate demo traffic"}
         </Button>
         <Button
           variant="outline"
@@ -367,6 +377,18 @@ export function Explorer() {
           {demoError}
         </p>
       )}
+      <RuntimeComparison
+        disabled={running}
+        onBusy={setComparisonRunning}
+        onSelect={(id) => {
+          setParams({ trace: id });
+          setQuery({ endpoint: "", method: "", status: "", offset: 0 });
+          setEndpoint("");
+          setMethod("");
+          setStatus("");
+          setRevision((n) => n + 1);
+        }}
+      />
       <form
         className="mt-6 grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto]"
         onSubmit={(event) => {

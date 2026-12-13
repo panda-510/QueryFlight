@@ -83,7 +83,7 @@ test("real captured demo, selection, copy and static analyzer handoff", async ({
     page.getByRole("heading", { name: "Request details" }),
   ).toBeVisible();
   await expect(page.getByText("3 queries", { exact: true })).toBeVisible();
-  const query = page.locator("details").first();
+  const query = page.locator("details[data-query]").first();
   await query.locator("summary").focus();
   await page.keyboard.press("Enter");
   await expect(query.getByLabel("Sanitized SQL for query 1")).toBeVisible();
@@ -255,10 +255,13 @@ test("long untrusted SQL, source metadata, missing SQL and dropped events", asyn
   await expect(
     page.getByText("Truncated capture:", { exact: false }),
   ).toBeVisible();
-  await page.locator("details").first().locator("summary").click();
+  await page.locator("details[data-query]").first().locator("summary").click();
   await expect(page.getByText("app/service.py:42 · load")).toBeVisible();
   await expect(
-    page.locator("details").first().getByText("Failed", { exact: true }),
+    page
+      .locator("details[data-query]")
+      .first()
+      .getByText("Failed", { exact: true }),
   ).toBeVisible();
   expect(
     await page.evaluate(() => Reflect.get(window, "injected")),
@@ -268,7 +271,7 @@ test("long untrusted SQL, source metadata, missing SQL and dropped events", asyn
     path: `../evidence/screenshots/day-04-${testInfo.project.name}-sql.png`,
     fullPage: true,
   });
-  await page.locator("details").nth(1).locator("summary").click();
+  await page.locator("details[data-query]").nth(1).locator("summary").click();
   await expect(
     page.getByText("No safe statement was captured.", { exact: false }),
   ).toBeVisible();
@@ -354,7 +357,7 @@ test("unsupported sanitized analysis reports an explanation without executing SQ
     }),
   );
   await page.goto(`/traces?trace=${id}`);
-  await page.locator("details").first().locator("summary").click();
+  await page.locator("details[data-query]").first().locator("summary").click();
   await page.getByRole("button", { name: "Open in SQL Analyzer" }).click();
   await page.getByRole("button", { name: "Analyze SQL", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("could not be parsed");
