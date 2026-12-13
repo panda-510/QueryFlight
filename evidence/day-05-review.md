@@ -32,3 +32,7 @@ No parameter values, parameter hashes, new raw SQL fallback, production connecti
 ## Residual limitations
 
 See docs/RUNTIME_INTELLIGENCE.md and KNOWN_ISSUES.md. Naming/first-event heuristics can miss N+1 or flag legitimate work; no parameter equality, FK/loop/row/plan evidence exists. Capture and analysis limits disclose partial evidence; retention is per-process memory. Cumulative cursor durations are not wall time or savings. No mandatory scope was dropped. Strict 20 days and Day 15 freeze remain; Day 6 is unstarted. External review and CI must be reported from actual GitHub responses, not inferred from this self-review.
+
+## Publication follow-up (2026-12-14)
+
+[Draft PR #6](https://github.com/panda-510/QueryFlight/pull/6) targets develop. All six push/PR CI checks passed at `efaf082`, including the normal Dockerfile build and Compose/browser verification. Exact metadata is in day-05-github-ci.json; the final evidence-only head is checked separately on the PR. Codex review was requested; zero submitted reviews and no external response were observed. No remote review approval or findings are invented. Current default local Compose startup is healthy. No merge or Day 6 work occurred.

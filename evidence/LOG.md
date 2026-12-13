@@ -305,3 +305,15 @@ Normal Compose build still encountered Docker Hub metadata TLS timeouts. Updated
 Prepublication review: changed-file credential-pattern scan (private keys, GitHub/AWS token forms and credential URLs) found no matches; `.env` remains ignored/untracked. Reviewed source/config/demo diff, intended documentation and screenshots. No generated dist/node_modules/virtualenv/test-results artifacts are staged. Fourteen Markdown files parsed; relative links and `git diff --check` passed. This is a focused scan/self-review, not a formal confidentiality guarantee. Backend implementation commit: `f809b13`.
 
 Frontend implementation commit: `c9f61b2`. The browser selectors preserve prior assertions while adding explicit event targeting.
+
+### 2026-12-14 — Draft PR and observed CI
+
+Published [draft PR #6](https://github.com/panda-510/QueryFlight/pull/6), `feature/day-05-runtime-intelligence` → `develop`, implementation/documentation head `efaf0825fde4d8b0517249c6ffdbfe01a120559f`. Commits: `f809b13` backend/demo/tests; `c9f61b2` Explorer/browser tests; `efaf082` rules/documentation/screenshots/benchmark evidence. GitHub API publication commands encountered TLS stalls; confirmed the single existing draft PR before continuing, without creating a duplicate.
+
+Observed **all six checks passed** at that exact head: backend, frontend and compose-browser on both [push run 49153504482](https://github.com/panda-510/QueryFlight/actions/runs/49153504482) and [PR run 49153791981](https://github.com/panda-510/QueryFlight/actions/runs/49153791981). Remote Compose jobs verify the normal Dockerfile build, startup and browser suite; the earlier local registry TLS limitation is not a packaging-code failure. Actual completed-check metadata: [day-05-github-ci.json](day-05-github-ci.json). Local exact test counts remain 200 backend / 36 full browser / 22 final targeted browser, as observed in their command outputs. An optional additional workflow-metadata fetch stalled and was cancelled; the completed PR check snapshot and successful watcher are the recorded sources.
+
+Requested [@codex review](https://github.com/panda-510/QueryFlight/pull/6#issuecomment-7678914670). At this snapshot: zero submitted reviews and only the owner's request comment; no external Codex response or approval observed. Same-assistant self-review is documented separately, not described as independent approval. No confirmed remote finding requires a code change.
+
+The final current local image is also tagged as the normal `queryflight-app:latest`; `docker compose up --no-build --wait --wait-timeout 180` using the default Compose file reached **healthy app/database**, without the temporary override. It contains the same tested backend/current UI and unchanged dependencies; its local packaging provenance remains the disclosed cached runtime base.
+
+This evidence-only follow-up preserves the verified-head snapshot and PR reference. Latest-head CI is checked again on the PR after pushing this documentation commit; the PR description records that final observation without a self-referential evidence-commit loop. No merge or Day 6 implementation is authorized or performed.
