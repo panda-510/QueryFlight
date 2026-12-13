@@ -6,7 +6,7 @@ Implemented on `feature/day-04-request-explorer`, based on verified local/remote
 
 Full local backend suite: 160 passed (one existing warning). Full browser suite: 30 passed, including all existing Day 1/2 journeys. Ruff lint/format, frontend lint/format/typecheck/build passed; Compose app/database reached healthy state. After the final accessible SQL-editor label, all 16 targeted Explorer browser checks passed. Implementation commits: `d2c21be` and `123cb88`. See evidence/LOG.md for final verification, screenshots, review findings and publication links when available. Historical Day 1/2 screenshots were preserved unchanged.
 
-The exact timing and process limitations are in [REQUEST_EXPLORER.md](REQUEST_EXPLORER.md). Mandatory Day 4 scope was retained. The owner authorizes push/draft PR but requires separate merge approval. Day 5 remains unstarted. Earlier progress entries are historical snapshots.
+The exact timing and process limitations are in [REQUEST_EXPLORER.md](REQUEST_EXPLORER.md). Mandatory Day 4 scope was retained. Published [draft PR #5](https://github.com/panda-510/QueryFlight/pull/5). All six checks passed at implementation/documentation head `7a7b842`; the publication-evidence head is verified separately on the PR. Codex review was requested, but no response/submitted review was observed. See evidence/day-04-github-ci.json and evidence/LOG.md. Merge requires separate owner approval; Day 5 remains unstarted. Earlier progress entries are historical snapshots.
 
 ## 2026-12-13 — Finalized requirements and strict roadmap
 
