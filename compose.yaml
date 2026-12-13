@@ -29,6 +29,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-queryflight_demo}
       METADATA_PATH: /data/metadata.db
+      TRACE_CAPACITY: ${TRACE_CAPACITY:-100}
+      TRACE_PAGE_LIMIT: ${TRACE_PAGE_LIMIT:-25}
+      TRACE_QUERY_LIMIT: ${TRACE_QUERY_LIMIT:-100}
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
     volumes:

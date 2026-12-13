@@ -40,11 +40,11 @@ The owner replaced the original Day 2 tracing scope with static SQL analysis. `a
 
 ## Day 3 opt-in runtime foundation
 
-`app/instrumentation/` adds pure ASGI request context, engine-scoped removable SQLAlchemy listeners, frozen trace contracts and a bounded in-memory collector. It reuses Day 2 parsing/fingerprints with stricter runtime redaction. The existing dashboard/app remains unchanged; a separate small loopback demo exercises one query, multiple queries and controlled failure. See [RUNTIME.md](RUNTIME.md) for lifecycle, supported configurations, developer integration, timing semantics, bounds and known limitations. No Request Explorer or persistent trace history is implemented.
+`app/instrumentation/` adds pure ASGI request context, engine-scoped removable SQLAlchemy listeners, frozen trace contracts and a bounded in-memory collector. It reuses Day 2 parsing/fingerprints with stricter runtime redaction. The existing dashboard/app remains unchanged; a separate small loopback demo exercises one query, multiple queries and controlled failure. See [RUNTIME.md](RUNTIME.md) for lifecycle, supported configurations, developer integration, timing semantics, bounds and known limitations. Persistent trace history remains unimplemented; the subsequent Day 4 Explorer is described below.
 
 ## Future integration boundaries — requirements only
 
-Delivery follows the [strict 20-day roadmap](PLAN.md): Day 15 feature freeze, Days 16–20 verification/packaging/documentation/release only, and Day 20 absolute release/submission deadline. Day 4 is a bounded Request Explorer over the existing Day 3 collector/contracts, not N+1 detection, plan analysis or a new instrumentation layer. No application source changes are part of this documentation update.
+Delivery follows the [strict 20-day roadmap](PLAN.md): Day 15 feature freeze, Days 16–20 verification/packaging/documentation/release only, and Day 20 absolute release/submission deadline. Day 4 is a bounded Request Explorer over the existing Day 3 collector/contracts, not N+1 detection, plan analysis or a new instrumentation layer. Those architecture requirements were finalized in the documentation-only PR #4; the subsequent Day 4 implementation is recorded below.
 
 Priority boundaries follow [PRODUCT.md](PRODUCT.md): the core CLI, basic API/database modes, masking and GitHub Actions budgets/gates are P0. Imports, basic project detection, branch comparisons, HTML/JSON reports, configurable retention/sampling, GitLab and advanced API benchmarking are optional P1. Node.js/Java SDKs, VS Code, additional databases/ORMs, advanced framework detection, enterprise team management and centralized self-hosted deployment are P2, prohibited during this challenge. Local Docker self-hosting/offline operation is distinct from centralized deployment. Preserve future boundaries without adding speculative adapters or dependencies.
 
@@ -71,3 +71,9 @@ Configuration and authorization belong at mode entry points. Local database conn
 Mask data before collection, persistence, display or export; future configurable retention/sampling must preserve bounds and disclose dropped samples and overhead conditions. Day 3 sanitization is limited and does not establish universal confidentiality. Reports and branch comparisons must carry compatible dataset/workload/environment and version information rather than imply causation from incomparable measurements.
 
 Offline/self-hosted core runtime must be independent of optional network-dependent GitHub/GitLab integrations. Installation may require downloads or preloaded artifacts. Future repository connectors use explicit authorization and isolated credentials; no connector failure should prevent local analysis. Performance merge gates require actual regression evaluation and repository configuration; existing development CI alone is not such a gate.
+
+## Day 4 Request Explorer
+
+`app/explorer.py` provides bounded read-only list/detail projections over the existing collector. `main.py` creates the collector, mounts the existing Day 3 demo at `/api/runtime-demo` and explicitly manages its lifespan; both run in the same process. Explorer/health/assets/analysis are outside instrumentation. The demo retains its own PostgreSQL engine and removable listeners. There is no cross-process transport or persistent trace store.
+
+The React Explorer consumes summaries and selected trace details, generates three predefined local requests, shows ordered cursor-duration bars and hands sanitized SQL to the existing Analyzer. Sorting/filtering/serialization happen outside the collector lock. Source and timing semantics stay compatible with Day 3. See [REQUEST_EXPLORER.md](REQUEST_EXPLORER.md) for contracts, bounds, process limitations and full data flow.

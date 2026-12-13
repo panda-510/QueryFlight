@@ -12,10 +12,12 @@ from app.database import demo_engine
 from app.instrumentation import Instrumentation, MemoryCollector, TraceMiddleware
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, collector: MemoryCollector | None = None
+) -> FastAPI:
     config = settings or Settings()
-    collector = MemoryCollector()
-    runtime = Instrumentation(collector)
+    collector = collector if collector is not None else MemoryCollector(config.trace_capacity)
+    runtime = Instrumentation(collector, max_queries=config.trace_query_limit)
 
     @asynccontextmanager
     async def lifespan(app):

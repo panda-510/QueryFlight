@@ -6,13 +6,13 @@ Current requirements assessment: 2026-12-13. Historical workflow entries are ret
 - Resolved on 2026-12-13: the owner supplied “Basic automatic project detection,” the complete P1/P2 lists and an authoritative daily schedule. Prior unresolved requirements/freeze decisions are superseded by [PLAN.md](PLAN.md).
 - Delivery is strictly 20 days total: Days 1–3 complete, 17 days remaining, final feature freeze on Day 15, and absolute release/submission deadline on Day 20. No extra buffer. Days 16–20 are not feature-development time.
 - Feasibility risk: isolated experiments, basic three-mode workflows and CLI/budget/onboarding integration must be reliable before the freeze. Defer P1 first; report risks immediately and seek approval for any smaller mandatory implementation or explicit P0 reduction. Do not extend the deadline or trade away security, correctness or usability.
-- Database-only connections/plans, API-only benchmarking, Request Explorer, N+1, laboratory, CLI, budgets and performance gates remain unimplemented. Existing instrumentation, static analysis and development CI must not be presented as the complete platform.
+- Database-only connections/plans, API-only benchmarking, N+1, laboratory, CLI, budgets and performance gates remain unimplemented; Day 4 adds Request Explorer. Existing instrumentation, static analysis and development CI must not be presented as the complete platform.
 - Five-minute onboarding and one-command existing-project setup are unverified targets. P1 retention/sampling/reports and P2 enterprise integrations remain proposals. Existing runtime masking/collection has the limitations below; basic sensitive-data masking remains P0.
-- Day 4 remains focused on Request Explorer and has not started. This task changes documentation only.
+- The owner subsequently authorized Day 4 Request Explorer. It is implemented on its feature branch and requires separate merge approval.
 
 | Severity / status | Issue | Reproduction / actual behavior | Expected follow-up |
 |---|---|---|---|
-| Scope / planned | Performance workflow UI is not implemented | Open Traces, Scale Lab, Experiments or Baselines: explicit planned-state page | Implement only after milestone approval; static analysis and opt-in Day 3 instrumentation exist, later workflow features remain proposed |
+| Scope / planned | Performance workflow UI is not implemented | Open Scale Lab, Experiments or Baselines: explicit planned-state page | Implement only after milestone approval; static analysis, Day 3 instrumentation and Day 4 Explorer exist; later workflow features remain proposed |
 | Review / pending | Codex review availability is unconfirmed | [Review request posted on PR #1](https://github.com/panda-510/QueryFlight/pull/1#issuecomment-7559858934); no acknowledgment or submitted review at this snapshot | Await actual review; repository owner may need to enable the integration; do not infer approval |
 | Workflow / limitation | Private-repository branch protection unavailable under current plan | GitHub returned HTTP 403 with an upgrade/public-repository requirement | Keep visibility unchanged; manually require successful configured checks and separate owner approval before merging |
 | Low / open | GitHub Actions runtime warnings | Initial successful remote runs warn that checkout v4, setup-node v4, setup-uv v6 and upload-artifact v4 target Node 20 and run under forced Node 24 | Track a future Action version update; all configured jobs currently pass |
@@ -35,7 +35,9 @@ Resolved during this session: missing project skills were supplied by the user; 
 - Only Chromium desktop/mobile viewports and the existing light theme were verified. No dark theme exists. Screen-reader, Firefox, WebKit and real-device coverage remain unverified.
 - GitHub Codex review must be confirmed from an actual response. The local review is explicitly the same assistant's self-review, not independent external approval.
 
-## Day 3 runtime limitations (2026-12-12)
+## Day 3 runtime limitations (historical snapshot, 2026-12-12)
+
+The following describes Day 3 alone; Day 4 adds the Explorer and mounted-demo integration described below.
 
 - Instrumentation is opt-in; the main dashboard and its planned Traces page are unchanged. The separate read-only demo has no trace-export endpoint.
 - Only PostgreSQL/psycopg sync and async SQLAlchemy engine paths are verified. No other ORM/driver certification, cross-process context propagation or raw-thread propagation is claimed.
@@ -45,3 +47,13 @@ Resolved during this session: missing project skills were supplied by the user; 
 - Collection is per process and in memory. Custom collector callbacks must remain fast/nonblocking and bounded; fail-open catches ordinary exceptions, not blocking or resource exhaustion. No authentication, public hosting controls, persistence or Request Explorer was added.
 - The overhead result is a small warm-cache local experiment, not a performance guarantee; full configuration and actual samples are retained in evidence/day-03-benchmark.json.
 - Local review is same-assistant self-review. External Codex review status must be determined from the actual PR response, never inferred.
+
+## Day 4 Explorer limitations
+
+- In-memory, per-process retained data only. Standalone Day 3 processes and multiple workers do not share collectors; supported Compose uses one process and the mounted demo. No external SDK ingestion, persistence or exporter.
+- Offset pages are independent snapshots; new traffic/eviction may shift pages. Old trace links return an explicit missing/evicted response. Manual refresh only.
+- Only the mounted runtime demo is instrumented. The original shop/dashboard/health/analyzer and retrieval calls are excluded. Source capture remains opt-in and unavailable in the default demo.
+- Cursor durations exclude acquisition/fetch/ORM work; sums may overlap. Ordered duration bars are not a waterfall. Unobserved HTTP status remains unknown and dropped SQL is disclosed.
+- Sanitization preserves unquoted identifiers; the Analyzer may reject some sanitized representations. Nothing restores literals or executes SQL through the Explorer.
+- Chromium desktop/mobile viewports and existing light theme are verified; no dark theme, real-device, full screen-reader or other-browser certification. Clipboard failures provide manual-copy guidance.
+- Existing Vite large-bundle advisory and Starlette test-client warning remain nonblocking. No new dependency or timing improvement claim.

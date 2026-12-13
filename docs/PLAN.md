@@ -9,7 +9,7 @@ Authoritative owner-approved schedule as of 2026-12-13. Days 1–3 are complete;
 | 1 | Project foundation | Completed — [PR #1](https://github.com/panda-510/QueryFlight/pull/1): runnable dashboard, shop, databases, health, Compose and CI |
 | 2 | Static SQL Analyzer | Completed — [PR #2](https://github.com/panda-510/QueryFlight/pull/2): bounded parser-only analysis and UI |
 | 3 | Runtime instrumentation | Completed — [PR #3](https://github.com/panda-510/QueryFlight/pull/3): request/SQL correlation, sanitization, isolation and measured overhead |
-| 4 | Request Explorer | Planned — bounded read-only list/detail over Day 3 traces; real timings, counts, errors and empty states. No N+1 or plan-analysis implementation in this slice. |
+| 4 | Request Explorer | Implemented, review/merge pending — bounded read-only list/detail over Day 3 traces; real timings, counts, errors and empty states. No N+1 or plan-analysis implementation in this slice. |
 | 5 | Runtime N+1 detection | Planned — repeated-query candidates with evidence, conservative rules and false-positive tests |
 | 6 | PostgreSQL execution plan analysis | Planned — structured plans for controlled queries; distinguish estimated plans from measured execution, preserve timeouts and isolation requirements |
 | 7 | Database-only integration | Planned — explicitly configured least-privilege PostgreSQL workflow independent of application instrumentation |
@@ -29,7 +29,7 @@ Authoritative owner-approved schedule as of 2026-12-13. Days 1–3 are complete;
 
 ## Dependencies and scope controls
 
-[PRODUCT.md](PRODUCT.md) defines mandatory P0, optional P1 and post-hackathon P2. Reuse Day 3 instrumentation and current module boundaries. Day 4 is specifically Request Explorer, remains unstarted and is not authorized by this documentation task.
+[PRODUCT.md](PRODUCT.md) defines mandatory P0, optional P1 and post-hackathon P2. Reuse Day 3 instrumentation and current module boundaries. Day 4 was subsequently authorized as Request Explorer and is implemented on its feature branch; merging still requires separate owner approval.
 
 - Deliver complete, tested P0 workflows before optional features. P1 is allowed only when the mandatory workflow is reliable and sufficient time remains before the freeze. Do not implement P2 during this challenge.
 - Days 16–20 are reserved for verification, necessary defect fixes, packaging, documentation and release/submission. They cannot be consumed by new feature work or used as a contingency extension.
@@ -37,10 +37,10 @@ Authoritative owner-approved schedule as of 2026-12-13. Days 1–3 are complete;
 - If a mandatory capability becomes infeasible, propose a smaller complete implementation or explicit scope reduction for owner approval. Do not silently drop P0, move it after the freeze or extend the deadline.
 - Masking, authorization, least privilege, bounded execution and cleanup apply throughout, not just on Day 17. Execution/optimization experiments require isolated fixtures even before the general Day 8 sandbox exists; Day 6 can use controlled estimated plans without claiming measured results.
 - Index/scale experiments need a minimal internal benchmark executor and matching workload metadata by Days 10–11. Day 12 adds the user-facing CLI and basic API-only workflow; avoid duplicating benchmark logic. Day 13 adds budget/regression evaluation to that CLI.
-- Publication and release still follow repository approval rules. The owner explicitly authorized this documentation PR's push and conditional merge; that does not authorize Day 4 implementation or a product release.
+- Publication and release still follow repository approval rules. The owner separately authorized Day 4 implementation, feature push and a draft PR; Day 4 merge and any product release still require explicit approval.
 
 ## Feasibility and evidence
 
 The largest remaining risks are completing isolated experiments and useful three-mode workflows before the freeze, then delivering reliable CLI/budget/onboarding integration on Days 12–15. Prefer the basic P0 workflows, one controlled index experiment and bounded fixture sizes; defer all P1 if needed. Any reduction to mandatory acceptance requires approval. The five-minute integration target is unverified and is measured, not assumed.
 
-Historical decisions, plans and test results remain in [PROGRESS.md](PROGRESS.md), [DECISIONS.md](DECISIONS.md) and [the evidence log](../evidence/LOG.md), with superseded instructions identified. Starter prompts are historical references, not an alternate schedule. No new implementation is included in this roadmap update.
+Historical decisions, plans and test results remain in [PROGRESS.md](PROGRESS.md), [DECISIONS.md](DECISIONS.md) and [the evidence log](../evidence/LOG.md), with superseded instructions identified. Starter prompts are historical references, not an alternate schedule. The roadmap finalization itself was documentation-only; the later Day 4 implementation is recorded in PROGRESS.md.

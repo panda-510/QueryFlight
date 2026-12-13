@@ -44,11 +44,11 @@ test("real demo request, keyboard navigation and responsive shell", async ({
   });
   await page.getByRole("link", { name: "Traces", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Traces is not implemented yet" }),
+    page.getByRole("heading", { name: "Request Explorer", exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Traces", exact: true }),
+    page.getByRole("heading", { name: "Request Explorer", exact: true }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Back to overview" }).click();
   for (const name of ["Scale Lab", "Experiments", "Baselines"]) {

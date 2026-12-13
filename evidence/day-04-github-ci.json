@@ -1,0 +1,71 @@
+{
+  "url": "https://github.com/panda-510/QueryFlight/pull/5",
+  "headRefOid": "7a7b8427f7c19046c0f653b3068402faab01e72d",
+  "baseRefName": "develop",
+  "isDraft": true,
+  "state": "OPEN",
+  "statusCheckRollup": [
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-13T08:11:48Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/panda-510/QueryFlight/actions/runs/49085688867/job/150990476141",
+      "name": "backend",
+      "startedAt": "2026-12-13T08:11:08Z",
+      "status": "COMPLETED",
+      "workflowName": "Foundation CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-13T08:11:03Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/panda-510/QueryFlight/actions/runs/49085627468/job/150990286145",
+      "name": "backend",
+      "startedAt": "2026-12-13T08:10:28Z",
+      "status": "COMPLETED",
+      "workflowName": "Foundation CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-13T08:11:37Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/panda-510/QueryFlight/actions/runs/49085688867/job/150990476502",
+      "name": "frontend",
+      "startedAt": "2026-12-13T08:11:08Z",
+      "status": "COMPLETED",
+      "workflowName": "Foundation CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-13T08:10:56Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/panda-510/QueryFlight/actions/runs/49085627468/job/150990286215",
+      "name": "frontend",
+      "startedAt": "2026-12-13T08:10:28Z",
+      "status": "COMPLETED",
+      "workflowName": "Foundation CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-13T08:13:03Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/panda-510/QueryFlight/actions/runs/49085688867/job/150990476310",
+      "name": "compose-browser",
+      "startedAt": "2026-12-13T08:11:08Z",
+      "status": "COMPLETED",
+      "workflowName": "Foundation CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-13T08:12:32Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/panda-510/QueryFlight/actions/runs/49085627468/job/150990285849",
+      "name": "compose-browser",
+      "startedAt": "2026-12-13T08:10:28Z",
+      "status": "COMPLETED",
+      "workflowName": "Foundation CI"
+    }
+  ],
+  "reviews": [],
+  "scope": "Observed at implementation/documentation head 7a7b842 before the publication-evidence follow-up; later-head results belong to the PR."
+}

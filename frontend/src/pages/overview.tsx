@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -71,6 +72,18 @@ export function Overview() {
         </Button>
       </div>
 
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-5 py-4">
+        <p className="text-sm">
+          See how a real HTTP request becomes SQL activity.
+        </p>
+        <Link
+          to="/traces"
+          className="inline-flex items-center gap-2 text-sm font-medium text-primary underline"
+        >
+          Explore runtime demo
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </div>
       <section
         aria-label="Service health"
         className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card px-5 py-4"

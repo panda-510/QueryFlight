@@ -244,3 +244,28 @@ def test_conflicting_owner_rejected(instrumented):
     engine, collector, runtime, app = instrumented
     with pytest.raises(ValueError, match="another instrumentation"):
         Instrumentation(MemoryCollector()).attach(engine)
+
+
+def test_dashboard_shared_demo_collector_and_explorer(settings):
+    from app.main import create_app as dashboard
+
+    app = dashboard(settings.model_copy(update={"trace_query_limit": 2}))
+    with TestClient(app) as client:
+        assert client.get("/api/traces").json()["retained_count"] == 0
+        assert client.get("/api/runtime-demo/healthy").status_code == 200
+        assert client.get("/api/runtime-demo/multiple").status_code == 200
+        assert client.get("/api/runtime-demo/failure").status_code == 503
+        page = client.get("/api/traces").json()
+        assert (
+            page["retained_count"] == 3
+            and page["successful_count"] == 2
+            and page["failed_count"] == 1
+        )
+        details = [client.get("/api/traces/" + item["trace_id"]).json() for item in page["items"]]
+        multiple = next(t for t in details if t["route"] == "/multiple")
+        assert multiple["query_count"] == 2 and multiple["dropped_queries"] == 1
+        failed = next(t for t in details if t["route"] == "/failure")
+        assert failed["queries"][0]["success"] is False
+        assert all(t["duration_ms"] >= 0 for t in details)
+        assert all(q["duration_ms"] >= 0 for t in details for q in t["queries"])
+        assert client.get("/api/traces").json()["retained_count"] == 3

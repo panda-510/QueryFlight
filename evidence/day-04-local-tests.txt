@@ -1,0 +1,38 @@
+Day 4 actual local verification — 2026-12-13
+
+Full backend checkpoint:
+  docker compose --profile test run --build --rm test
+  160 passed, 1 warning in 7.07s
+  Warning: existing Starlette/httpx test-client deprecation.
+
+Full browser checkpoint (both configured Chromium viewports):
+  npm run test:e2e
+  30 passed (12.9s)
+  Includes 14 existing foundation/analyzer checks and 16 Explorer checks.
+
+Final targeted Explorer browser check after accessible SQL-editor label:
+  npx playwright test tests/explorer.spec.ts
+  16 passed (5.3s)
+  Real capture → SQL copy → Analyzer passes desktop and mobile.
+  No unexpected page/console errors; the intentional HTTP 503 demo failure is expected.
+
+Static verification:
+  Ruff check passed; Ruff format check: 36 files already formatted.
+  Frontend ESLint, Prettier, TypeScript and Vite production build passed.
+  Vite retains its nonblocking large-bundle advisory (~797 kB / ~258 kB gzip).
+  Docker Compose build/startup succeeded; app and database healthy.
+  git diff --check passed. Relative Markdown links resolved.
+
+Earlier targeted runs:
+  45 local Explorer/runtime unit tests passed before compact-ID regression addition.
+  First mounted PostgreSQL integration found compact UUID lookup mismatch.
+  After correction: 34 targeted Explorer/PostgreSQL tests passed in 1.48s.
+  Initial Explorer browser suite: 14 passed before the unsupported-analysis case.
+
+Evidence scope:
+  Six day-04 screenshots captured at 1440x1100 and 390x844.
+  Request screenshots use actual captured traces; empty/long-SQL screenshots are explicitly
+  intercepted UI fixtures. Representative screenshots visually inspected; mobile endpoint
+  wrapping corrected. Day 1/2 screenshots restored to their historical committed contents.
+  No new overhead benchmark or performance-improvement claim.
+  Remote CI is recorded separately after publication.
