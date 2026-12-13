@@ -1,13 +1,13 @@
 # QueryFlight
 Test your backend at tomorrow’s scale, today.
 Local-first API and SQL performance laboratory for FastAPI, SQLAlchemy and PostgreSQL.
-Implemented: React dashboard, FastAPI API, PostgreSQL synthetic shop, SQLite local metadata, static PostgreSQL SQL Analyzer and opt-in Day 3 runtime instrumentation. Request Explorer, runtime N+1 detection, scaling, general benchmarking and index experiments remain proposed. See [product vision and integration modes](docs/PRODUCT.md) and [the revised roadmap](docs/PLAN.md).
+Implemented: React dashboard, FastAPI API, PostgreSQL synthetic shop, SQLite local metadata, static PostgreSQL SQL Analyzer, opt-in Day 3 runtime instrumentation and the Day 4 Request Explorer. Runtime N+1 detection, scaling, general benchmarking and index experiments remain proposed. See [product vision and integration modes](docs/PRODUCT.md) and [the revised roadmap](docs/PLAN.md).
 
 The long-term goal is minimal-effort integration into existing projects through independent database-only, API-only and full instrumentation modes. CLI, imports, cross-language SDKs, enterprise regression workflows and a five-minute onboarding target are requirements, not verified capabilities. Core runtime stays local-first and independent of runtime AI; optional future GitHub/GitLab integrations require network access.
 
 ## Delivery status
 
-Days 1–3 are complete; 17 days remain in the strict 20-day plan. Day 4 is Request Explorer and has not started. Day 15 is the final feature freeze; Days 16–20 are reserved for verification, packaging, documentation and release/submission. Day 20 is the absolute internal deadline, with no extension or extra buffer. See the [authoritative roadmap](docs/PLAN.md) and [mandatory P0, optional P1 and post-hackathon P2 scope](docs/PRODUCT.md). P1 requires reliable P0 and time before the freeze; P2 is excluded from this challenge.
+Days 1–3 are merged. Day 4 Request Explorer is implemented on its review branch, pending review/merge; see the evidence log for verified status. Day 15 is the final feature freeze; Days 16–20 are reserved for verification, packaging, documentation and release/submission. Day 20 is the absolute internal deadline, with no extension or extra buffer. See the [authoritative roadmap](docs/PLAN.md) and [mandatory P0, optional P1 and post-hackathon P2 scope](docs/PRODUCT.md). P1 requires reliable P0 and time before the freeze; P2 is excluded from this challenge.
 
 ## Setup
 Requires Docker Engine / Docker Desktop with Docker Compose v2 or newer. The first build needs internet access to download dependencies and images. No external service account or AI API key is required.
@@ -99,3 +99,9 @@ Open [the local SQL Analyzer](http://localhost:8000/analyzer) after starting Com
 ## Day 3: runtime instrumentation foundation
 
 An opt-in ASGI/SQLAlchemy module now associates local HTTP requests with real PostgreSQL cursor operations. The existing dashboard is unchanged. See [runtime integration, demo commands and limitations](docs/RUNTIME.md). Collection is bounded and in memory, parameters/literals are sanitized, and completed requests exclude later background SQL. The separate local example exercises healthy, multiple-query and controlled-failure endpoints. No Request Explorer or persistent trace history is included.
+
+## Day 4: Request Explorer
+
+Start Compose, open the dashboard and choose **Explore runtime demo → Generate demo traffic**. Select an actual captured request, expand a SQL event, copy its sanitized SQL or open it in the existing Analyzer. Three fixed local requests exercise one query, multiple queries and an intentional failure; no arbitrary target URLs or SQL execution controls exist.
+
+See [the Explorer guide](docs/REQUEST_EXPLORER.md) for API filters/pagination, timing semantics, configuration, privacy and process boundaries. The dashboard and mounted Day 3 demo share one bounded in-memory collector in the same process. Standalone apps on other processes do not automatically appear; data is lost on restart. Runtime durations are measured; static findings are not runtime verification. No N+1 detection or Day 5 work is included.

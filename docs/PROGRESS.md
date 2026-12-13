@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-13 — Day 4 Request Explorer
+
+Implemented on `feature/day-04-request-explorer`, based on verified local/remote develop `9ef22e0`. Added a bounded read-only trace API, deterministic list ordering/search/filters/pagination, retained summaries and SQL details. Mounted the existing Day 3 demo in the dashboard process with a shared collector and explicit lifespan; retrieval is outside tracing. Added the Explorer, guided three-request demo, ordered cursor-duration bars, expandable highlighted sanitized SQL, clipboard and existing Analyzer handoff. No new dependency, persistence, N+1 or enterprise integration.
+
+Full local backend suite: 160 passed (one existing warning). Full browser suite: 30 passed, including all existing Day 1/2 journeys. Ruff lint/format, frontend lint/format/typecheck/build passed; Compose app/database reached healthy state. After the final accessible SQL-editor label, all 16 targeted Explorer browser checks passed. Implementation commits: `d2c21be` and `123cb88`. See evidence/LOG.md for final verification, screenshots, review findings and publication links when available. Historical Day 1/2 screenshots were preserved unchanged.
+
+The exact timing and process limitations are in [REQUEST_EXPLORER.md](REQUEST_EXPLORER.md). Mandatory Day 4 scope was retained. The owner authorizes push/draft PR but requires separate merge approval. Day 5 remains unstarted. Earlier progress entries are historical snapshots.
+
 ## 2026-12-13 — Finalized requirements and strict roadmap
 
 Documentation-only correction to approved commit `8522473` on `codex/product-vision-update`. Updated AGENTS.md, README, START_HERE, product/architecture/roadmap/testing guidance and evidence. Marked starter prompts as superseded. The authoritative schedule has exactly 20 days: Days 1–3 complete, 17 days remain; Day 15 feature freeze, Days 16–20 verification/packaging/documentation/release only, Day 20 absolute release/submission deadline with no buffer.

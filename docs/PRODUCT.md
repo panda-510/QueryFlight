@@ -10,7 +10,7 @@ The supported stack remains Python, FastAPI, SQLAlchemy 2 and PostgreSQL. SQLite
 
 Day 1 provides Docker Compose, the local dashboard, fixed synthetic shop, health checks, metadata and development CI. Day 2 provides parser-only PostgreSQL analysis, fingerprints and seven static rules in the SQL Analyzer. Day 3 adds opt-in ASGI/SQLAlchemy instrumentation, bounded in-memory request/SQL correlation, cursor timing, SQL sanitization, optional source metadata and a separate local demo. See [architecture](ARCHITECTURE.md), [static analysis](SQL_ANALYSIS.md) and [runtime contracts](RUNTIME.md).
 
-Request Explorer, runtime N+1 detection, execution plans, a general benchmark runner, simulation, index experiments, CLI, performance budgets and regression gates are not implemented. Existing development CI is not a performance regression gate. The Day 3 overhead experiment is not an API-only benchmarking product.
+Runtime N+1 detection, execution plans, a general benchmark runner, simulation, index experiments, CLI, performance budgets and regression gates are not implemented. Existing development CI is not a performance regression gate. The Day 3 overhead experiment is not an API-only benchmarking product. Day 4 adds a bounded read-only Request Explorer and real guided demo over the shared collector; see [REQUEST_EXPLORER.md](REQUEST_EXPLORER.md).
 
 ## Three independent integration modes — proposed
 
@@ -20,7 +20,7 @@ Each mode must work without requiring either of the other modes. Share result co
 |---|---|---|---|
 | Database-only | Analyze SQL, execution plans and indexes without application code changes | Explicitly configured PostgreSQL connections and least-privilege access. Optimization experiments only in isolated databases. Distinguish static findings, estimated plans and measured results; EXPLAIN ANALYZE executes SQL. | Parser-only analysis exists; connected database-only workflow and plan/index analysis are proposed. |
 | API-only | Benchmark explicitly configured, authorized endpoints without application code changes; measure HTTP latency, throughput, status and errors | Local development/test defaults; configurable parameters, concurrency and request budgets. Explicit configuration for potentially state-changing requests. No arbitrary hosted target URLs. | Proposed; cannot attribute internal SQL or detect runtime N+1 without additional instrumentation. |
-| Full instrumentation | Minimal SDK integration for HTTP-to-SQL correlation, runtime N+1 candidates, query timing, supported source tracing and detailed runtime analysis linked to laboratory/regression workflows | Reuse Day 3 middleware, engine listeners and bounded collector. Preserve timing/privacy/lifecycle caveats. Repeated SQL is a candidate signal, not proof of N+1. | Day 3 foundation exists; Explorer, N+1, laboratory and regression integration remain proposed. |
+| Full instrumentation | Minimal SDK integration for HTTP-to-SQL correlation, runtime N+1 candidates, query timing, supported source tracing and detailed runtime analysis linked to laboratory/regression workflows | Reuse Day 3 middleware, engine listeners and bounded collector. Preserve timing/privacy/lifecycle caveats. Repeated SQL is a candidate signal, not proof of N+1. | Day 3 foundation and Day 4 Explorer exist; N+1, laboratory and regression integration remain proposed. |
 
 ## Distribution and developer experience — proposed
 
@@ -86,4 +86,4 @@ The strict timeline is **20 days total**, with Days 1–3 complete and **17 days
 
 Prefer complete, tested functionality over feature count. Simplify ambitious work without sacrificing security, correctness or usability; report schedule risk immediately and seek approval for a smaller working P0 implementation or explicit scope reduction when needed. Never expose incomplete functionality. No speculative abstractions or unnecessary dependencies.
 
-Acceptance requires runnable documented setup, real measurements with conditions/units/errors, explicit implementation status and verified evidence. The five-minute integration experience remains an unverified usability target. Day 4 is focused on Request Explorer and requires a separate implementation request. This documentation update implements no proposed capabilities.
+Acceptance requires runnable documented setup, real measurements with conditions/units/errors, explicit implementation status and verified evidence. The five-minute integration experience remains an unverified usability target. The owner subsequently authorized Day 4 Request Explorer; its implementation remains subject to review/merge approval. Later milestones are not authorized by that request.

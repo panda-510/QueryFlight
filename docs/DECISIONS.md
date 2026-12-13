@@ -55,3 +55,12 @@ Historical snapshot: the schedule/freeze and incomplete-P1 decisions in this sec
 - Ignore out-of-context SQL explicitly. Bound active requests, SQL events and completed traces; fail open on collector/parser failures. Suppress neither host nor genuine database exceptions. No queue/exporter/storage service.
 - Support verified psycopg sync and async engine paths. Capture source only through bounded opt-in inspection under an explicit application root. No universal ORM/driver claims.
 - Keep a separate small read-only local demo rather than adding incomplete tracing UI or modifying existing demo behavior. Benchmark identical fixed SELECT workloads with alternating baseline/instrumented rounds; no CI timing gate.
+
+## 2026-12-13 — Day 4 Request Explorer
+
+- Reuse the existing Day 3 demo factory and collector, mounting the demo in the dashboard process with explicit lifespan management. A separate process cannot share memory; avoid an unnecessary exporter/service or mocked traces.
+- Keep the main app uninstrumented and read snapshots outside the collector lock. This excludes recursive Explorer traffic and unrelated dashboard requests without changing Day 3 middleware behavior.
+- Return summary-only list pages and one trace's SQL events on detail. Use deterministic start-time/ID ordering and bounded offset pagination; disclose concurrent snapshot shifts rather than claim persistent pagination.
+- Define successful retained statistics as completed 2xx/3xx responses; preserve the underlying Day 3 outcome contract and null status. Count/sum only retained recorded SQL and disclose dropped events.
+- Reuse CodeMirror for unchanged sanitized text, progressively mounted when expanded; pass only that representation into the existing Analyzer. Relative execution timestamps do not exist, so show ordered duration comparisons instead of a fabricated waterfall.
+- Run exactly three fixed local demo HTTP operations from the browser with overlap prevention, timeouts and expected failure messaging. No arbitrary URL executor, polling, persistence, new adapter or dependency.
