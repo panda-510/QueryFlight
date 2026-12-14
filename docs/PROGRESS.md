@@ -1,5 +1,15 @@
 # Progress
 
+## 2026-12-14 — Day 6 PostgreSQL estimated plans
+
+Implemented the bounded managed-demo plan workflow on `feature/day-06-execution-plans`, based on merged develop `86860c2`. The static Analyzer remains parser-only; plan acquisition is a separate explicit UI action and API route. Added a dedicated restricted planning role, 500 deterministic indexed plan products, a typed plan tree and conservative estimated-only observations, sanitized errors/plan expressions, AST and resource bounds, documentation, backend regressions, browser coverage and desktop/mobile screenshots. No `EXPLAIN ANALYZE`, runtime AI, arbitrary database target, scope reduction or Day 7 implementation.
+
+Local verification: **219 backend tests passed** against the disposable PostgreSQL `queryflight_test`; full Ruff lint and format checks passed; frontend ESLint, TypeScript and production build passed. The built Compose application and PostgreSQL both reached healthy state. Full Playwright regression: **38 passed** across 1440×1100 desktop and 390×844 mobile. Browser coverage confirmed no plan request on load, then actual PostgreSQL index, join and aggregate plans following explicit user actions. The PostgreSQL suite confirmed real scan/index/join/sort/aggregate nodes, literal redaction and the planning role's read-only/table privilege restrictions. The Day 6 screenshots were visually inspected. Existing Vite chunk-size advisory and Starlette/httpx deprecation warning remain.
+
+First local browser launch was blocked by sandbox denial of Chromium's macOS bootstrap service; rerun with browser permission succeeded. The initial Day 6 browser test also logged Chromium's expected console failed-resource message for a deliberate 422; the assertion now checks page errors and the response status instead. Final full browser run passed.
+
+Implementation, docs, screenshots and evidence are on the unmerged feature branch. Publication and actual latest-head GitHub CI/review results will be recorded after they are observed. Day 15 feature freeze and Day 20 deadline remain unchanged; 15 days remained including this milestone.
+
 ## 2026-12-13 — Day 5 runtime intelligence
 
 Implemented on `feature/day-05-runtime-intelligence` from verified develop `caf5d7f`. Added bounded post-capture grouping, conservative N+1/repetition/slow/cumulative findings, validated thresholds, typed additive detail results, Explorer evidence/groups/event navigation and a real ORM comparison. Equivalent five-order/ten-item results produce **6 lazy → 2 eager SQL executions**, with **1 healthy control execution**. No fake timings, parameter tracking or Day 6 functionality.

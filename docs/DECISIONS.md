@@ -74,3 +74,12 @@ Historical snapshot: the schedule/freeze and incomplete-P1 decisions in this sec
 - Reference original sanitized SQL by event order instead of duplicating 4 KiB text per group. This retains the existing <500,000-byte detail regression. Do not collect new parameter information, add caches with unbounded lifetimes or create another fingerprint algorithm.
 - Add a read-only current trace-ID accessor for exact demo correlation. Compare the same five-order/ten-item ORM result using lazy access versus `selectinload`, and display actual counts from traces, not hardcoded savings. No latency speedup claim.
 - Extend existing Explorer/components/tokens with progressive evidence and event navigation. Keep the existing light theme; no dark theme or enterprise adapter was introduced. No mandatory Day 5 scope reduction; Day 15 freeze and 20-day deadline remain unchanged.
+
+
+## 2026-12-14 — Day 6 estimated PostgreSQL plans
+
+- Keep SQL Analyzer static parsing execution-free. Add a separate, explicit estimated-plan action and endpoint; trace list/detail retrieval never requests plans.
+- Restrict the route to one positive-allowlisted SELECT against the managed `public` shop/demo tables. Render SQL only from the parsed AST, bind every ordinary literal, reject unresolved captured placeholders, writes, DDL, CTEs, subqueries, locks, functions and external database selection.
+- Use only `EXPLAIN (FORMAT JSON)` with planner costs and no `ANALYZE`; never imply actual work or measured runtime. Preserve unknown plan nodes and nested children; label units and missing evidence throughout.
+- Provision a dedicated non-superuser role with explicit five-table `SELECT`, read-only defaults and transactions, explicit search path, bounded timeouts, response/tree limits and nonqueueing concurrency. Keep all SQL and credentials server-side.
+- Add 500 fixed plan products and use live PostgreSQL output for UI examples. Do not force planner settings or invent index choices. No scope reduction, new dependencies, runtime AI or Day 7 work. Day 15 freeze and Day 20 deadline remain unchanged.
