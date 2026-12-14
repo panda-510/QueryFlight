@@ -8,7 +8,7 @@ Local verification: **219 backend tests passed** against the disposable PostgreS
 
 First local browser launch was blocked by sandbox denial of Chromium's macOS bootstrap service; rerun with browser permission succeeded. The initial Day 6 browser test also logged Chromium's expected console failed-resource message for a deliberate 422; the assertion now checks page errors and the response status instead. Final full browser run passed.
 
-Implementation, docs, screenshots and evidence are on the unmerged feature branch. Publication and actual latest-head GitHub CI/review results will be recorded after they are observed. Day 15 feature freeze and Day 20 deadline remain unchanged; 15 days remained including this milestone.
+Implementation, docs, screenshots and evidence are on the unmerged feature branch. Published [draft PR #7](https://github.com/panda-510/QueryFlight/pull/7) to develop at head `21e2e5c`; all six observed push/PR checks passed at that head. Requested [@codex review](https://github.com/panda-510/QueryFlight/pull/7#issuecomment-7710972931); zero submitted reviews and no response were observed. PR remains unmerged; Day 7 is unstarted. Day 15 feature freeze and Day 20 deadline remain unchanged; 15 days remained including this milestone.
 
 ## 2026-12-13 — Day 5 runtime intelligence
 

@@ -349,4 +349,8 @@ Review corrections: initial CI configuration forgot to provide the new planning 
 
 ### Publication status
 
-The feature is not merged and Day 7 has not started. Local `gh auth status` reported that the configured GitHub token is invalid, and the sandbox could not resolve `api.github.com`; therefore no push, PR, review request or CI result is claimed in this entry. Recheck the authorized publication path, and append actual branch/PR/CI/review evidence only after successful publication. Do not merge without separate approval.
+Pushed `feature/day-06-execution-plans` to origin at implementation/documentation head `21e2e5cf60ae1746d8e0201d1092e2887ea3ab0f`; the remote branch was absent before push. Opened [draft PR #7](https://github.com/panda-510/QueryFlight/pull/7) to `develop`. An initial `gh auth status` attempt found its saved token invalid/network DNS unavailable in the sandbox; publication succeeded through the configured macOS Keychain Git credential helper without printing or saving the credential.
+
+Observed all six GitHub Actions job results pass at that exact head: backend, frontend and compose-browser on [push run 49370425146](https://github.com/panda-510/QueryFlight/actions/runs/49370425146) and [PR run 49370690731](https://github.com/panda-510/QueryFlight/actions/runs/49370690731). The PR run is the direct check on the PR head.
+
+Posted the authorized [@codex review request](https://github.com/panda-510/QueryFlight/pull/7#issuecomment-7710972931). At the latest review check, the GitHub API returned **zero submitted reviews** and the only issue comment was that request. No external Codex response/review or confirmed review finding is claimed. The PR remains draft and unmerged; Day 7 has not started. Any subsequent evidence-only head update triggers another CI run; record that run's observed result separately. Do not merge without explicit owner approval.
