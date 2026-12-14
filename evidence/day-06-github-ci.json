@@ -1,0 +1,46 @@
+{
+  "observed_at_utc": "2026-12-14T19:34:52Z",
+  "pull_request": {
+    "number": 7,
+    "url": "https://github.com/panda-510/QueryFlight/pull/7",
+    "state": "OPEN",
+    "is_draft": true,
+    "base_ref": "develop",
+    "head_ref": "feature/day-06-execution-plans",
+    "head_sha": "d635b41662f938dbfc4a35b55d094b95e833d5ed",
+    "merge_state_status": "CLEAN"
+  },
+  "runs": [
+    {
+      "id": 49371704008,
+      "event": "push",
+      "url": "https://github.com/panda-510/QueryFlight/actions/runs/49371704008",
+      "head_sha": "d635b41662f938dbfc4a35b55d094b95e833d5ed",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": {
+        "backend": "success",
+        "frontend": "success",
+        "compose-browser": "success"
+      }
+    },
+    {
+      "id": 49371718771,
+      "event": "pull_request",
+      "url": "https://github.com/panda-510/QueryFlight/actions/runs/49371718771",
+      "head_sha": "d635b41662f938dbfc4a35b55d094b95e833d5ed",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": {
+        "backend": "success",
+        "frontend": "success",
+        "compose-browser": "success"
+      }
+    }
+  ],
+  "codex_review": {
+    "request_url": "https://github.com/panda-510/QueryFlight/pull/7#issuecomment-7710972931",
+    "submitted_review_count": 0,
+    "external_response": "not observed"
+  }
+}
