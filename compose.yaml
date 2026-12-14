@@ -28,6 +28,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-queryflight}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-queryflight_demo}
+      PLAN_DB_USER: ${PLAN_DB_USER:-queryflight_plan}
+      PLAN_DB_PASSWORD: ${PLAN_DB_PASSWORD:?Set PLAN_DB_PASSWORD in .env}
       METADATA_PATH: /data/metadata.db
       TRACE_CAPACITY: ${TRACE_CAPACITY:-100}
       TRACE_PAGE_LIMIT: ${TRACE_PAGE_LIMIT:-25}
@@ -78,6 +80,7 @@ services:
       POSTGRES_USER: queryflight
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: queryflight_test
+      PLAN_DB_PASSWORD: ${PLAN_DB_PASSWORD:?Set PLAN_DB_PASSWORD in .env}
       RUN_POSTGRES_TESTS: "1"
     depends_on:
       test-db:

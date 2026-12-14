@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { analyzeSql, type Analysis, type Finding } from "@/lib/analysis-api";
 import { errorMessage } from "@/lib/api";
+import { PlanAnalysis } from "@/components/plan-analysis";
 
 const examples = [
   { name: "Select an example", sql: "" },
@@ -77,6 +78,7 @@ export function Analyzer() {
     typeof candidate === "string" && candidate.length <= 4096 ? candidate : "";
   const [source, setSource] = useState(runtimeSql);
   const [example, setExample] = useState("0");
+  const [showPlan, setShowPlan] = useState(false);
   const [result, setResult] = useState<Analysis | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -138,9 +140,10 @@ export function Analyzer() {
           aria-hidden="true"
         />
         <p>
-          Analysis stays on your machine. Submitted SQL is parsed only, never
-          executed or saved. Static findings do not establish runtime
-          performance.
+          Static SQL analysis is local parsing only; it does not execute or save
+          SQL. Estimated PostgreSQL plans are a separate explicit action against
+          the managed synthetic database. Static findings do not establish
+          runtime performance.
         </p>
       </div>
       <section
@@ -197,15 +200,26 @@ export function Analyzer() {
           >
             {bytes.toLocaleString()} / 32,000 UTF-8 bytes · One statement
           </p>
-          <Button
-            onClick={() => void analyze()}
-            disabled={loading || !source.trim() || tooLarge}
-          >
-            <Play aria-hidden="true" />
-            {loading ? "Analyzing…" : "Analyze SQL"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() => void analyze()}
+              disabled={loading || !source.trim() || tooLarge}
+            >
+              <Play aria-hidden="true" />
+              {loading ? "Analyzing…" : "Analyze SQL"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setShowPlan((value) => !value)}
+            >
+              {showPlan
+                ? "Close estimated plan"
+                : "Get estimated PostgreSQL plan"}
+            </Button>
+          </div>
         </div>
       </section>
+      {showPlan && <PlanAnalysis initialSql={source} />}
       <section
         className="mt-6 min-w-0"
         aria-live="polite"

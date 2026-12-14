@@ -55,3 +55,14 @@ class Fixture(DemoBase):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     version: Mapped[str] = mapped_column(String(30))
+
+
+class PlanProduct(DemoBase):
+    """Small deterministic table used by explicit estimated-plan examples."""
+
+    __tablename__ = "plan_products"
+    __table_args__ = (CheckConstraint("price_cents >= 0"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category: Mapped[str] = mapped_column(String(50), index=True)
+    price_cents: Mapped[int]

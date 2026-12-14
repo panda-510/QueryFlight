@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import Engine, func, select, text
 from sqlalchemy.orm import Session
 
-from app.demo.models import Customer, DemoBase, Fixture, Order, OrderItem, Product
+from app.demo.models import Customer, DemoBase, Fixture, Order, OrderItem, PlanProduct, Product
 
 FIXTURE_VERSION = "shop-v1"
 PRODUCT_NAMES = (
@@ -32,6 +32,16 @@ def initialize_demo(engine: Engine) -> None:
             if fixture:
                 if fixture.version != FIXTURE_VERSION:
                     raise RuntimeError("Unsupported fixture version; use a fresh demo database.")
+                if not session.scalar(select(func.count()).select_from(PlanProduct)):
+                    session.add_all(
+                        PlanProduct(
+                            id=i,
+                            category=("Workspace", "Everyday", "Travel")[(i - 1) % 3],
+                            price_cents=900 + i * 250,
+                        )
+                        for i in range(1, 501)
+                    )
+                    session.flush()
                 return
             for model in (Customer, Product, Order, OrderItem):
                 if session.scalar(select(func.count()).select_from(model)):
@@ -46,6 +56,16 @@ def initialize_demo(engine: Engine) -> None:
                 for i, name in enumerate(PRODUCT_NAMES, start=1)
             ]
             session.add_all(products)
+            session.add_all(
+                [
+                    PlanProduct(
+                        id=i,
+                        category=("Workspace", "Everyday", "Travel")[(i - 1) % 3],
+                        price_cents=900 + i * 250,
+                    )
+                    for i in range(1, 501)
+                ]
+            )
             session.add_all(
                 [
                     Customer(id=i, name=f"Demo customer {i:02}", email=f"customer{i}@example.test")

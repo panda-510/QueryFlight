@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from threading import BoundedSemaphore
 
 from fastapi import FastAPI, Request
 from fastapi.openapi.docs import get_swagger_ui_html
@@ -14,6 +15,8 @@ from app.explorer import router as explorer_router
 from app.health import router as health_router
 from app.instrumentation import MemoryCollector
 from app.instrumentation.demo import create_app as create_runtime_demo
+from app.plans.database import plan_engine
+from app.plans.router import router as plans_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -25,12 +28,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         app.state.demo_engine = demo_engine(config)
         app.state.metadata_engine = metadata_engine(config)
+        app.state.plan_engine = plan_engine(config)
         try:
             # Mounted ASGI apps do not receive lifespan automatically.
             async with runtime_demo.router.lifespan_context(runtime_demo):
                 yield
         finally:
             app.state.demo_engine.dispose()
+            if app.state.plan_engine is not None:
+                app.state.plan_engine.dispose()
             app.state.metadata_engine.dispose()
 
     app = FastAPI(
@@ -38,10 +44,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.trace_collector = collector
     app.state.explorer_settings = config
+    app.state.plan_slots = BoundedSemaphore(config.plan_limits.concurrency)
     app.include_router(explorer_router)
     # Only this target is instrumented: explorer, health, assets and analysis stay out of traces.
     app.mount("/api/runtime-demo", runtime_demo)
     app.include_router(analysis_router)
+    app.include_router(plans_router)
     app.include_router(health_router)
     app.include_router(demo_router)
 

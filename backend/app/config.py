@@ -4,6 +4,7 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
+from app.plans.models import PlanLimits
 from app.runtime_analysis.models import DetectionConfig
 
 
@@ -24,6 +25,20 @@ class Settings(BaseSettings):
     trace_query_limit: int = Field(default=100, ge=1, le=100)
 
     runtime_analysis: DetectionConfig = Field(default_factory=DetectionConfig)
+    plan_db_user: str = "queryflight_plan"
+    plan_db_password: SecretStr | None = None
+    plan_limits: PlanLimits = Field(default_factory=PlanLimits)
+
+    @property
+    def plan_database_url(self) -> URL:
+        return URL.create(
+            "postgresql+psycopg",
+            username=self.plan_db_user,
+            password=self.plan_db_password.get_secret_value(),
+            host=self.postgres_host,
+            port=self.postgres_port,
+            database=self.postgres_db,
+        )
 
     @property
     def database_url(self) -> URL:
