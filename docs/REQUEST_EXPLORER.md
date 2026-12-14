@@ -73,3 +73,7 @@ List/detail loads use timeouts and cancellation; obsolete responses cannot overw
 - `frontend/tests/explorer.spec.ts`: real captured journey plus explicitly intercepted UI-state fixtures; `foundation.spec.ts` now expects the implemented Explorer instead of the old placeholder.
 
 Actual verification results, screenshots and review findings are recorded in `evidence/LOG.md`. This local application has no authentication or public-hosting controls. No automatic refresh, persistence, advanced integration or Day 5 implementation is included.
+
+## Day 5 extension
+
+Selected detail responses now include bounded `analysis`; list summaries remain unchanged. Runtime Findings and Query groups link to the original ordered events and existing Analyzer action. The additional guided comparison uses real lazy/eager relationship loading and a healthy control, exact trace IDs and actual query counts. See [runtime intelligence](RUNTIME_INTELLIGENCE.md) for contracts, thresholds and limitations. Earlier Day 4 descriptions are the historical baseline.

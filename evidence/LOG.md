@@ -250,3 +250,70 @@ All six checks passed at `7a7b8427f7c19046c0f653b3068402faab01e72d`: [push run 4
 [Requested @codex review](https://github.com/panda-510/QueryFlight/pull/5#issuecomment-7668742119). At this snapshot only the owner's request comment exists; submitted reviews and inline findings are empty. Integration availability and external review remain unconfirmed. No external approval is claimed; same-assistant review is documented in `evidence/day-04-review.md`.
 
 This evidence-only follow-up runs CI on its own final head; final-head results are recorded on PR #5 after completion to avoid claiming checks before execution or creating an evidence-commit loop. PR remains draft and unmerged. The Compose demo remains running locally. Day 5 has not started; merge requires explicit owner approval.
+
+## 2026-12-13 — Day 5 runtime performance intelligence
+
+Tool: Codex desktop; exact selected model identifier/effort and token usage were not exposed, recorded as **unknown**. No subagents used. Applied repository `performance-verification` and `ui-review` skills. No external review approval is claimed.
+
+### Understand
+
+Read the supplied Day 5 request, AGENTS.md and relevant product/plan/architecture/UI/testing/runtime/Explorer contracts. Inspected clean branch/remote state and existing fingerprints, sanitizer, immutable events, collector, demo and UI. Verified Day 4 PR #5 merged at `caf5d7f9c1dc83f9115901d1329fec51ca47e0e9`, head `6d081f1`, target develop. Local/remote develop matched. Created `feature/day-05-runtime-intelligence` from that baseline without overwriting work.
+
+Prompt excerpt: “QueryFlight must explain performance problems using evidence rather than speculation… generate a real N+1 scenario… equivalent optimized scenario… genuine reduction in SQL execution count.” Mandatory Day 5 scope and strict 20-day/Day 15 freeze retained; Day 6 is out of scope.
+
+### Plan
+
+Use selected completed-trace retrieval, existing fingerprint versions and parser, validated heuristic thresholds and bounded deterministic results. Keep capture/list retrieval unchanged. Require contextual read/lookup evidence for N+1, merge redundant group warnings, preserve missing-evidence disclosures. Extend Explorer with progressive findings/groups/event navigation and exact-ID lazy/eager/healthy comparison. Targeted tests first, full regression at checkpoint; actual evidence, no inferred CI/review.
+
+### Build and findings
+
+Implemented `app/runtime_analysis`, additive detail analysis, nested Settings/Compose threshold configuration, read-only current trace ID, real lazy/eager ORM demo and typed Explorer components. No dependencies, runtime AI, parameter hashes, new infrastructure, persistent traces or speculative adapters. Detailed contracts/rules/limits: docs/RUNTIME_INTELLIGENCE.md.
+
+First targeted PostgreSQL run: **48 passed, 1 failed**. Equivalent results/counts worked, but psycopg's cast-wrapped placeholder was not recognized as a simple relationship lookup. Added restricted cast unwrapping and regression: subsequent targeted run **50 passed**. Review replaced duplicated group SQL with original-event references to retain existing response bounds; **62 targeted engine/Explorer tests passed**. A temporary missing React prop declaration was caught and fixed by lint/typecheck/build. See evidence/day-05-review.md for self-review method and all resolutions.
+
+### Verification checkpoint
+
+- `docker compose --profile test run --build --rm test`: **200 passed**, one existing Starlette/httpx deprecation warning. Disposable `queryflight_test` database only. Existing Day 1–4 privacy/redaction/isolation/Explorer tests remain intact.
+- Backend Ruff lint/format passed (42 files). Frontend ESLint/typecheck/production build passed; existing Vite bundle warning (~808 kB minified / 261 kB gzip) remains.
+- Day 5 targeted browser run: **6 passed**. Full `npm run test:e2e`: **36 passed** across desktop 1440×1100/mobile 390×844, including all previous journeys. Real comparison checks page/console errors, event-focus keyboard navigation, group SQL and static Analyzer handoff. Synthetic intercepted states are not backend measurements.
+- Actual fixture: same **5 orders / 10 items**, lazy **6 SQL events**, eager **2**, healthy **1**. Query counts are asserted in real PostgreSQL and browser tests; the UI computes the displayed difference from captured traces. No latency improvement claim.
+- App Compose builds encountered multiple registry TLS timeouts. A later registry-successful attempt caught the temporary UI contract compile error before the fix. To unblock UI verification without changing dependencies/Dockerfile, built a temporary image from the existing runtime base with current backend source/local production UI and started Compose via a temporary image override: app/database **healthy**. Normal Dockerfile packaging verification awaits actual remote CI at this snapshot. Temporary build contexts/logs/config were outside the repository and contain no credentials.
+- Desktop/mobile real findings/group screenshots visually inspected: readable disclosure, SQL wrapping, evidence, severity/confidence, query links, no page overflow. New screenshots use `day-05-*`; historical tracked screenshots restored byte-for-byte after regression. Healthy/partial inspection and final small UI label checks are logged below after execution.
+
+### Engine-only microbenchmark
+
+Executed `backend/.venv/bin/python backend/scripts/benchmark_runtime_analysis.py`; raw 200 samples per case and environment in [day-05-analysis-benchmark.json](day-05-analysis-benchmark.json). Python 3.12.16, Darwin arm64, SQLGlot 30.40.0, Pydantic 2.14.4; concurrency 1, 20 warmup calls per case. Synthetic immutable zero-SQL-duration traces prepared before timing; process warm, no persistent analysis cache. Measures grouping/parsing/finding construction only, excluding SQL normalization, DB, HTTP, instrumentation, serialization and UI.
+
+| Events | Groups / findings | p50 analysis ms | p95 analysis ms |
+|---:|---:|---:|---:|
+| 1 | 1 / 0 | 0.005791 | 0.005959 |
+| 6 | 2 / 1 | 0.213375 | 0.251000 |
+| 100 | 2 / 1 | 0.251666 | 0.296167 |
+
+This narrow two-shape workload is not worst-case parsing coverage, application latency, universal overhead or a CI timing gate. No fabricated SQL durations or speedup claim.
+
+### Publication status at this checkpoint
+
+User authorized feature push, draft PR to develop and requesting Codex review. No Day 5 merge approval; do not merge. Actual commit/PR/CI/review observations are appended after publication. Remaining schedule risks are the existing isolated-plan/experiment and three-mode CLI/budget/onboarding work before Day 15. No Day 5 mandatory scope reduction; Day 6 remains unstarted.
+
+### 2026-12-14 — Final local follow-up
+
+Applied the owner's replacement AGENTS.md instructions; they match the current strict roadmap. Final frontend lint/typecheck/build passed after clearer category/count labels, Day 5 footer and separate busy labels while preserving shared demo exclusion. Targeted existing Explorer + Day 5 browser suite: **22 passed** (both viewports). Backend source is unchanged since the **200-pass** full run; no redundant full rerun. Inspected the updated real healthy desktop and synthetic partial mobile screenshots; clear incomplete-state wording and no visible page overflow. Earlier real findings/group screenshots were also inspected. Historical screenshots restored unchanged again.
+
+Normal Compose build still encountered Docker Hub metadata TLS timeouts. Updated cached-base image with the final built UI; Compose app/database reached healthy state and served the final targeted tests. This is disclosed separately from normal Dockerfile CI packaging.
+
+Prepublication review: changed-file credential-pattern scan (private keys, GitHub/AWS token forms and credential URLs) found no matches; `.env` remains ignored/untracked. Reviewed source/config/demo diff, intended documentation and screenshots. No generated dist/node_modules/virtualenv/test-results artifacts are staged. Fourteen Markdown files parsed; relative links and `git diff --check` passed. This is a focused scan/self-review, not a formal confidentiality guarantee. Backend implementation commit: `f809b13`.
+
+Frontend implementation commit: `c9f61b2`. The browser selectors preserve prior assertions while adding explicit event targeting.
+
+### 2026-12-14 — Draft PR and observed CI
+
+Published [draft PR #6](https://github.com/panda-510/QueryFlight/pull/6), `feature/day-05-runtime-intelligence` → `develop`, implementation/documentation head `efaf0825fde4d8b0517249c6ffdbfe01a120559f`. Commits: `f809b13` backend/demo/tests; `c9f61b2` Explorer/browser tests; `efaf082` rules/documentation/screenshots/benchmark evidence. GitHub API publication commands encountered TLS stalls; confirmed the single existing draft PR before continuing, without creating a duplicate.
+
+Observed **all six checks passed** at that exact head: backend, frontend and compose-browser on both [push run 49153504482](https://github.com/panda-510/QueryFlight/actions/runs/49153504482) and [PR run 49153791981](https://github.com/panda-510/QueryFlight/actions/runs/49153791981). Remote Compose jobs verify the normal Dockerfile build, startup and browser suite; the earlier local registry TLS limitation is not a packaging-code failure. Actual completed-check metadata: [day-05-github-ci.json](day-05-github-ci.json). Local exact test counts remain 200 backend / 36 full browser / 22 final targeted browser, as observed in their command outputs. An optional additional workflow-metadata fetch stalled and was cancelled; the completed PR check snapshot and successful watcher are the recorded sources.
+
+Requested [@codex review](https://github.com/panda-510/QueryFlight/pull/6#issuecomment-7678914670). At this snapshot: zero submitted reviews and only the owner's request comment; no external Codex response or approval observed. Same-assistant self-review is documented separately, not described as independent approval. No confirmed remote finding requires a code change.
+
+The final current local image is also tagged as the normal `queryflight-app:latest`; `docker compose up --no-build --wait --wait-timeout 180` using the default Compose file reached **healthy app/database**, without the temporary override. It contains the same tested backend/current UI and unchanged dependencies; its local packaging provenance remains the disclosed cached runtime base.
+
+This evidence-only follow-up preserves the verified-head snapshot and PR reference. Latest-head CI is checked again on the PR after pushing this documentation commit; the PR description records that final observation without a self-referential evidence-commit loop. No merge or Day 6 implementation is authorized or performed.

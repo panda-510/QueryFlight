@@ -47,7 +47,9 @@ def instrumented(settings):
 def test_demo_association_order_and_failure(settings):
     app = create_app(settings)
     with TestClient(app) as client:
-        assert client.get("/healthy").json() == {"value": 1}
+        response = client.get("/healthy").json()
+        assert response["value"] == 1
+        assert response["trace_id"] == app.state.collector.snapshot()[-1].trace_id
         assert client.get("/multiple").json() == {"values": [0, 1, 2]}
         assert client.get("/failure").status_code == 503
     traces = app.state.collector.snapshot()

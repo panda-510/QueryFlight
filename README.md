@@ -1,13 +1,13 @@
 # QueryFlight
 Test your backend at tomorrow’s scale, today.
 Local-first API and SQL performance laboratory for FastAPI, SQLAlchemy and PostgreSQL.
-Implemented: React dashboard, FastAPI API, PostgreSQL synthetic shop, SQLite local metadata, static PostgreSQL SQL Analyzer, opt-in Day 3 runtime instrumentation and the Day 4 Request Explorer. Runtime N+1 detection, scaling, general benchmarking and index experiments remain proposed. See [product vision and integration modes](docs/PRODUCT.md) and [the revised roadmap](docs/PLAN.md).
+Implemented: React dashboard, FastAPI API, PostgreSQL synthetic shop, SQLite local metadata, static PostgreSQL SQL Analyzer, opt-in Day 3 runtime instrumentation the Day 4 Request Explorer and Day 5 deterministic runtime findings with a real lazy/eager ORM comparison. Scaling, general benchmarking and index experiments remain proposed. See [product vision and integration modes](docs/PRODUCT.md) and [the revised roadmap](docs/PLAN.md).
 
 The long-term goal is minimal-effort integration into existing projects through independent database-only, API-only and full instrumentation modes. CLI, imports, cross-language SDKs, enterprise regression workflows and a five-minute onboarding target are requirements, not verified capabilities. Core runtime stays local-first and independent of runtime AI; optional future GitHub/GitLab integrations require network access.
 
 ## Delivery status
 
-Days 1–3 are merged. Day 4 Request Explorer is implemented on its review branch, pending review/merge; see the evidence log for verified status. Day 15 is the final feature freeze; Days 16–20 are reserved for verification, packaging, documentation and release/submission. Day 20 is the absolute internal deadline, with no extension or extra buffer. See the [authoritative roadmap](docs/PLAN.md) and [mandatory P0, optional P1 and post-hackathon P2 scope](docs/PRODUCT.md). P1 requires reliable P0 and time before the freeze; P2 is excluded from this challenge.
+Days 1–4 are merged. Day 5 runtime intelligence is implemented on its review branch, pending review/merge; see the evidence log for verified status. Day 15 is the final feature freeze; Days 16–20 are reserved for verification, packaging, documentation and release/submission. Day 20 is the absolute internal deadline, with no extension or extra buffer. See the [authoritative roadmap](docs/PLAN.md) and [mandatory P0, optional P1 and post-hackathon P2 scope](docs/PRODUCT.md). P1 requires reliable P0 and time before the freeze; P2 is excluded from this challenge.
 
 ## Setup
 Requires Docker Engine / Docker Desktop with Docker Compose v2 or newer. The first build needs internet access to download dependencies and images. No external service account or AI API key is required.
@@ -104,4 +104,8 @@ An opt-in ASGI/SQLAlchemy module now associates local HTTP requests with real Po
 
 Start Compose, open the dashboard and choose **Explore runtime demo → Generate demo traffic**. Select an actual captured request, expand a SQL event, copy its sanitized SQL or open it in the existing Analyzer. Three fixed local requests exercise one query, multiple queries and an intentional failure; no arbitrary target URLs or SQL execution controls exist.
 
-See [the Explorer guide](docs/REQUEST_EXPLORER.md) for API filters/pagination, timing semantics, configuration, privacy and process boundaries. The dashboard and mounted Day 3 demo share one bounded in-memory collector in the same process. Standalone apps on other processes do not automatically appear; data is lost on restart. Runtime durations are measured; static findings are not runtime verification. No N+1 detection or Day 5 work is included.
+See [the Explorer guide](docs/REQUEST_EXPLORER.md) for API filters/pagination, timing semantics, configuration, privacy and process boundaries. The dashboard and mounted Day 3 demo share one bounded in-memory collector in the same process. Standalone apps on other processes do not automatically appear; data is lost on restart. Runtime durations are measured; static findings are not runtime verification. The Day 4 slice did not include detection; Day 5 adds the workflow below.
+
+## Day 5: Runtime intelligence
+
+Open **Traces → Compare lazy and eager loading**. Inspect the potential N+1 finding, query groups and original SQL events; compare equivalent synthetic results with actual captured query counts. Analysis runs only on selected completed traces, without runtime AI, parameter tracking or SQL execution. See [rules, configuration and limitations](docs/RUNTIME_INTELLIGENCE.md) and [actual evidence](evidence/LOG.md). No execution-plan analysis or Day 6 work is included.

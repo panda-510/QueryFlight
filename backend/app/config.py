@@ -4,9 +4,11 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
+from app.runtime_analysis.models import DetectionConfig
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
+    model_config = SettingsConfigDict(env_file="../.env", extra="ignore", env_nested_delimiter="__")
 
     postgres_host: str = "127.0.0.1"
     postgres_port: int = Field(default=5433, ge=1, le=65535)
@@ -20,6 +22,8 @@ class Settings(BaseSettings):
     trace_capacity: int = Field(default=100, ge=1, le=1000)
     trace_page_limit: int = Field(default=25, ge=1, le=100)
     trace_query_limit: int = Field(default=100, ge=1, le=100)
+
+    runtime_analysis: DetectionConfig = Field(default_factory=DetectionConfig)
 
     @property
     def database_url(self) -> URL:
