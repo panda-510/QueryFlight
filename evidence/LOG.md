@@ -317,3 +317,45 @@ Requested [@codex review](https://github.com/panda-510/QueryFlight/pull/6#issuec
 The final current local image is also tagged as the normal `queryflight-app:latest`; `docker compose up --no-build --wait --wait-timeout 180` using the default Compose file reached **healthy app/database**, without the temporary override. It contains the same tested backend/current UI and unchanged dependencies; its local packaging provenance remains the disclosed cached runtime base.
 
 This evidence-only follow-up preserves the verified-head snapshot and PR reference. Latest-head CI is checked again on the PR after pushing this documentation commit; the PR description records that final observation without a self-referential evidence-commit loop. No merge or Day 6 implementation is authorized or performed.
+
+## 2026-12-14 — Day 6 PostgreSQL estimated plans
+
+Tool: Codex desktop. Applied repository `performance-verification` and `ui-review` skills. The selected model identifier and token usage were not exposed in the available tool output and are recorded as **unknown**. No subagents used. This is local implementation and verification evidence; no GitHub Codex review is claimed here.
+
+### Understand
+
+Read the supplied Day 6 PostgreSQL execution-plan request, current `AGENTS.md`, `docs/PRODUCT.md`, `docs/PLAN.md`, and relevant `docs/ARCHITECTURE.md`, `docs/UI.md`, `docs/TESTING.md`, `docs/GIT.md`, SQL Analyzer, runtime, demo, Compose and CI files. The approved milestone is managed synthetic PostgreSQL estimated-plan analysis only; Day 7 and additional integrations remain out of scope. Verified clean `feature/day-06-execution-plans` baseline at merged develop commit `86860c2` before changes. The strict 20-day plan remains active: 15 days remained including Day 6, Day 15 feature freeze and Day 20 deadline, without contingency.
+
+### Plan
+
+Keep the existing static Analyzer parser-only; expose one separate explicit plan request. Accept one positive-allowlisted bounded SELECT for fixed `public` demo tables; render only the validated AST and bind values. Use the dedicated restricted role, transaction read-only guards, explicit search path, timeouts, nonqueueing concurrency, response/tree limits and sanitized errors. Request only PostgreSQL `EXPLAIN (FORMAT JSON)` without `ANALYZE`. Parse real estimated node trees without converting costs to elapsed time. Add real fixture examples, regression tests, a responsive UI, docs and observed evidence. No fake metrics, new dependencies, mandatory scope reduction or Day 7 implementation.
+
+### Build and review findings
+
+Added `app/plans/` with independent input eligibility, role/engine setup, typed limits/contracts, bounded plan parsing/findings and the explicit route. Bootstrap creates the non-superuser planning role with table-level SELECT only and read-only defaults. Added 500 deterministic `plan_products` rows and primary/category indexes while preserving the `shop-v1` fixture. Added explicit estimated-plan UI/tree to SQL Analyzer; static analysis and trace retrieval do not request plans. Added the user guide, architecture/testing/UI/roadmap updates, screenshots and `test_plans.py`, `test_plans_postgres.py`, `plans.spec.ts`.
+
+Review corrections: initial CI configuration forgot to provide the new planning password to the browser Compose job; its temporary `.env` now creates a separate random password. Parser malformed child/key structures now fail closed rather than being dropped or causing an unhandled type error. PostgreSQL connection timeouts now follow validated settings rather than fixed strings. UI now explicitly distinguishes static parsing from separate estimated planning and labels node/finding counts correctly. An initial browser assertion treated Chromium's expected console message for the deliberately rejected HTTP 422 as a JavaScript error; changed it to assert the returned status and JavaScript page errors separately. No external review finding has been received; publication and review state are recorded below when observed.
+
+### Local verification
+
+- `docker compose --profile test run --build --rm test uv run --frozen pytest -q`: **219 passed**, including real PostgreSQL plans and read-only/table-privilege checks, one existing Starlette/httpx deprecation warning. Disposable `queryflight_test` database only.
+- Backend Ruff lint and formatting: passed (`ruff check .`; `ruff format --check .`, 50 files).
+- Frontend `npm run lint`, `npm run typecheck`, `npm run build`: passed. Existing Vite chunk-size advisory remains (815.93 kB minified, 262.73 kB gzip).
+- `docker compose up --build --wait --wait-timeout 180`: app and PostgreSQL both reached healthy state; `/api/health/ready` returned HTTP 200.
+- `npm run test:e2e`: **38 passed** (desktop 1440×1100 and mobile 390×844), including actual index, join and aggregate plan responses and no request before explicit action. An initial sandboxed browser launch failed before tests ran because Chromium's macOS bootstrap service was denied. Rerunning with Chromium permission succeeded. Final full run passed.
+- Real PostgreSQL tests observed generated sequential scan, index scan, join, sort and aggregate nodes; verified a bound sentinel value was absent in the plan response, direct writes were rejected for the planning role, and an ungranted fixture table was inaccessible. Unsupported function SQL received 422. No forced planner settings or timing measurement were used.
+- Inspected the final desktop/mobile plan screenshots for readable estimates, redacted conditions, clear non-measured wording and mobile wrapping/no horizontal overflow: [desktop](screenshots/day-06-desktop-estimated-index-plan.png), [mobile](screenshots/day-06-mobile-estimated-index-plan.png).
+- Changed Markdown local links: 10 files checked, no missing targets. Credential-pattern scan of changed text/source/evidence: zero matches. `git diff --check` passed. Restored 32 historical screenshots rewritten by full Playwright runs byte-for-byte from HEAD; retained only the new Day 6 screenshots. Generated build/test outputs remain ignored.
+
+### Publication status
+
+Pushed `feature/day-06-execution-plans` to origin at implementation/documentation head `21e2e5cf60ae1746d8e0201d1092e2887ea3ab0f`; the remote branch was absent before push. Opened [draft PR #7](https://github.com/panda-510/QueryFlight/pull/7) to `develop`. An initial `gh auth status` attempt found its saved token invalid/network DNS unavailable in the sandbox; publication succeeded through the configured macOS Keychain Git credential helper without printing or saving the credential.
+
+Observed all six GitHub Actions job results pass at that exact head: backend, frontend and compose-browser on [push run 49370425146](https://github.com/panda-510/QueryFlight/actions/runs/49370425146) and [PR run 49370690731](https://github.com/panda-510/QueryFlight/actions/runs/49370690731). The PR run is the direct check on the PR head.
+
+Posted the authorized [@codex review request](https://github.com/panda-510/QueryFlight/pull/7#issuecomment-7710972931). At the latest review check, the GitHub API returned **zero submitted reviews** and the only issue comment was that request. No external Codex response/review or confirmed review finding is claimed. The PR remains draft and unmerged; Day 7 has not started. Any subsequent evidence-only head update triggers another CI run; record that run's observed result separately. Do not merge without explicit owner approval.
+
+
+### 2026-12-14 — Final evidence-head CI and review check
+
+After pushing evidence commit `d635b41`, verified PR #7 still targets `develop`, remains draft, points to `d635b41662f938dbfc4a35b55d094b95e833d5ed`, and has clean mergeability. All six latest-head Actions results passed: backend, frontend, compose-browser on push run 49371704008 and pull_request run 49371718771. Both runs report conclusion `success` for the exact same head SHA. The review endpoint still returned zero submitted reviews; the issue comments included the `@codex review` request and no response. Machine-readable snapshot: [day-06-github-ci.json](day-06-github-ci.json). This evidence commit may itself trigger a new CI run; its results must be checked before reporting the final latest-head status. The PR stays draft and unmerged.

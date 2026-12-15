@@ -1,20 +1,20 @@
 # QueryFlight
 Test your backend at tomorrow’s scale, today.
 Local-first API and SQL performance laboratory for FastAPI, SQLAlchemy and PostgreSQL.
-Implemented: React dashboard, FastAPI API, PostgreSQL synthetic shop, SQLite local metadata, static PostgreSQL SQL Analyzer, opt-in Day 3 runtime instrumentation the Day 4 Request Explorer and Day 5 deterministic runtime findings with a real lazy/eager ORM comparison. Scaling, general benchmarking and index experiments remain proposed. See [product vision and integration modes](docs/PRODUCT.md) and [the revised roadmap](docs/PLAN.md).
+Implemented: React dashboard, FastAPI API, PostgreSQL synthetic shop, SQLite local metadata, static PostgreSQL SQL Analyzer, opt-in runtime instrumentation and Request Explorer, runtime findings with a real lazy/eager ORM comparison, and explicit estimated-plan analysis on the managed synthetic PostgreSQL database. Scaling, general benchmarking and index experiments remain proposed. See [product vision and integration modes](docs/PRODUCT.md), [estimated plans](docs/EXECUTION_PLANS.md) and [the revised roadmap](docs/PLAN.md).
 
 The long-term goal is minimal-effort integration into existing projects through independent database-only, API-only and full instrumentation modes. CLI, imports, cross-language SDKs, enterprise regression workflows and a five-minute onboarding target are requirements, not verified capabilities. Core runtime stays local-first and independent of runtime AI; optional future GitHub/GitLab integrations require network access.
 
 ## Delivery status
 
-Days 1–4 are merged. Day 5 runtime intelligence is implemented on its review branch, pending review/merge; see the evidence log for verified status. Day 15 is the final feature freeze; Days 16–20 are reserved for verification, packaging, documentation and release/submission. Day 20 is the absolute internal deadline, with no extension or extra buffer. See the [authoritative roadmap](docs/PLAN.md) and [mandatory P0, optional P1 and post-hackathon P2 scope](docs/PRODUCT.md). P1 requires reliable P0 and time before the freeze; P2 is excluded from this challenge.
+Days 1–5 are merged. Day 6 estimated-plan analysis is implemented on its feature branch, pending review/merge; see the evidence log for verified status. Day 15 is the final feature freeze; Days 16–20 are reserved for verification, packaging, documentation and release/submission. Day 20 is the absolute internal deadline, with no extension or extra buffer. See the [authoritative roadmap](docs/PLAN.md) and [mandatory P0, optional P1 and post-hackathon P2 scope](docs/PRODUCT.md). P1 requires reliable P0 and time before the freeze; P2 is excluded from this challenge.
 
 ## Setup
 Requires Docker Engine / Docker Desktop with Docker Compose v2 or newer. The first build needs internet access to download dependencies and images. No external service account or AI API key is required.
 
 ```sh
 cp .env.example .env
-# Edit POSTGRES_PASSWORD in .env to a local password before starting.
+# Set POSTGRES_PASSWORD and PLAN_DB_PASSWORD to separate local passwords.
 docker compose up --build --wait --wait-timeout 180
 ```
 
@@ -27,7 +27,7 @@ curl --fail 'http://127.0.0.1:8000/api/demo/orders?limit=5'
 docker compose down
 ```
 
-Startup initializes a fixed `shop-v1` dataset: 12 products, 8 synthetic customers, 16 orders and 32 line items. Repeated startup preserves it. PostgreSQL and SQLite use separate named volumes. `docker compose down` preserves data; **`docker compose down --volumes` deletes this project's local demo and metadata**. Never use a production database.
+Startup initializes a fixed `shop-v1` dataset: 12 shop products, 8 synthetic customers, 16 orders, 32 line items and 500 plan-analysis products. Repeated startup preserves it. A restricted PostgreSQL role receives read-only access only to the managed demo tables. PostgreSQL and SQLite use separate named volumes. `docker compose down` preserves data; **`docker compose down --volumes` deletes this project's local demo and metadata**. Never use a production database.
 
 Environment variables are documented in [.env.example](.env.example). Compose fixes the container database host/port to `db:5432`; `POSTGRES_HOST` and `POSTGRES_PORT` select the native development connection. `APP_PORT` changes the loopback web port (default 8000). The PostgreSQL development port is loopback-only (default 5433). `METADATA_PATH` applies to native development; Compose stores SQLite at `/data/metadata.db`. No environment secrets are compiled into the frontend.
 
@@ -108,4 +108,8 @@ See [the Explorer guide](docs/REQUEST_EXPLORER.md) for API filters/pagination, t
 
 ## Day 5: Runtime intelligence
 
-Open **Traces → Compare lazy and eager loading**. Inspect the potential N+1 finding, query groups and original SQL events; compare equivalent synthetic results with actual captured query counts. Analysis runs only on selected completed traces, without runtime AI, parameter tracking or SQL execution. See [rules, configuration and limitations](docs/RUNTIME_INTELLIGENCE.md) and [actual evidence](evidence/LOG.md). No execution-plan analysis or Day 6 work is included.
+Open **Traces → Compare lazy and eager loading**. Inspect the potential N+1 finding, query groups and original SQL events; compare equivalent synthetic results with actual captured query counts. Analysis runs only on selected completed traces, without runtime AI, parameter tracking or SQL execution. See [rules, configuration and limitations](docs/RUNTIME_INTELLIGENCE.md) and [actual evidence](evidence/LOG.md).
+
+## Day 6: Estimated PostgreSQL plans
+
+On **SQL Analyzer**, choose **Get estimated PostgreSQL plan**, select a seeded example, then explicitly request the plan. PostgreSQL returns the real JSON plan for the managed synthetic fixture. This uses bounded allowlisted `SELECT` statements, bound literals and a restricted read-only role. It does not use `EXPLAIN ANALYZE` or execute the submitted query. Planner costs are units, estimated rows are estimates, and no measured time, loops, buffers or savings are inferred. See [the full plan guide](docs/EXECUTION_PLANS.md).
