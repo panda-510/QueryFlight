@@ -3,7 +3,7 @@
 Historical entries retain the instructions and results observed at the time. The 2026-12-13 owner-approved strict roadmap supersedes prior scheduling/freeze decisions and resolves the truncated P1 requirement; see the finalization entry below and [PLAN.md](../docs/PLAN.md). Earlier publication restrictions describe their snapshots, not the current authorization.
 For each session record: date; lifecycle stage; model/effort (or unknown); capability used; prompt or sanitized excerpt; actual output; tests and results; commit/PR/CI link; human decision; limitations.
 
-## 2026-12-16 — Day 7 database-only integration (publication pending)
+## 2026-12-16 — Day 7 database-only integration
 
 Codex desktop. The available tool output did not expose a model identifier or token-usage count; these remain unknown. No subagents were used. Repository `performance-verification` and `ui-review` skills had already been applied for the interrupted milestone session.
 
@@ -40,7 +40,11 @@ No requirement was reduced. No arbitrary client-selected connection destination,
 
 ### Publication and external review
 
-Not performed yet at this evidence snapshot. Feature commits, push, draft PR, latest-head CI and any `@codex` response will be recorded only after they are actually observed. GitHub API access was unavailable in the sandbox during recovery; network-enabled publication still needs to be attempted through the authorized Git credential/CLI path. Do not claim a PR, CI result or Codex review before that work succeeds.
+Pushed `feature/day-07-database-integration` to `origin` at `bfa022bab7d99914285c26a813841d97e30606df`. The implementation is recorded in four commits: `6279fe6` restricted PostgreSQL profile/catalog API; `2089ad7` Database Explorer and Analyzer context; `7246613` TLS-backed Compose fixture and CI setup; `bfa022b` docs/evidence/screenshots. Opened [draft PR #8](https://github.com/panda-510/QueryFlight/pull/8) targeting `develop`. The PR remains a draft and is unmerged.
+
+Observed PR head `bfa022bab7d99914285c26a813841d97e30606df`, target `develop`, state `OPEN`, and mergeability `MERGEABLE`. All three required GitHub Actions jobs passed on that exact PR head: [backend](https://github.com/panda-510/QueryFlight/actions/runs/49872426289/job/153685958062), [frontend](https://github.com/panda-510/QueryFlight/actions/runs/49872426289/job/153685957446), and [compose-browser](https://github.com/panda-510/QueryFlight/actions/runs/49872426289/job/153685958147). The separate push run [49872283620](https://github.com/panda-510/QueryFlight/actions/runs/49872283620) also passed all three jobs. The PR Compose-browser job completed in 2m55s, including the database-demo TLS Compose startup and Playwright suite. No CI failure or confirmed CI finding remained.
+
+Posted the requested [@codex review request](https://github.com/panda-510/QueryFlight/pull/8#issuecomment-7781421710). The final observed GitHub review list contained zero submitted reviews; the only issue comment was the owner's request. No external Codex response, approval or review finding is claimed. The connected Code Review diagnostics tool reported the GitHub connection unavailable, so GitHub's actual PR API was used to inspect state and checks. Local review and tests found/fixed the issues recorded above; no unresolved blocking local finding remains.
 
 ## 2026-12-08 — Day 1 foundation
 
