@@ -36,7 +36,8 @@ export interface PlanFinding {
 }
 export interface PlanResponse {
   plan_type: "estimated";
-  database: "managed_demo";
+  database: "managed_demo" | "external";
+  profile_name: string | null;
   postgres_version: string;
   rule_version: string;
   node_count: number;
@@ -61,11 +62,12 @@ export interface PlanResponse {
 export async function requestPlan(
   sql: string,
   signal: AbortSignal,
+  database: "managed_demo" | "external" = "managed_demo",
 ): Promise<PlanResponse> {
   const response = await fetch("/api/plans/explain", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sql, database: "managed_demo" }),
+    body: JSON.stringify({ sql, database }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
   });
   const data = await response.json();

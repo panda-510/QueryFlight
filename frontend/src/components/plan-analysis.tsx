@@ -22,7 +22,15 @@ const examples = [
     sql: "SELECT category, COUNT(*) FROM plan_products GROUP BY category ORDER BY category",
   },
 ];
-export function PlanAnalysis({ initialSql = "" }: { initialSql?: string }) {
+export function PlanAnalysis({
+  initialSql = "",
+  database = "managed_demo",
+  profileName,
+}: {
+  initialSql?: string;
+  database?: "managed_demo" | "external";
+  profileName?: string | null;
+}) {
   const [sql, setSql] = useState(initialSql);
   const [result, setResult] = useState<PlanResponse | null>(null);
   const [error, setError] = useState("");
@@ -37,7 +45,7 @@ export function PlanAnalysis({ initialSql = "" }: { initialSql?: string }) {
     setError("");
     setResult(null);
     try {
-      setResult(await requestPlan(sql, current.signal));
+      setResult(await requestPlan(sql, current.signal, database));
     } catch (e) {
       if (!current.signal.aborted)
         setError(e instanceof Error ? e.message : "Plan request failed.");
@@ -50,14 +58,16 @@ export function PlanAnalysis({ initialSql = "" }: { initialSql?: string }) {
       <div className="rounded-lg border bg-card p-5">
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           <Database size={15} />
-          Managed synthetic PostgreSQL database
+          {database === "managed_demo"
+            ? "Managed synthetic PostgreSQL database"
+            : `Development database · ${profileName ?? "active profile"}`}
         </p>
         <h2 id="plan-heading" className="mt-2 text-xl font-semibold">
           Estimated execution plan
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           This explicit action requests PostgreSQL EXPLAIN JSON. It plans an
-          allowlisted SELECT without executing it. Use one managed-table query,
+          allowlisted SELECT without executing it. Use one supported base-table query,
           simple filters/joins/grouping and supported aggregates. Placeholders
           need values; choose an example or enter safe synthetic literals.
         </p>
@@ -65,12 +75,15 @@ export function PlanAnalysis({ initialSql = "" }: { initialSql?: string }) {
           className="mt-4 block text-sm font-medium"
           htmlFor="plan-example"
         >
-          Synthetic plan examples
+          {database === "managed_demo"
+            ? "Synthetic plan examples"
+            : "Managed demo examples are unavailable for this profile"}
         </label>
         <select
           id="plan-example"
           className="mt-1 w-full rounded-md border bg-card p-2"
           value={examples.findIndex((x) => x.sql === sql)}
+          disabled={database === "external"}
           onChange={(e) => setSql(examples[Number(e.target.value)]?.sql ?? "")}
         >
           <option value={-1}>Choose a demo query</option>
@@ -81,7 +94,7 @@ export function PlanAnalysis({ initialSql = "" }: { initialSql?: string }) {
           ))}
         </select>
         <label className="mt-4 block text-sm font-medium" htmlFor="plan-sql">
-          SQL input · managed demo only
+          SQL input · read-only estimated plan
         </label>
         <textarea
           id="plan-sql"
@@ -120,7 +133,7 @@ export function PlanAnalysis({ initialSql = "" }: { initialSql?: string }) {
         <div className="space-y-5">
           <div className="rounded-lg border bg-card p-5">
             <p className="font-semibold">
-              Estimated plan · PostgreSQL {result.postgres_version}
+              Estimated plan · {result.profile_name ?? "managed synthetic demo"} · PostgreSQL {result.postgres_version}
             </p>
             <p className="mt-2 text-sm">
               {result.node_count} node{result.node_count === 1 ? "" : "s"} ·{" "}

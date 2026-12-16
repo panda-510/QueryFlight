@@ -8,6 +8,12 @@ import { EmptyState } from "@/components/empty-state";
 import { analyzeSql, type Analysis, type Finding } from "@/lib/analysis-api";
 import { errorMessage } from "@/lib/api";
 import { PlanAnalysis } from "@/components/plan-analysis";
+import {
+  analyzeWithSchema,
+  getDatabaseStatus,
+  type ProfileStatus,
+  type SchemaAnalysis,
+} from "@/lib/database-api";
 
 const examples = [
   { name: "Select an example", sql: "" },
@@ -79,19 +85,37 @@ export function Analyzer() {
   const [source, setSource] = useState(runtimeSql);
   const [example, setExample] = useState("0");
   const [showPlan, setShowPlan] = useState(false);
+  const [databaseContext, setDatabaseContext] = useState<"managed_demo" | "external">("managed_demo");
+  const [profile, setProfile] = useState<ProfileStatus | null>(null);
+  const [schemaResult, setSchemaResult] = useState<SchemaAnalysis | null>(null);
+  const [schemaLoading, setSchemaLoading] = useState(false);
+  const [schemaError, setSchemaError] = useState("");
   const [result, setResult] = useState<Analysis | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const controller = useRef<AbortController | null>(null);
+  const schemaController = useRef<AbortController | null>(null);
   const generation = useRef(0);
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    const request = new AbortController();
+    void getDatabaseStatus(request.signal).then(setProfile).catch(() => undefined);
+    return () => {
+      request.abort();
+      controller.current?.abort();
+      schemaController.current?.abort();
+    };
+  }, []);
   function edit(value: string) {
     generation.current += 1;
     controller.current?.abort();
+    schemaController.current?.abort();
     setSource(value);
     setResult(null);
+    setSchemaResult(null);
+    setSchemaError("");
     setError(null);
     setLoading(false);
+    setSchemaLoading(false);
   }
   async function analyze() {
     const current = ++generation.current;
@@ -111,6 +135,23 @@ export function Analyzer() {
     } finally {
       if (current === generation.current && !request.signal.aborted)
         setLoading(false);
+    }
+  }
+  async function analyzeAgainstSchema() {
+    schemaController.current?.abort();
+    const request = new AbortController();
+    schemaController.current = request;
+    setSchemaLoading(true);
+    setSchemaError("");
+    setSchemaResult(null);
+    try {
+      const data = await analyzeWithSchema(source, request.signal);
+      if (!request.signal.aborted) setSchemaResult(data);
+    } catch (cause) {
+      if (!request.signal.aborted)
+        setSchemaError(cause instanceof Error ? cause.message : "Schema analysis failed.");
+    } finally {
+      if (!request.signal.aborted) setSchemaLoading(false);
     }
   }
   const bytes = new TextEncoder().encode(source).length;
@@ -134,17 +175,42 @@ export function Analyzer() {
         before running it.
       </p>
       <div className="mt-6 flex items-start gap-3 rounded-lg border bg-card p-4 text-sm leading-6">
-        <ShieldCheck
+          <ShieldCheck
           className="mt-1 shrink-0 text-success"
           size={18}
           aria-hidden="true"
         />
         <p>
-          Static SQL analysis is local parsing only; it does not execute or save
-          SQL. Estimated PostgreSQL plans are a separate explicit action against
-          the managed synthetic database. Static findings do not establish
-          runtime performance.
+          Static SQL analysis is parser-only and works without a database. Schema
+          observations read catalog metadata only. Estimated plans are a separate
+          explicit action and never execute the submitted query.
         </p>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
+        <label htmlFor="database-context" className="text-sm font-medium">Database context</label>
+        <select
+          id="database-context"
+          value={databaseContext}
+          onChange={(event) => {
+            const context = event.target.value as "managed_demo" | "external";
+            schemaController.current?.abort();
+            setDatabaseContext(context);
+            setSchemaResult(null);
+            setSchemaError("");
+          }}
+          className="max-w-full rounded-md border bg-background p-2 text-sm"
+        >
+          <option value="managed_demo">Managed synthetic demo</option>
+          {profile?.configured && <option value="external">{profile.profile} · development database</option>}
+        </select>
+        {databaseContext === "external" && (
+          <span className="text-xs text-muted-foreground">
+            {profile?.connected ? `Read-only · ${profile.database} · PostgreSQL ${profile.postgres_version}` : "Not connected · activate in Database Explorer"}
+          </span>
+        )}
+        {databaseContext === "external" && !profile?.connected && (
+          <a className="text-sm text-primary underline" href="/database">Open Database Explorer</a>
+        )}
       </div>
       <section
         className="mt-6 min-w-0 overflow-hidden rounded-lg border bg-card"
@@ -208,9 +274,19 @@ export function Analyzer() {
               <Play aria-hidden="true" />
               {loading ? "Analyzing…" : "Analyze SQL"}
             </Button>
+            {databaseContext === "external" && (
+              <Button
+                variant="outline"
+                onClick={() => void analyzeAgainstSchema()}
+                disabled={!profile?.connected || schemaLoading || !source.trim() || tooLarge}
+              >
+                {schemaLoading ? "Checking schema…" : "Analyze with schema"}
+              </Button>
+            )}
             <Button
               variant="outline"
               onClick={() => setShowPlan((value) => !value)}
+              disabled={databaseContext === "external" && !profile?.plan_available}
             >
               {showPlan
                 ? "Close estimated plan"
@@ -219,7 +295,38 @@ export function Analyzer() {
           </div>
         </div>
       </section>
-      {showPlan && <PlanAnalysis initialSql={source} />}
+      {databaseContext === "external" && profile && !profile.plan_available && (
+        <p className="mt-3 text-sm text-muted-foreground" role="status">
+          External estimated planning is disabled or the profile is not active. Metadata and schema-aware analysis remain available where connected. Configure explicit plan authorization for a trusted development database in Database Explorer setup.
+        </p>
+      )}
+      {showPlan && (databaseContext === "managed_demo" || profile?.plan_available) && (
+        <PlanAnalysis
+          key={databaseContext}
+          initialSql={source}
+          database={databaseContext}
+          profileName={profile?.profile}
+        />
+      )}
+      {schemaError && <p role="alert" className="mt-5 text-sm text-destructive">{schemaError}</p>}
+      {schemaResult && (
+        <section className="mt-6 rounded-lg border bg-card" aria-label="Schema-aware observations">
+          <div className="border-b p-5">
+            <h2 className="font-semibold">Schema-aware observations · {schemaResult.profile}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{schemaResult.database} · Read-only catalog metadata · SQL was not executed</p>
+          </div>
+          <ul className="divide-y">
+            {schemaResult.observations.map((item, index) => (
+              <li key={`${item.code}-${index}`} className="p-5">
+                <p className="font-medium">{item.title}<span className="ml-2 text-xs font-normal text-muted-foreground">{item.confidence} confidence</span></p>
+                <p className="mt-2 text-sm leading-6">{item.detail}</p>
+                {item.evidence.length > 0 && <p className="mt-2 break-all font-mono text-xs text-muted-foreground">Evidence: {item.evidence.join(" · ")}</p>}
+              </li>
+            ))}
+          </ul>
+          {schemaResult.limitations.map((item) => <p key={item} className="border-t p-3 text-xs leading-5 text-muted-foreground">{item}</p>)}
+        </section>
+      )}
       <section
         className="mt-6 min-w-0"
         aria-live="polite"
