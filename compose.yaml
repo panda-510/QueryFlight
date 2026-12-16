@@ -30,6 +30,21 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-queryflight_demo}
       PLAN_DB_USER: ${PLAN_DB_USER:-queryflight_plan}
       PLAN_DB_PASSWORD: ${PLAN_DB_PASSWORD:?Set PLAN_DB_PASSWORD in .env}
+      EXTERNAL_DATABASE__NAME: ${EXTERNAL_DATABASE__NAME:-}
+      EXTERNAL_DATABASE__ENVIRONMENT: ${EXTERNAL_DATABASE__ENVIRONMENT:-development}
+      EXTERNAL_DATABASE__HOST: ${EXTERNAL_DATABASE__HOST:-}
+      EXTERNAL_DATABASE__PORT: ${EXTERNAL_DATABASE__PORT:-5432}
+      EXTERNAL_DATABASE__DATABASE: ${EXTERNAL_DATABASE__DATABASE:-}
+      EXTERNAL_DATABASE__USERNAME: ${EXTERNAL_DATABASE__USERNAME:-}
+      EXTERNAL_DATABASE__PASSWORD: ${EXTERNAL_DATABASE__PASSWORD:-}
+      EXTERNAL_DATABASE__SCHEMAS: ${EXTERNAL_DATABASE__SCHEMAS:-public}
+      EXTERNAL_DATABASE__ALLOW_ESTIMATED_PLANS: ${EXTERNAL_DATABASE__ALLOW_ESTIMATED_PLANS:-false}
+      EXTERNAL_DATABASE__SSLMODE: ${EXTERNAL_DATABASE__SSLMODE:-verify-full}
+      EXTERNAL_DATABASE__SSLROOTCERT: ${EXTERNAL_DATABASE__SSLROOTCERT:-}
+      EXTERNAL_DATABASE__CONNECT_TIMEOUT: ${EXTERNAL_DATABASE__CONNECT_TIMEOUT:-3}
+      EXTERNAL_DATABASE__STATEMENT_MS: ${EXTERNAL_DATABASE__STATEMENT_MS:-2000}
+      EXTERNAL_DATABASE__LOCK_MS: ${EXTERNAL_DATABASE__LOCK_MS:-250}
+      EXTERNAL_DATABASE__CONCURRENCY: ${EXTERNAL_DATABASE__CONCURRENCY:-2}
       METADATA_PATH: /data/metadata.db
       TRACE_CAPACITY: ${TRACE_CAPACITY:-100}
       TRACE_PAGE_LIMIT: ${TRACE_PAGE_LIMIT:-25}
@@ -43,6 +58,7 @@ services:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
     volumes:
       - metadata-data:/data
+      - external-ca-data:/run/external-ca:ro
     depends_on:
       db:
         condition: service_healthy
@@ -53,6 +69,40 @@ services:
       start_period: 20s
       retries: 5
     restart: unless-stopped
+
+  external-db:
+    profiles: ["database-demo"]
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: external_owner
+      POSTGRES_PASSWORD: ${EXTERNAL_FIXTURE_OWNER_PASSWORD:-}
+      POSTGRES_DB: queryflight_external
+      EXTERNAL_DATABASE__PASSWORD: ${EXTERNAL_DATABASE__PASSWORD:-}
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        openssl req -new -x509 -days 2 -nodes -subj '/CN=external-db' \
+          -addext 'subjectAltName=DNS:external-db' \
+          -keyout /run/external-private-certs/server.key \
+          -out /run/external-private-certs/server.crt
+        chown postgres:postgres /run/external-private-certs/server.key /run/external-private-certs/server.crt
+        chmod 600 /run/external-private-certs/server.key
+        cp /run/external-private-certs/server.crt /run/external-ca/server.crt
+        chmod 644 /run/external-ca/server.crt
+        exec /usr/local/bin/docker-entrypoint.sh postgres \
+          -c ssl=on \
+          -c ssl_cert_file=/run/external-private-certs/server.crt \
+          -c ssl_key_file=/run/external-private-certs/server.key
+    volumes:
+      - external-demo-data:/var/lib/postgresql/data
+      - external-private-certificate-data:/run/external-private-certs
+      - external-ca-data:/run/external-ca
+      - ./scripts/external-db-init.sql:/docker-entrypoint-initdb.d/10-queryflight-fixture.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U external_owner -d queryflight_external"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   test-db:
     profiles: ["test"]
@@ -89,3 +139,6 @@ services:
 volumes:
   postgres-data:
   metadata-data:
+  external-demo-data:
+  external-private-certificate-data:
+  external-ca-data:
