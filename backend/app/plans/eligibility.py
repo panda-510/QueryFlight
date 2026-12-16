@@ -59,7 +59,13 @@ class EligibleSQL:
     parameters: dict[str, str | int | float]
 
 
-def eligible_sql(source: str, limits: PlanLimits) -> EligibleSQL:
+def eligible_sql(
+    source: str,
+    limits: PlanLimits,
+    *,
+    permitted_schemas: set[str] | None = None,
+    managed_tables: set[str] | frozenset[str] | None = TABLES,
+) -> EligibleSQL:
     if len(source.encode("utf-8")) > limits.sql_bytes:
         raise PlanFailure("input_limit", f"SQL exceeds {limits.sql_bytes} UTF-8 bytes.", 413)
     try:
@@ -103,16 +109,42 @@ def eligible_sql(source: str, limits: PlanLimits) -> EligibleSQL:
     tables = list(tree.find_all(exp.Table))
     if not 1 <= len(tables) <= 4:
         raise PlanFailure("table_limit", "Select from one to four managed demo table references.")
+    schemas = permitted_schemas or {"public"}
     for table in tables:
-        if table.name not in TABLES or table.catalog or table.db not in {"", "public"}:
+        if table.catalog or (table.db and table.db not in schemas):
             raise PlanFailure(
                 "managed_tables",
-                "Only public demo tables are available: products, customers, orders, order_items, "
-                "plan_products.",
+                "Only tables in the configured permitted schemas are available.",
             )
+        if managed_tables is not None and table.name not in managed_tables:
+            raise PlanFailure(
+                "managed_tables", "The referenced table is not in the allowed schema context."
+            )
+        if not table.db:
+            if len(schemas) != 1:
+                raise PlanFailure(
+                    "ambiguous_schema", "Qualify table names when multiple schemas are permitted."
+                )
+            table.set("db", exp.to_identifier(next(iter(schemas))))
         if any(value and key not in {"this", "db", "alias"} for key, value in table.args.items()):
             raise PlanFailure("unsupported_sql", "This table reference is unsupported.")
-        table.set("db", exp.to_identifier("public"))
+        if managed_tables is not None:
+            table.set("db", exp.to_identifier("public"))
+    relation_names = {
+        relation.lower()
+        for table in tables
+        for relation in (table.name, table.alias_or_name)
+        if relation
+    }
+    for column in tree.find_all(exp.Column):
+        if column.catalog or (column.db and column.db not in schemas):
+            raise PlanFailure(
+                "managed_tables", "Only columns in the configured permitted schemas are available."
+            )
+        if column.table and column.table.lower() not in relation_names:
+            raise PlanFailure(
+                "managed_tables", "Column qualifiers must reference a selected permitted table."
+            )
     for node in nodes:
         if isinstance(node, exp.Identifier) and (
             node.args.get("quoted") or not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", node.name)

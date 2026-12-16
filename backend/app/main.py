@@ -10,11 +10,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.analysis.router import router as analysis_router
 from app.config import Settings
 from app.database import demo_engine, metadata_engine
+from app.database_integration import DatabaseProfileManager
 from app.demo.router import router as demo_router
 from app.explorer import router as explorer_router
 from app.health import router as health_router
 from app.instrumentation import MemoryCollector
 from app.instrumentation.demo import create_app as create_runtime_demo
+from app.integration.router import router as database_router
 from app.plans.database import plan_engine
 from app.plans.router import router as plans_router
 
@@ -37,6 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.demo_engine.dispose()
             if app.state.plan_engine is not None:
                 app.state.plan_engine.dispose()
+            app.state.database_profile_manager.disconnect()
             app.state.metadata_engine.dispose()
 
     app = FastAPI(
@@ -45,11 +48,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.trace_collector = collector
     app.state.explorer_settings = config
     app.state.plan_slots = BoundedSemaphore(config.plan_limits.concurrency)
+    app.state.database_profile_manager = DatabaseProfileManager(config.external_database)
     app.include_router(explorer_router)
     # Only this target is instrumented: explorer, health, assets and analysis stay out of traces.
     app.mount("/api/runtime-demo", runtime_demo)
     app.include_router(analysis_router)
     app.include_router(plans_router)
+    app.include_router(database_router)
     app.include_router(health_router)
     app.include_router(demo_router)
 
@@ -81,7 +86,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 config.static_dir / "index.html", headers={"Cache-Control": "no-cache"}
             )
 
-        for route in ("/", "/analyzer", "/traces", "/scale-lab", "/experiments", "/baselines"):
+        for route in (
+            "/",
+            "/analyzer",
+            "/database",
+            "/traces",
+            "/scale-lab",
+            "/experiments",
+            "/baselines",
+        ):
             app.add_api_route(route, frontend, include_in_schema=False)
 
     return app
