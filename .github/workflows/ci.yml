@@ -74,8 +74,30 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Create ephemeral local configuration
-        run: python3 -c "import secrets; from pathlib import Path; Path('.env').write_text('POSTGRES_PASSWORD=' + secrets.token_hex(24) + '\nPLAN_DB_PASSWORD=' + secrets.token_hex(24) + '\n')"
-      - run: docker compose up --build --wait --wait-timeout 180
+        run: |
+          python3 - <<'PY'
+          import secrets
+          from pathlib import Path
+
+          values = {
+              "POSTGRES_PASSWORD": secrets.token_urlsafe(32),
+              "PLAN_DB_PASSWORD": secrets.token_urlsafe(32),
+              "EXTERNAL_FIXTURE_OWNER_PASSWORD": secrets.token_urlsafe(32),
+              "EXTERNAL_DATABASE__NAME": "Existing application dev",
+              "EXTERNAL_DATABASE__ENVIRONMENT": "development",
+              "EXTERNAL_DATABASE__HOST": "external-db",
+              "EXTERNAL_DATABASE__PORT": "5432",
+              "EXTERNAL_DATABASE__DATABASE": "queryflight_external",
+              "EXTERNAL_DATABASE__USERNAME": "queryflight_reader",
+              "EXTERNAL_DATABASE__PASSWORD": secrets.token_urlsafe(32),
+              "EXTERNAL_DATABASE__SCHEMAS": "app",
+              "EXTERNAL_DATABASE__ALLOW_ESTIMATED_PLANS": "true",
+              "EXTERNAL_DATABASE__SSLMODE": "verify-full",
+              "EXTERNAL_DATABASE__SSLROOTCERT": "/run/external-ca/server.crt",
+          }
+          Path(".env").write_text("".join(f"{key}={value}\n" for key, value in values.items()))
+          PY
+      - run: docker compose --profile database-demo up --build --wait --wait-timeout 180
       - run: npm ci && npx playwright install --with-deps chromium && npm run test:e2e
         working-directory: frontend
       - uses: actions/upload-artifact@v4

@@ -37,6 +37,18 @@ def test_plan_eligibility_binds_literals_and_qualifies_managed_tables():
     assert query.parameters == {"qf_0": 10, "qf_1": "private-demo-value"}
 
 
+def test_external_plan_rejects_out_of_scope_or_unknown_column_qualifiers():
+    external = {"permitted_schemas": {"app"}, "managed_tables": None}
+    valid = eligible_sql("SELECT app.orders.id FROM app.orders", PlanLimits(), **external)
+    assert "app.orders.id" in valid.statement
+    for sql in (
+        "SELECT public.orders.id FROM app.orders",
+        "SELECT hidden.id FROM app.orders o",
+    ):
+        with pytest.raises(PlanFailure):
+            eligible_sql(sql, PlanLimits(), **external)
+
+
 def test_plan_eligibility_rejects_nonliteral_and_unbounded_pagination():
     for sql in (
         "SELECT id FROM orders LIMIT id",

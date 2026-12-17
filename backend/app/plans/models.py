@@ -18,7 +18,7 @@ class PlanLimits(BaseModel):
 class PlanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     sql: str = Field(min_length=1, max_length=16000)
-    database: Literal["managed_demo"] = "managed_demo"
+    database: Literal["managed_demo", "external"] = "managed_demo"
 
 
 class PlanError(BaseModel):
@@ -72,7 +72,8 @@ class PlanFinding(BaseModel):
 
 class PlanResponse(BaseModel):
     plan_type: Literal["estimated"] = "estimated"
-    database: Literal["managed_demo"] = "managed_demo"
+    database: Literal["managed_demo", "external"] = "managed_demo"
+    profile_name: str | None = None
     postgres_version: str
     rule_version: str
     node_count: int

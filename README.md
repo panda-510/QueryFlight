@@ -7,7 +7,7 @@ The long-term goal is minimal-effort integration into existing projects through 
 
 ## Delivery status
 
-Days 1–5 are merged. Day 6 estimated-plan analysis is implemented on its feature branch, pending review/merge; see the evidence log for verified status. Day 15 is the final feature freeze; Days 16–20 are reserved for verification, packaging, documentation and release/submission. Day 20 is the absolute internal deadline, with no extension or extra buffer. See the [authoritative roadmap](docs/PLAN.md) and [mandatory P0, optional P1 and post-hackathon P2 scope](docs/PRODUCT.md). P1 requires reliable P0 and time before the freeze; P2 is excluded from this challenge.
+Days 1–6 are merged. Day 7 database-only integration is implemented and verified on its feature branch; publication is pending. Day 15 is the final feature freeze; Days 16–20 are reserved for verification, packaging, documentation and release/submission. Day 20 is the absolute internal deadline, with no extension or extra buffer. See the [authoritative roadmap](docs/PLAN.md) and [mandatory P0, optional P1 and post-hackathon P2 scope](docs/PRODUCT.md). P1 requires reliable P0 and time before the freeze; P2 is excluded from this challenge.
 
 ## Setup
 Requires Docker Engine / Docker Desktop with Docker Compose v2 or newer. The first build needs internet access to download dependencies and images. No external service account or AI API key is required.
@@ -113,3 +113,7 @@ Open **Traces → Compare lazy and eager loading**. Inspect the potential N+1 fi
 ## Day 6: Estimated PostgreSQL plans
 
 On **SQL Analyzer**, choose **Get estimated PostgreSQL plan**, select a seeded example, then explicitly request the plan. PostgreSQL returns the real JSON plan for the managed synthetic fixture. This uses bounded allowlisted `SELECT` statements, bound literals and a restricted read-only role. It does not use `EXPLAIN ANALYZE` or execute the submitted query. Planner costs are units, estimated rows are estimates, and no measured time, loops, buffers or savings are inferred. See [the full plan guide](docs/EXECUTION_PLANS.md).
+
+## Day 7: Database-only integration
+
+For a local development/test PostgreSQL database, configure one explicit server-side profile in the root `.env`, restart the app, and open **Database**. Verify the profile, connect, inspect allowlisted catalog metadata and optionally choose the external Analyzer context. The profile uses a dedicated read-only login; QueryFlight never creates roles or changes target grants. Remote hosts require full TLS certificate verification. Estimated planning is separately opt-in and limited to supported base-table `SELECT` statements; it does not run `EXPLAIN ANALYZE`. Disconnect when finished. See the [database-only setup guide](docs/DATABASE_INTEGRATION.md) for exact settings, permissions, Docker networking and limitations. Do not configure production or valuable databases.

@@ -29,7 +29,7 @@ test("estimated plans are explicit, database generated and responsive", async ({
     const response = await responsePromise;
     expect(response.status()).toBe(200);
     const result = await response.json();
-    await expect(page.getByText(/Estimated plan · PostgreSQL/)).toBeVisible();
+    await expect(page.getByText(/Estimated plan · .* · PostgreSQL/)).toBeVisible();
     return result as PlanResponse;
   };
   const indexed = await requestPlan("Product by primary key · index lookup");
@@ -50,7 +50,7 @@ test("estimated plans are explicit, database generated and responsive", async ({
   expect(nodeTypes(aggregated.root).join(" ")).toMatch(/Aggregate/);
   const failedResponse = page.waitForResponse("**/api/plans/explain");
   await page
-    .getByLabel("SQL input · managed demo only")
+    .getByLabel("SQL input · read-only estimated plan")
     .fill("SELECT pg_sleep(1) FROM orders");
   await page.getByRole("button", { name: "Get estimated plan" }).click();
   expect((await failedResponse).status()).toBe(422);

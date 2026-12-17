@@ -3,6 +3,51 @@
 Historical entries retain the instructions and results observed at the time. The 2026-12-13 owner-approved strict roadmap supersedes prior scheduling/freeze decisions and resolves the truncated P1 requirement; see the finalization entry below and [PLAN.md](../docs/PLAN.md). Earlier publication restrictions describe their snapshots, not the current authorization.
 For each session record: date; lifecycle stage; model/effort (or unknown); capability used; prompt or sanitized excerpt; actual output; tests and results; commit/PR/CI link; human decision; limitations.
 
+## 2026-12-16 — Day 7 database-only integration
+
+Codex desktop. The available tool output did not expose a model identifier or token-usage count; these remain unknown. No subagents were used. Repository `performance-verification` and `ui-review` skills had already been applied for the interrupted milestone session.
+
+### Understand
+
+Read the supplied Day 7 requirements and the current `AGENTS.md`, `docs/PRODUCT.md`, `docs/PLAN.md`, `docs/ARCHITECTURE.md`, `docs/UI.md`, `docs/TESTING.md`, and `docs/GIT.md`. Recovered `feature/day-07-database-integration` at the unchanged Day 6 merge base `3c58580`; no staged changes or Day 7 commits existed. Preserved all pre-existing implementation edits. Confirmed `queryflight-test-db-1` was already running and healthy. An initial sandbox Docker socket call was denied; approved read-only inspection confirmed the existing service. The branch retains Day 15 feature freeze and Day 20 deadline; 14 days remain including Day 7.
+
+### Plan
+
+Complete only missing Day 7 pieces: verify the existing environment-configured profile, close security and lifecycle edge cases, make catalog/schema analysis conservative and bounded, preserve the Day 6 plan safety rules for explicitly enabled external profiles, finish the independent synthetic TLS PostgreSQL fixture and Database Explorer, add regression coverage/docs/evidence, then perform complete local verification and publish a draft PR. Do not create a second test database, remove unrelated containers/volumes, merge or begin Day 8.
+
+### Build and review findings
+
+The recovered implementation already contained the external profile configuration and secret handling, role verification, allowlisted schemas, read-only sessions, catalog APIs, external estimated-plan selection, frontend Database Explorer and CI Compose-browser changes. Completed missing caps/disclosures, conservative handling of ambiguous/missing schema scope and qualified `SELECT *`, request sequencing, setup guide and the SQL-based fixture initializer. The app receives only the public TLS certificate; the fixture's private key remains in a separate volume.
+
+Actual failures found and fixed during verification:
+
+- The disposable `test-db` host was permitted to disable TLS in one validator but then rejected by the remote-TLS condition. Corrected the explicit fixture exception and moved config validation before creating temporary DB objects.
+- Schema-analysis response validation omitted `postgres_version`, causing a 500. Added the typed response field. Quoted SQL identifiers now return insufficient context rather than risk case-folding mismatches.
+- The external plan validator rewrote qualified table names to `public`; preserved the explicitly allowed schema. Plan metadata validation also treated a three-column row as a scalar; it now reads the row tuple.
+- The shell fixture initializer could not execute as a host-mounted entrypoint script in Docker Desktop. Replaced it with a `.sql` initializer that receives its password through psql's environment variable mechanism.
+- Fixed UI pagination/detail cap disclosures, an initial-fetch lint/state issue, and Day 6 browser selectors affected by the external-profile label. The database UI test now runs its shared process-local lifecycle once and resizes to mobile rather than allowing a duplicate browser project to race/disconnect the profile.
+
+No requirement was reduced. No arbitrary client-selected connection destination, production access, `EXPLAIN ANALYZE`, target-side DDL or application-record browsing was introduced. Known limitations are documented: one active in-memory profile per process, no multi-worker state sharing or auth, conservative schema resolution, stale/unavailable catalog row estimates, bounded metadata/pagination, and no setup-time claim.
+
+### Local verification
+
+- Final full backend suite in the existing disposable Compose test service: **223 passed**, one existing Starlette/httpx deprecation warning. This included **3 real Day 7 PostgreSQL tests** provisioning a random temporary schema/login, verifying privileges and metadata, checking schema observations and an external estimated plan, rejecting unsafe SQL/writes/out-of-scope plan column qualifiers, handling quoted identifiers conservatively, asserting unchanged fixture row counts, disconnecting and cleaning the temporary objects.
+- Earlier offline targeted backend regression: **34 passed, 3 PostgreSQL-dependent tests skipped** because `RUN_POSTGRES_TESTS` was not set in the host environment. This is superseded by the full Docker result above.
+- Ruff lint and formatting: passed. Frontend ESLint and TypeScript checks passed. Production frontend build passed; Vite emitted its existing chunk-size advisory (834.30 kB JS / 267.25 kB gzip).
+- Isolated project `qf-day7-verification`, using separate local ports, built successfully; managed PostgreSQL, the optional synthetic TLS PostgreSQL database and the QueryFlight app all reached healthy status. The browser verified the self-signed TLS profile with `verify-full`, actual schema/table/index metadata and external plan output. Existing `queryflight-app-1`, `queryflight-db-1` and `queryflight-test-db-1` were not deleted or recreated.
+- Complete Playwright suite: **39 passed, 1 skipped**. The skipped test is the duplicate mobile-project database lifecycle against one shared process-local external profile; the passing integration test captures desktop and 390×844 mobile screenshots in one workflow. Chromium initially failed before tests under sandbox restrictions; rerun with required local process permission passed. No application console errors were reported in the database workflow.
+- Visually inspected [desktop database explorer](screenshots/day-07-external-database-desktop.png) and [mobile database explorer](screenshots/day-07-external-database-mobile.png). They show actual PostgreSQL catalog names/constraints/indexes, do not expose records, and wrap without horizontal mobile overflow. Planner row statistics correctly display unavailable when the synthetic fixture has not generated catalog estimates.
+
+### Publication and external review
+
+Pushed `feature/day-07-database-integration` to `origin` at `bfa022bab7d99914285c26a813841d97e30606df`. The implementation is recorded in four commits: `6279fe6` restricted PostgreSQL profile/catalog API; `2089ad7` Database Explorer and Analyzer context; `7246613` TLS-backed Compose fixture and CI setup; `bfa022b` docs/evidence/screenshots. Opened [draft PR #8](https://github.com/panda-510/QueryFlight/pull/8) targeting `develop`. The PR remains a draft and is unmerged.
+
+Observed PR head `bfa022bab7d99914285c26a813841d97e30606df`, target `develop`, state `OPEN`, and mergeability `MERGEABLE`. All three required GitHub Actions jobs passed on that exact PR head: [backend](https://github.com/panda-510/QueryFlight/actions/runs/49872426289/job/153685958062), [frontend](https://github.com/panda-510/QueryFlight/actions/runs/49872426289/job/153685957446), and [compose-browser](https://github.com/panda-510/QueryFlight/actions/runs/49872426289/job/153685958147). The separate push run [49872283620](https://github.com/panda-510/QueryFlight/actions/runs/49872283620) also passed all three jobs. The PR Compose-browser job completed in 2m55s, including the database-demo TLS Compose startup and Playwright suite. No CI failure or confirmed CI finding remained.
+
+After the evidence update was pushed as `c4b6a6c1f13657e6ee46b74f6260814b757800b2`, verified all six checks on that final evidence head: backend, frontend and compose-browser passed on both [push run 49873288613](https://github.com/panda-510/QueryFlight/actions/runs/49873288613) and [PR run 49873305076](https://github.com/panda-510/QueryFlight/actions/runs/49873305076). Each Actions browser run reported **39 passed, 1 skipped**; the skip is the documented duplicate database lifecycle against one process-local profile. No CI failures. GitHub reported non-blocking Node.js 20 action deprecation annotations.
+
+Posted the requested [@codex review request](https://github.com/panda-510/QueryFlight/pull/8#issuecomment-7781421710). The final observed GitHub review list contained zero submitted reviews; the only issue comment was the owner's request. No external Codex response, approval or review finding is claimed. The connected Code Review diagnostics tool reported the GitHub connection unavailable, so GitHub's actual PR API was used to inspect state and checks. Local review and tests found/fixed the issues recorded above; no unresolved blocking local finding remains.
+
 ## 2026-12-08 — Day 1 foundation
 
 Tool: Codex desktop. Exact selected model identifier and reasoning-effort setting were not exposed in this session; both recorded as **unknown**. No model names, token counts, CI runs or performance results are inferred. No subagents were used.
