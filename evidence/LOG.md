@@ -447,3 +447,21 @@ No sandbox creation time, benchmark latency, disk quota, production fidelity or 
 Day 8 publication, draft PR, remote CI and review state will be recorded here only after the actual push/API results are observed. The owner authorized publishing this feature branch and opening a draft PR to `develop`; merge is not authorized. No PR link, review or CI result is fabricated in this entry.
 
 Final prepublication check: the focused Day 8 browser workflow was rerun after the final lifecycle-button guard and passed **1 desktop test, with the intentional duplicate mobile-project database test skipped**. The final full suite result is **39 passed / 1 skipped**. `git diff --check` passed; updated Markdown link validation found no missing relative targets. A pattern scan across 31 changed/untracked paths found zero private-key blocks, GitHub/AWS token forms or credential-bearing PostgreSQL URLs. `.env` was confirmed ignored by `.gitignore`; its contents were not printed or added to the evidence pack. Reviewed all source/config/test/documentation/screenshot changes in this same-assistant local self-review. This is not an independent review or a confidentiality guarantee. The Compose service listing showed only QueryFlight app, managed DB, sandbox DB, synthetic external DB and disposable test DB; all reported healthy. No user data, unrelated container or volume was removed.
+
+## Publication and CI checkpoint — 2026-12-19
+
+Verified `origin/develop` at `10501bd354dbdb9f440eec7bca76d30239147221`; the Day 8 feature branch was absent before publication. Published the three reviewed commits and confirmed local/remote feature head `23c7e7af3e0fabeaacdaa4eaec6b8fb33b4e2f1e`:
+
+- `ee269f6` — `feat(sandbox): add isolated PostgreSQL schema lifecycle`
+- `d885f92` — `feat(ui): add Performance Lab schema workflow`
+- `23c7e7a` — `docs(sandbox): document isolation and Day 8 evidence`
+
+Created [draft PR #9 to develop](https://github.com/panda-510/QueryFlight/pull/9). The PR description records implementation scope, local test counts, source-preservation assertions, screenshots, architecture/safety choices and limitations. Posted the requested [@codex review request](https://github.com/panda-510/QueryFlight/pull/9#issuecomment-7851224706). GitHub returned zero submitted reviews at this checkpoint; no external Codex response, approval or finding is claimed.
+
+On exact head `23c7e7af3e0fabeaacdaa4eaec6b8fb33b4e2f1e`, all six CI jobs passed: push run [50221517102](https://github.com/panda-510/QueryFlight/actions/runs/50221517102) reports backend, frontend and compose-browser success; pull request run [50372467413](https://github.com/panda-510/QueryFlight/actions/runs/50372467413) reports the same three jobs successful. These include backend Ruff lint/format and pytest, frontend lint/typecheck/build, and Compose sandbox plus Playwright regression. GitHub emitted non-blocking Node.js 20 deprecation annotations for the existing Actions versions.
+
+Formatting scope clarification: an ad hoc invocation of `backend/.venv/bin/ruff format --check .` from the repository root included the unchanged `docs/RUNTIME.md` and reported that baseline Markdown file as unformatted. No baseline file was modified. Running the CI-equivalent commands from `backend/` (`ruff check .` and `ruff format --check .`) passed; 59 backend files were formatted. The exact backend Ruff checks also passed in both CI runs above.
+
+The browser test `database-only mode explores and analyzes a real read-only PostgreSQL profile` intentionally skips its duplicate `mobile` project execution because both projects share one database profile and sandbox lifecycle. The desktop execution passes the real workflow, then resizes to 390px, checks horizontal overflow and captures mobile screenshots. This skip does not leave the required Day 8 workflow unverified.
+
+This publication checkpoint is for the approved feature publication only. PR #9 remains draft and unmerged; Day 9 has not started. The evidence update is documentation-only and its own commit's latest-head CI is to be verified before reporting final publication status.
