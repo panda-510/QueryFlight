@@ -19,12 +19,14 @@ import { Analyzer } from "@/pages/analyzer";
 import { Overview } from "@/pages/overview";
 import { Explorer } from "@/pages/explorer";
 import { DatabaseExplorer } from "@/pages/database";
+import { PerformanceLab } from "@/pages/lab";
 import { cn } from "@/lib/utils";
 
 const navigation = [
   { path: "/", title: "Overview", icon: House },
   { path: "/analyzer", title: "SQL Analyzer", icon: Braces },
   { path: "/database", title: "Database", icon: Database },
+  { path: "/lab", title: "Performance Lab", icon: FlaskConical, day: 8, description: "Recreate supported schema in an isolated disposable database." },
   {
     path: "/traces",
     title: "Traces",
@@ -153,6 +155,7 @@ export function App() {
             <Route path="/" element={<Overview />} />
             <Route path="/analyzer" element={<Analyzer />} />
             <Route path="/database" element={<DatabaseExplorer />} />
+            <Route path="/lab" element={<PerformanceLab />} />
             <Route path="/traces" element={<Explorer />} />
             {navigation
               .filter((item) => item.day)
@@ -206,7 +209,7 @@ export function App() {
           </Routes>
           <footer className="mt-10 flex flex-wrap justify-between gap-2 border-t pt-5 text-xs text-muted-foreground">
             <span>QueryFlight · Local-first API & SQL Performance Lab</span>
-            <span>Database Integration / Day 07</span>
+            <span>Database Integration / Day 08</span>
           </footer>
         </main>
       </div>

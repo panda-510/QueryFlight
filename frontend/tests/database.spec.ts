@@ -8,6 +8,10 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
+  const priorSandbox = await page.request.get("/api/sandbox/status");
+  expect(priorSandbox.ok()).toBe(true);
+  expect(["not_created", "deleted"]).toContain((await priorSandbox.json()).state);
+
   await page.request.delete("/api/database/connection");
   await page.goto("/database");
   await expect(page.getByRole("heading", { name: "Database Explorer" })).toBeVisible();
@@ -29,13 +33,13 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
   await expect(page.getByText("Foreign key")).toBeVisible();
   await expect(page.getByText("Avery Sample")).toHaveCount(0);
   await page.screenshot({
-    path: `../evidence/screenshots/day-07-external-database-${testInfo.project.name}.png`,
+    path: `../evidence/screenshots/day-08-external-database-${testInfo.project.name}.png`,
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole("heading", { name: "app.orders" })).toBeVisible();
   await page.screenshot({
-    path: "../evidence/screenshots/day-07-external-database-mobile.png",
+    path: "../evidence/screenshots/day-08-external-database-mobile.png",
     fullPage: true,
   });
 
@@ -55,6 +59,75 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
   expect((await plan).status()).toBe(200);
   await expect(page.getByText(/Estimated plan · Existing application dev/)).toBeVisible();
   await expect(page.getByText("Root total cost · planner units", { exact: true })).toBeVisible();
+
+  await page.goto("/lab");
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await expect(page.getByRole("heading", { name: "Performance Lab" })).toBeVisible();
+  await page.getByLabel("Source context").selectOption("external");
+  const sourceTables = page.getByLabel("Source tables");
+  const unsupportedTable = sourceTables.getByLabel(/orders/);
+  await unsupportedTable.check();
+  const unsupportedPreview = page.waitForResponse("**/api/sandbox/preview");
+  await page.getByRole("button", { name: "Preview compatibility" }).click();
+  const unsupportedResponse = await unsupportedPreview;
+  expect(unsupportedResponse.status(), await unsupportedResponse.text()).toBe(200);
+  const unsupportedReport = await unsupportedResponse.json();
+  expect(unsupportedReport.can_create).toBe(false);
+  expect(unsupportedReport.unsupported.length).toBeGreaterThan(0);
+  expect(unsupportedReport.missing_dependencies).toContain("app.customers");
+  await expect(page.getByRole("button", { name: "Create isolated sandbox" })).toBeDisabled();
+  await unsupportedTable.uncheck();
+  const supportedTable = sourceTables.getByLabel(/sandbox_subjects/);
+  await supportedTable.focus();
+  await page.keyboard.press("Space");
+  await expect(supportedTable).toBeChecked();
+  const preview = page.waitForResponse("**/api/sandbox/preview");
+  await page.getByRole("button", { name: "Preview compatibility" }).click();
+  const previewResponse = await preview;
+  expect(previewResponse.status(), await previewResponse.text()).toBe(200);
+  expect((await previewResponse.json()).can_create).toBe(true);
+  const create = page.waitForResponse("**/api/sandbox");
+  await page.getByRole("button", { name: "Create isolated sandbox" }).click();
+  const createResponse = await create;
+  expect(createResponse.status(), await createResponse.text()).toBe(200);
+  const sandbox = await createResponse.json();
+  expect(sandbox.state).toBe("ready");
+  await expect(page.getByText("Catalog structure verified · every recreated application table has zero records.")).toBeVisible();
+  await page.getByText(/app\.sandbox_subjects ·/).click();
+  await expect(page.getByText("ix_sandbox_subjects_category")).toBeVisible();
+  await page.screenshot({
+    path: "../evidence/screenshots/day-08-performance-lab-desktop.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({
+    path: "../evidence/screenshots/day-08-performance-lab-mobile.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  page.once("dialog", (dialog) => void dialog.accept());
+  const deletion = page.waitForResponse(`**/api/sandbox/${sandbox.sandbox_id}`);
+  await page.getByRole("button", { name: "Delete this sandbox" }).click();
+  expect((await deletion).status()).toBe(200);
+  await expect(page.getByTestId("sandbox-state")).toHaveText("deleted");
+
+  const retryPreview = page.waitForResponse("**/api/sandbox/preview");
+  await page.getByRole("button", { name: "Preview compatibility" }).click();
+  expect((await retryPreview).status()).toBe(200);
+  await page.route("**/api/sandbox", (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ code: "creation_failed", message: "Sandbox creation failed safely." }),
+    }),
+  );
+  const failedCreate = page.waitForResponse("**/api/sandbox");
+  await page.getByRole("button", { name: "Create isolated sandbox" }).click();
+  expect((await failedCreate).status()).toBe(500);
+  await expect(page.getByRole("alert")).toContainText("Sandbox creation failed safely.");
+  await expect(page.getByTestId("sandbox-state")).toHaveText("deleted");
+  await page.unroute("**/api/sandbox");
 
   await page.goto("/database");
   await page.getByRole("button", { name: "Disconnect" }).click();
