@@ -45,6 +45,12 @@ services:
       EXTERNAL_DATABASE__STATEMENT_MS: ${EXTERNAL_DATABASE__STATEMENT_MS:-2000}
       EXTERNAL_DATABASE__LOCK_MS: ${EXTERNAL_DATABASE__LOCK_MS:-250}
       EXTERNAL_DATABASE__CONCURRENCY: ${EXTERNAL_DATABASE__CONCURRENCY:-2}
+      SANDBOX__HOST: sandbox-db
+      SANDBOX__PORT: 5432
+      SANDBOX__CONTROL_DATABASE: queryflight_sandbox_control
+      SANDBOX__ADMIN_USERNAME: qf_sandbox_admin
+      SANDBOX__ADMIN_PASSWORD: ${SANDBOX_ADMIN_PASSWORD:?Set SANDBOX_ADMIN_PASSWORD in .env}
+      SANDBOX__INSTANCE_TOKEN: ${SANDBOX_INSTANCE_TOKEN:?Set SANDBOX_INSTANCE_TOKEN in .env}
       METADATA_PATH: /data/metadata.db
       TRACE_CAPACITY: ${TRACE_CAPACITY:-100}
       TRACE_PAGE_LIMIT: ${TRACE_PAGE_LIMIT:-25}
@@ -59,8 +65,13 @@ services:
     volumes:
       - metadata-data:/data
       - external-ca-data:/run/external-ca:ro
+    networks:
+      - default
+      - sandbox-private
     depends_on:
       db:
+        condition: service_healthy
+      sandbox-db:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=15)"]
@@ -69,6 +80,40 @@ services:
       start_period: 20s
       retries: 5
     restart: unless-stopped
+
+  sandbox-db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: qf_sandbox_admin
+      POSTGRES_PASSWORD: ${SANDBOX_ADMIN_PASSWORD:?Set SANDBOX_ADMIN_PASSWORD in .env}
+      POSTGRES_DB: queryflight_sandbox_control
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+      QUERYFLIGHT_SANDBOX_INSTANCE_TOKEN: ${SANDBOX_INSTANCE_TOKEN:?Set SANDBOX_INSTANCE_TOKEN in .env}
+    command:
+      - postgres
+      - -c
+      - max_connections=20
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - temp_file_limit=64MB
+      - -c
+      - idle_in_transaction_session_timeout=10000
+    volumes:
+      - sandbox-data:/var/lib/postgresql/data
+      - ./backend/app/sandbox-init.sql:/docker-entrypoint-initdb.d/10-queryflight-sandbox.sql:ro
+    networks:
+      - sandbox-private
+    mem_limit: 768m
+    cpus: 1.0
+    shm_size: 64mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qf_sandbox_admin -d queryflight_sandbox_control"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   external-db:
     profiles: ["database-demo"]
@@ -132,9 +177,18 @@ services:
       POSTGRES_DB: queryflight_test
       PLAN_DB_PASSWORD: ${PLAN_DB_PASSWORD:?Set PLAN_DB_PASSWORD in .env}
       RUN_POSTGRES_TESTS: "1"
+      RUN_SANDBOX_TESTS: "1"
+      SANDBOX__HOST: sandbox-db
+      SANDBOX__ADMIN_PASSWORD: ${SANDBOX_ADMIN_PASSWORD:?Set SANDBOX_ADMIN_PASSWORD in .env}
+      SANDBOX__INSTANCE_TOKEN: ${SANDBOX_INSTANCE_TOKEN:?Set SANDBOX_INSTANCE_TOKEN in .env}
     depends_on:
       test-db:
         condition: service_healthy
+      sandbox-db:
+        condition: service_healthy
+    networks:
+      - default
+      - sandbox-private
 
 volumes:
   postgres-data:
@@ -142,3 +196,8 @@ volumes:
   external-demo-data:
   external-private-certificate-data:
   external-ca-data:
+  sandbox-data:
+
+networks:
+  sandbox-private:
+    internal: true

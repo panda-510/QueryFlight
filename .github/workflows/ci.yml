@@ -82,6 +82,8 @@ jobs:
           values = {
               "POSTGRES_PASSWORD": secrets.token_urlsafe(32),
               "PLAN_DB_PASSWORD": secrets.token_urlsafe(32),
+              "SANDBOX_ADMIN_PASSWORD": secrets.token_urlsafe(32),
+              "SANDBOX_INSTANCE_TOKEN": secrets.token_urlsafe(32),
               "EXTERNAL_FIXTURE_OWNER_PASSWORD": secrets.token_urlsafe(32),
               "EXTERNAL_DATABASE__NAME": "Existing application dev",
               "EXTERNAL_DATABASE__ENVIRONMENT": "development",
@@ -98,6 +100,7 @@ jobs:
           Path(".env").write_text("".join(f"{key}={value}\n" for key, value in values.items()))
           PY
       - run: docker compose --profile database-demo up --build --wait --wait-timeout 180
+      - run: docker compose --profile test run --build --rm test uv run --frozen pytest -q tests/test_sandbox.py
       - run: npm ci && npx playwright install --with-deps chromium && npm run test:e2e
         working-directory: frontend
       - uses: actions/upload-artifact@v4

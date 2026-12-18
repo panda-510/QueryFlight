@@ -19,6 +19,8 @@ from app.instrumentation.demo import create_app as create_runtime_demo
 from app.integration.router import router as database_router
 from app.plans.database import plan_engine
 from app.plans.router import router as plans_router
+from app.sandbox import SandboxManager
+from app.sandbox_router import router as sandbox_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -49,12 +51,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.explorer_settings = config
     app.state.plan_slots = BoundedSemaphore(config.plan_limits.concurrency)
     app.state.database_profile_manager = DatabaseProfileManager(config.external_database)
+    app.state.sandbox_manager = SandboxManager(config.sandbox)
     app.include_router(explorer_router)
     # Only this target is instrumented: explorer, health, assets and analysis stay out of traces.
     app.mount("/api/runtime-demo", runtime_demo)
     app.include_router(analysis_router)
     app.include_router(plans_router)
     app.include_router(database_router)
+    app.include_router(sandbox_router)
     app.include_router(health_router)
     app.include_router(demo_router)
 
@@ -90,6 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "/",
             "/analyzer",
             "/database",
+            "/lab",
             "/traces",
             "/scale-lab",
             "/experiments",
