@@ -103,3 +103,7 @@ Historical snapshot: the schedule/freeze and incomplete-P1 decisions in this sec
 - Use one active sandbox, a four-operation process-local DB concurrency cap, one mutating lifecycle operation, bounded schema/statement/lock/create limits, and Compose/PostgreSQL resource controls. Do not claim a hard disk quota: the volume has none.
 - The local PostgreSQL integration test exposed that psycopg SQL composables are not SQLAlchemy `Executable` values and generated UUID strings need an explicit PostgreSQL UUID cast. Fix both boundaries and retain the test. Browser verification also exposed the missing `/lab` SPA fallback; add it and preserve the deliberately collapsed details UI by opening it in the test.
 - Keep Day 9 data generation, Day 10 index experiments and Day 11 scale simulation out of Day 8. No mandatory scope reduction. The 20-day deadline, Day 15 feature freeze and Days 16–20 verification/submission window remain unchanged.
+
+## Day 10
+
+Use PostgreSQL transactional B-tree creation and a separate NOLOGIN reader on the verified sandbox. This measures a real planner choice without installing extensions, forcing scans or retaining DDL. Compare medians and report noise explicitly. Keep source plans estimate-only.

@@ -1,0 +1,74 @@
+{
+  "baseline": {
+    "samples": [
+      44.24,
+      9.534,
+      10.157
+    ],
+    "execution": 10.157,
+    "planning": 0.015,
+    "hits": 5406,
+    "reads": 0,
+    "nodes": [
+      {
+        "kind": "Gather",
+        "relation": null,
+        "index": null,
+        "estimated": 993,
+        "actual": 999.0,
+        "loops": 1,
+        "depth": 0
+      },
+      {
+        "kind": "Seq Scan",
+        "relation": "qf_sales",
+        "index": null,
+        "estimated": 414,
+        "actual": 333.0,
+        "loops": 3,
+        "depth": 1
+      }
+    ]
+  },
+  "experimental": {
+    "samples": [
+      0.292,
+      0.275,
+      0.248
+    ],
+    "execution": 0.275,
+    "planning": 0.007,
+    "hits": 988,
+    "reads": 0,
+    "nodes": [
+      {
+        "kind": "Bitmap Heap Scan",
+        "relation": "qf_sales",
+        "index": null,
+        "estimated": 993,
+        "actual": 999.0,
+        "loops": 1,
+        "depth": 0
+      },
+      {
+        "kind": "Bitmap Index Scan",
+        "relation": null,
+        "index": "qf_candidate",
+        "estimated": 993,
+        "actual": 999.0,
+        "loops": 1,
+        "depth": 1
+      }
+    ]
+  },
+  "outcome": "inconclusive",
+  "saved_ms": 9.882,
+  "improvement": 97.29250763020576,
+  "speedup": 36.93454545454545,
+  "planning_delta": -0.008,
+  "hits_delta": -4418,
+  "reads_delta": 0,
+  "build_ms": 282.20558400062146,
+  "size_bytes": 7340032,
+  "used": true
+}

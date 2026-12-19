@@ -98,3 +98,7 @@ The following describes Day 3 alone; Day 4 adds the Explorer and mounted-demo in
 ## Day 9 update
 
 Storage observations cannot enforce a hard quota. The worker requires a single process and a trusted Compose volume. Missing measurements block generation. Legacy empty sandboxes need recreation. See [generation details](SYNTHETIC_DATA.md).
+
+## Day 10
+
+One process, one verified dataset and one in-memory job result. No durable history or hard disk quota. Only simple B-tree keys are supported. Cache ordering and sample noise limit inference. The million-row result was inconclusive. Older external demo volumes may lack region_id. See [recovery and limitations](INDEX_EXPERIMENTS.md). The Vite large-chunk advisory remains open.
