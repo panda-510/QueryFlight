@@ -267,3 +267,209 @@ def test_real_schema_preview_recreation_verification_and_owned_cleanup():
                 sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(source_schema)),
             )
         admin.dispose()
+
+
+@pytest.fixture
+def safety_lab():
+    if os.environ.get("RUN_SANDBOX_TESTS") != "1":
+        pytest.skip("Dedicated Compose sandbox required")
+    settings = Settings()
+    assert settings.postgres_db == "queryflight_test"
+    manager = SandboxManager(settings.sandbox)
+    assert manager.status()["state"] in {"deleted", "not_created"}
+    source = demo_engine(settings)
+    control = sandbox_engine(settings.sandbox)
+    table = "probe_" + secrets.token_hex(8)
+    with source.begin() as conn:
+        assert conn.exec_driver_sql("SELECT current_database()").scalar_one() == "queryflight_test"
+        conn.exec_driver_sql(f"CREATE TABLE public.{table}(id integer PRIMARY KEY)")
+        conn.exec_driver_sql(f"INSERT INTO public.{table} VALUES(42)")
+    try:
+        with source.begin() as conn:
+            conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+            schema = extract_schema(conn, "public", [table], "managed_demo", settings.sandbox)
+
+        def databases():
+            with control.connect() as conn:
+                return set(conn.exec_driver_sql("SELECT datname FROM pg_database").scalars())
+
+        before = databases()
+        yield manager, schema, databases, control
+        assert databases() == before
+        assert manager.status()["state"] == "deleted"
+        with control.connect() as conn:
+            assert not conn.exec_driver_sql(
+                "SELECT 1 FROM pg_stat_activity WHERE datname=current_database() "
+                "AND pid<>pg_backend_pid() AND backend_type='client backend'"
+            ).first()
+        with source.begin() as conn:
+            conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+            assert conn.exec_driver_sql(f"SELECT * FROM public.{table}").all() == [(42,)]
+            assert (
+                extract_schema(conn, "public", [table], "managed_demo", settings.sandbox) == schema
+            )
+        for _ in range(4):
+            assert manager.operations.acquire(False)
+        for _ in range(4):
+            manager.operations.release()
+        assert manager.lifecycle.acquire(False)
+        manager.lifecycle.release()
+    finally:
+        with source.begin() as conn:
+            conn.exec_driver_sql(f"DROP TABLE public.{table}")
+        source.dispose()
+        control.dispose()
+
+
+def cycle(manager, schema):
+    ready = manager.create(schema)
+    assert ready["state"] == "ready"
+    assert manager.delete(ready["sandbox_id"])["state"] == "deleted"
+
+
+@pytest.mark.parametrize("damage", [False, True])
+def test_safety_partial(safety_lab, monkeypatch, damage):
+    manager, schema, databases, _ = safety_lab
+    before = databases()
+    seen = []
+
+    def interrupt(engine, sid, extracted):
+        with engine.begin() as conn:
+            name = conn.exec_driver_sql("SELECT current_database()").scalar_one()
+            assert databases() - before == {name}
+            assert manager.status()["state"] == "creating"
+            if damage:
+                conn.exec_driver_sql("UPDATE qf_internal.identity SET token='invalid'")
+            seen.append((sid, name))
+        raise RuntimeError("private detail")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(manager, "_verify_target", interrupt)
+        with pytest.raises(SandboxError) as error:
+            manager.create(schema)
+    assert error.value.code == "creation_failed" and "private detail" not in str(error.value)
+    ((sid, name),) = seen
+    state = manager.status()
+    if damage:
+        assert databases() - before == {name}
+        assert state["state"] == "failed" and state["sandbox_id"] == sid
+        assert "cleanup was not confirmed" in state["error"]
+        restore_marker(manager, name, sid)
+        manager.delete(sid)
+    else:
+        assert databases() == before
+        assert state["state"] == "deleted"
+    cycle(manager, schema)
+
+
+def restore_marker(manager, name, sid):
+    target = sandbox_engine(manager.settings, name)
+    try:
+        with target.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO qf_internal.identity VALUES(true,CAST(:sid AS uuid),:token) "
+                    "ON CONFLICT(singleton) DO UPDATE SET token=excluded.token"
+                ),
+                dict(sid=sid, token=manager.settings.instance_token.get_secret_value()),
+            )
+    finally:
+        target.dispose()
+
+
+def test_safety_ownership(safety_lab):
+    import uuid
+
+    manager, schema, databases, control = safety_lab
+    sid = manager.create(schema)["sandbox_id"]
+    name = manager.inspect(sid)["database"]
+    sentinel = "qf_sbx_" + uuid.uuid4().hex
+    with control.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        execute_composed(conn, sql.SQL("CREATE DATABASE {}").format(sql.Identifier(sentinel)))
+    other = sandbox_engine(manager.settings, sentinel)
+    target = sandbox_engine(manager.settings, name)
+    try:
+        with other.begin() as conn:
+            conn.exec_driver_sql("CREATE TABLE guard(id int primary key)")
+            conn.exec_driver_sql("INSERT INTO guard VALUES(17)")
+        before = databases()
+        wrong = SandboxManager(
+            manager.settings.model_copy(
+                update={"instance_token": type(manager.settings.instance_token)("invalid")}
+            )
+        )
+        for action, code in [
+            (lambda: manager.delete(str(uuid.uuid4())), "ownership_unverified"),
+            (lambda: manager._drop_owned(control, sid, sentinel), "ownership_unverified"),
+            (lambda: wrong.delete(sid), "sandbox_identity_mismatch"),
+        ]:
+            with pytest.raises(SandboxError) as error:
+                action()
+            assert error.value.code == code
+            assert manager.status()["state"] == "ready"
+            assert databases() == before
+        for statement in [
+            "DELETE FROM qf_internal.identity",
+            "UPDATE qf_internal.identity SET token='invalid'",
+        ]:
+            with target.begin() as conn:
+                conn.exec_driver_sql(statement)
+            with pytest.raises(SandboxError) as error:
+                manager.delete(sid)
+            assert error.value.code == "ownership_unverified"
+            assert "invalid" not in str(error.value)
+            assert databases() == before
+            restore_marker(manager, name, sid)
+        target.dispose()
+        manager.delete(sid)
+        with other.connect() as conn:
+            assert conn.exec_driver_sql("SELECT * FROM guard").all() == [(17,)]
+    finally:
+        target.dispose()
+        other.dispose()
+        with control.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            execute_composed(conn, sql.SQL("DROP DATABASE {}").format(sql.Identifier(sentinel)))
+
+
+def test_safety_conflicts(safety_lab, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    manager, schema, databases, _ = safety_lab
+    before = databases()
+    sid = None
+    for boundary, state in [("_recreate_and_verify", "creating"), ("_drop_owned", "deleting")]:
+        entered, release = Event(), Event()
+        original = getattr(manager, boundary)
+
+        def pause(*args, entered=entered, release=release, original=original, **kwargs):
+            entered.set()
+            assert release.wait(15)
+            return original(*args, **kwargs)
+
+        with monkeypatch.context() as patch, ThreadPoolExecutor(1) as pool:
+            patch.setattr(manager, boundary, pause)
+            job = (
+                pool.submit(manager.create, schema)
+                if state == "creating"
+                else pool.submit(manager.delete, sid)
+            )
+            try:
+                assert entered.wait(15)
+                snapshot = manager.status()
+                sid = snapshot["sandbox_id"]
+                assert snapshot["state"] == state
+                current = databases()
+                assert len(current - before) == 1
+                for fn, arg in [(manager.create, schema), (manager.delete, sid)]:
+                    with pytest.raises(SandboxError) as error:
+                        fn(arg)
+                    assert error.value.code == "lifecycle_busy"
+                    assert manager.status() == snapshot and databases() == current
+            finally:
+                release.set()
+            assert job.result(timeout=15)["state"] == (
+                "ready" if state == "creating" else "deleted"
+            )
+    assert databases() == before
+    cycle(manager, schema)

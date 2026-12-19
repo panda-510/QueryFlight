@@ -668,7 +668,7 @@ class SandboxManager:
             )
             if created:
                 try:
-                    self._drop_owned(control, sandbox_id, database, verify_database=False)
+                    self._drop_owned(control, sandbox_id, database)
                 except Exception:
                     message += (
                         " Partial sandbox cleanup was not confirmed; the failed "
@@ -681,7 +681,8 @@ class SandboxManager:
                         connection.execute(
                             text(
                                 "UPDATE qf_control.sandboxes SET state='failed',error=:error "
-                                "WHERE sandbox_id=CAST(:id AS uuid) AND token_hash=:hash"
+                                "WHERE state <> 'deleted' AND "
+                                "sandbox_id=CAST(:id AS uuid) AND token_hash=:hash"
                             ),
                             {
                                 "error": message[:500],
@@ -768,6 +769,8 @@ class SandboxManager:
                 ).bindparams(id=sandbox_id, token=self.settings.instance_token.get_secret_value()),
                 started,
             )
+        # Keep ownership verifiable if application DDL rolls back.
+        with engine.begin() as connection:
             self._execute_ddl(
                 connection,
                 sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(
@@ -929,7 +932,7 @@ class SandboxManager:
             finally:
                 self.operations.release()
 
-    def _drop_owned(self, control: Engine, sandbox_id: str, database: str, verify_database=True):
+    def _drop_owned(self, control: Engine, sandbox_id: str, database: str):
         if not re.fullmatch(r"qf_sbx_[0-9a-f]{32}", database):
             raise SandboxError(
                 "ownership_unverified", "Sandbox identity is invalid; refusing deletion.", 403
@@ -956,31 +959,29 @@ class SandboxManager:
                 {"database": database},
             ).scalar_one()
             if exists:
-                if verify_database:
-                    target = self._engine(database)
-                    try:
-                        with target.connect() as target_connection:
-                            identity = target_connection.execute(
-                                text(
-                                    "SELECT sandbox_id,token FROM qf_internal.identity "
-                                    "WHERE singleton=true"
-                                )
-                            ).one_or_none()
-                            if (
-                                identity is None
-                                or str(identity[0]) != sandbox_id
-                                or not secrets.compare_digest(
-                                    identity[1], self.settings.instance_token.get_secret_value()
-                                )
-                            ):
-                                raise SandboxError(
-                                    "ownership_unverified",
-                                    "Sandbox database identity failed verification; "
-                                    "refusing deletion.",
-                                    403,
-                                )
-                    finally:
-                        target.dispose()
+                target = self._engine(database)
+                try:
+                    with target.connect() as target_connection:
+                        identity = target_connection.execute(
+                            text(
+                                "SELECT sandbox_id,token FROM qf_internal.identity "
+                                "WHERE singleton=true"
+                            )
+                        ).one_or_none()
+                        if (
+                            identity is None
+                            or str(identity[0]) != sandbox_id
+                            or not secrets.compare_digest(
+                                identity[1], self.settings.instance_token.get_secret_value()
+                            )
+                        ):
+                            raise SandboxError(
+                                "ownership_unverified",
+                                "Sandbox database identity failed verification; refusing deletion.",
+                                403,
+                            )
+                finally:
+                    target.dispose()
                 connection.execute(
                     text(
                         "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
@@ -1034,7 +1035,7 @@ class SandboxManager:
                     {"id": sandbox_id, "hash": _token_hash(self.settings)},
                 )
             try:
-                self._drop_owned(control, sandbox_id, row[1], verify_database=True)
+                self._drop_owned(control, sandbox_id, row[1])
             except Exception:
                 try:
                     with control.begin() as connection:
