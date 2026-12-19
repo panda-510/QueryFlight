@@ -209,7 +209,7 @@ export function App() {
           </Routes>
           <footer className="mt-10 flex flex-wrap justify-between gap-2 border-t pt-5 text-xs text-muted-foreground">
             <span>QueryFlight · Local-first API & SQL Performance Lab</span>
-            <span>Database Integration / Day 08</span>
+            <span>Synthetic data / Day 09</span>
           </footer>
         </main>
       </div>

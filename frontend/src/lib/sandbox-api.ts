@@ -61,7 +61,7 @@ export interface SandboxDetail {
   report: CompatibilityReport;
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     ...init,
     cache: "no-store",

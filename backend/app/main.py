@@ -13,6 +13,7 @@ from app.database import demo_engine, metadata_engine
 from app.database_integration import DatabaseProfileManager
 from app.demo.router import router as demo_router
 from app.explorer import router as explorer_router
+from app.generation import Jobs
 from app.health import router as health_router
 from app.instrumentation import MemoryCollector
 from app.instrumentation.demo import create_app as create_runtime_demo
@@ -38,6 +39,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             async with runtime_demo.router.lifespan_context(runtime_demo):
                 yield
         finally:
+            app.state.jobs.stop.set()
+            if app.state.jobs.worker:
+                app.state.jobs.worker.join(timeout=6)
             app.state.demo_engine.dispose()
             if app.state.plan_engine is not None:
                 app.state.plan_engine.dispose()
@@ -52,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.plan_slots = BoundedSemaphore(config.plan_limits.concurrency)
     app.state.database_profile_manager = DatabaseProfileManager(config.external_database)
     app.state.sandbox_manager = SandboxManager(config.sandbox)
+    app.state.jobs = Jobs(app.state.sandbox_manager)
     app.include_router(explorer_router)
     # Only this target is instrumented: explorer, health, assets and analysis stay out of traces.
     app.mount("/api/runtime-demo", runtime_demo)

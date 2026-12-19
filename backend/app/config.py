@@ -92,6 +92,9 @@ class SandboxSettings(BaseModel):
     admin_username: Literal["qf_sandbox_admin"] = "qf_sandbox_admin"
     admin_password: SecretStr | None = None
     instance_token: SecretStr | None = None
+    dataset_mib: int = Field(default=2048, ge=32, le=4096)
+    reserve_mib: int = Field(default=2048, ge=1024, le=8192)
+    generation_seconds: int = Field(default=600, ge=1, le=900)
     max_tables: int = Field(default=20, ge=1, le=30)
     max_columns_per_table: int = Field(default=64, ge=1, le=128)
     max_constraints: int = Field(default=100, ge=1, le=200)

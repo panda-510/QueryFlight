@@ -108,3 +108,7 @@ The catalog extractor reads fixed parameterized `pg_catalog` queries only. It fo
 Compose runs `sandbox-db` as a dedicated PostgreSQL 17 service on an internal network, with separate persistent storage, no published port, bounded CPU/memory/shared buffers/connections and fixed database identity. Per-sandbox caps cover table count, columns per table, total constraints/indexes, structured schema bytes, connections, statements, locks and creation duration. One sandbox lifecycle is active per manager process. PostgreSQL's storage volume has **no hard disk quota**; no capacity guarantee is claimed. See [DATABASE_SANDBOX.md](DATABASE_SANDBOX.md) for exact limits, the recovery boundary and the reproducible real-PostgreSQL workflow.
 
 The Performance Lab explicitly separates source metadata from the disposable experiment database. Its current workflow supports compatibility preview, schema-only recreation, catalog verification and deletion. It does not browse source/sandbox application rows or offer synthetic data, benchmarks, index experiments or scalability controls. Day 9 may populate the sandbox only through a separately bounded synthetic-data implementation; it must not change Day 8's no-source-record-copy guarantee.
+
+## Day 9 update
+
+The sandbox router delegates to one Jobs instance per application. It shares the manager lifecycle permit and opens only verified private engines. A durable intent precedes the atomic COPY and descriptor transaction. See [generation details](SYNTHETIC_DATA.md).
