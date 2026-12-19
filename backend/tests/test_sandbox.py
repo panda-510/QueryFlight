@@ -756,3 +756,67 @@ def test_generator_domains_and_graph():
         assert sample(42) == sample(42)
         if kind != "boolean":
             assert sample(42) != sample(43)
+
+
+def test_dataset_composite_isolation(safety_lab, monkeypatch):
+    from app import generation as g
+
+    manager, _, databases, control = safety_lab
+    source = demo_engine(Settings())
+    with source.connect() as c:
+        assert c.exec_driver_sql("SELECT current_database()").scalar_one() == "queryflight_test"
+        c.exec_driver_sql("CREATE TABLE qf_p(a int,b varchar(5),PRIMARY KEY(a,b))")
+        c.exec_driver_sql(
+            "CREATE TABLE qf_c(id int PRIMARY KEY,a int,b varchar(5),"
+            "FOREIGN KEY(a,b) REFERENCES qf_p(a,b))"
+        )
+        schema = extract_schema(c, "public", ["qf_c", "qf_p"], "managed_demo", manager.settings)
+    source.dispose()
+    sid = manager.create(schema)["sandbox_id"]
+    jobs = g.Jobs(manager)
+    cfg = g.Config(seed=15, distribution="skewed", counts={"qf_p": 20, "qf_c": 90})
+    before = databases()
+    with control.begin() as c:
+        c.exec_driver_sql("CREATE TEMP TABLE guard AS SELECT 73 AS value")
+    try:
+        name = manager.inspect(sid)["database"]
+        target = sandbox_engine(manager.settings, name)
+        with target.begin() as c:
+            c.exec_driver_sql("UPDATE qf_internal.identity SET token='invalid'")
+        target.dispose()
+        try:
+            with pytest.raises(SandboxError, match="identity"):
+                jobs.action(sid, cfg, start=True)
+        finally:
+            restore_marker(manager, name, sid)
+        with monkeypatch.context() as m:
+            m.setattr(g.Path, "read_text", lambda self: "")
+            with pytest.raises(SandboxError, match="measure"):
+                jobs.action(sid, cfg)
+        job = jobs.action(sid, cfg, start=True)
+        jobs.worker.join(10)
+        assert jobs.status(sid)["state"] == "ready"
+        with monkeypatch.context() as m:
+
+            def fail_save(c, info):
+                raise RuntimeError("checkpoint")
+
+            m.setattr(g, "save", fail_save)
+            with pytest.raises(RuntimeError):
+                jobs.action(sid, clear=job["id"])
+        with g.target(manager, sid) as (c, tables, info):
+            assert info["state"] == "ready"
+            assert (
+                c.exec_driver_sql("SELECT count(*) FROM qf_c JOIN qf_p USING(a,b)").scalar_one()
+                == 90
+            )
+            from sqlalchemy.exc import IntegrityError
+
+            with pytest.raises(IntegrityError), c.begin_nested():
+                c.exec_driver_sql("INSERT INTO qf_c VALUES(-1,-1,'x')")
+        jobs.action(sid, clear=job["id"])
+        assert databases() == before
+        with control.connect() as c:
+            assert c.exec_driver_sql("SELECT value FROM guard").scalar_one() == 73
+    finally:
+        manager.delete(sid)
