@@ -1,3 +1,4 @@
+import { Dataset } from "./dataset";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Check, Database, LoaderCircle, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -134,7 +135,7 @@ export function PerformanceLab() {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 lg:px-12">
       <header className="mb-7">
-        <p className="text-sm font-medium text-primary">Day 8 · isolated schema lab</p>
+        <p className="text-sm font-medium text-primary">Day 9 · synthetic data lab</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">Performance Lab</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
           Recreate a supported schema in a separate disposable PostgreSQL database. Only catalog structure is read from the source; source records are never copied.
@@ -190,7 +191,7 @@ export function PerformanceLab() {
                 <p className="mt-2 text-xs text-muted-foreground">Constraints: {table.constraints.map((item) => `${item.name} (${item.kind})`).join(", ") || "none"}</p>
                 <p className="mt-1 break-all text-xs text-muted-foreground">Indexes: {table.indexes.map((item) => item.name).join(", ") || "none"}</p>
               </details>)}
-              <p className="flex items-center gap-2 text-xs text-success"><Check size={14} />Catalog structure verified · every recreated application table has zero records.</p>
+              <p className="flex items-center gap-2 text-xs text-success"><Check size={14} />Catalog structure verified · every recreated application table started with zero records.</p>
             </div>}
             <div className="mt-5 flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => void preview()} disabled={busy || tableLoading || !availableSource?.ready || selected.length === 0}>
@@ -211,10 +212,7 @@ export function PerformanceLab() {
         <ul className="mt-3 list-inside list-disc text-xs leading-5 text-muted-foreground">{report.limitations.map((item) => <li key={item}>{item}</li>)}</ul>
       </section>}
 
-      <section className="mt-5 rounded-lg border bg-muted/30 p-5">
-        <h2 className="font-semibold">Next workflow stage</h2>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">Synthetic data generation, index experiments and scalability measurements arrive in later milestones. This page does not expose nonfunctional experiment controls.</p>
-      </section>
+      {detail && status?.state === "ready" && <Dataset key={detail.sandbox_id} detail={detail} />}
     </main>
   );
 }

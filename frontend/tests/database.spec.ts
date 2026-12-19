@@ -33,13 +33,13 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
   await expect(page.getByText("Foreign key")).toBeVisible();
   await expect(page.getByText("Avery Sample")).toHaveCount(0);
   await page.screenshot({
-    path: `../evidence/screenshots/day-08-external-database-${testInfo.project.name}.png`,
+    path: `../evidence/screenshots/day-09-external-database-${testInfo.project.name}.png`,
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole("heading", { name: "app.orders" })).toBeVisible();
   await page.screenshot({
-    path: "../evidence/screenshots/day-08-external-database-mobile.png",
+    path: "../evidence/screenshots/day-09-external-database-mobile.png",
     fullPage: true,
   });
 
@@ -92,20 +92,40 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
   expect(createResponse.status(), await createResponse.text()).toBe(200);
   const sandbox = await createResponse.json();
   expect(sandbox.state).toBe("ready");
-  await expect(page.getByText("Catalog structure verified · every recreated application table has zero records.")).toBeVisible();
+  await expect(page.getByText("Catalog structure verified · every recreated application table started with zero records.")).toBeVisible();
   await page.getByText(/app\.sandbox_subjects ·/).click();
   await expect(page.getByText("ix_sandbox_subjects_category")).toBeVisible();
+  const rows = page.getByLabel("Rows · sandbox_subjects");
+  await rows.fill("1000001");
+  await page.getByRole("button", {name:"Preview generation"}).click();
+  await expect(page.getByRole("alert")).toContainText("one million");
+  await rows.fill("1000");
+  await page.getByLabel("Seed", {exact:true}).fill("73");
+  await page.getByLabel("Distribution").selectOption("skewed");
+  await expect(page.getByText(/1,000 planned rows/)).toBeVisible();
+  async function generate(){
+    await page.getByRole("button", {name:"Preview generation"}).click();
+    const start=page.getByRole("button",{name:"Generate dataset"});
+    await start.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("progressbar")).toBeVisible();
+    await expect(page.getByText(/Verified dataset · 1000 rows/)).toBeVisible();
+  }
+  await generate();
   await page.screenshot({
-    path: "../evidence/screenshots/day-08-performance-lab-desktop.png",
+    path: "../evidence/screenshots/day-09-performance-lab-desktop.png",
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({
-    path: "../evidence/screenshots/day-08-performance-lab-mobile.png",
+    path: "../evidence/screenshots/day-09-performance-lab-mobile.png",
     fullPage: true,
   });
   await page.setViewportSize({ width: 1440, height: 1100 });
+  page.once("dialog", dialog=>void dialog.accept());
+  await page.getByRole("button",{name:"Clear dataset"}).click();
+  await generate();
   page.once("dialog", (dialog) => void dialog.accept());
   const deletion = page.waitForResponse(`**/api/sandbox/${sandbox.sandbox_id}`);
   await page.getByRole("button", { name: "Delete this sandbox" }).click();
