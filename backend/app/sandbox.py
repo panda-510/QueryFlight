@@ -769,6 +769,18 @@ class SandboxManager:
                 ).bindparams(id=sandbox_id, token=self.settings.instance_token.get_secret_value()),
                 started,
             )
+            from app.generation import digest
+
+            connection.exec_driver_sql(
+                "CREATE TABLE qf_internal.dataset (fingerprint text NOT NULL, info jsonb NOT NULL)"
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO qf_internal.dataset VALUES (:fp, "
+                    "jsonb_build_object('state','empty'))"
+                ),
+                {"fp": digest(extracted.tables)},
+            )
         # Keep ownership verifiable if application DDL rolls back.
         with engine.begin() as connection:
             self._execute_ddl(

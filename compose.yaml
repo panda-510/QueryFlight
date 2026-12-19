@@ -45,6 +45,8 @@ services:
       EXTERNAL_DATABASE__STATEMENT_MS: ${EXTERNAL_DATABASE__STATEMENT_MS:-2000}
       EXTERNAL_DATABASE__LOCK_MS: ${EXTERNAL_DATABASE__LOCK_MS:-250}
       EXTERNAL_DATABASE__CONCURRENCY: ${EXTERNAL_DATABASE__CONCURRENCY:-2}
+      SANDBOX__DATASET_MIB: ${DATASET_MIB:-2048}
+      SANDBOX__RESERVE_MIB: ${RESERVE_MIB:-2048}
       SANDBOX__HOST: sandbox-db
       SANDBOX__PORT: 5432
       SANDBOX__CONTROL_DATABASE: queryflight_sandbox_control
@@ -64,6 +66,7 @@ services:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
     volumes:
       - metadata-data:/data
+      - sandbox-data:/sandbox-space:ro
       - external-ca-data:/run/external-ca:ro
     networks:
       - default
@@ -178,9 +181,13 @@ services:
       PLAN_DB_PASSWORD: ${PLAN_DB_PASSWORD:?Set PLAN_DB_PASSWORD in .env}
       RUN_POSTGRES_TESTS: "1"
       RUN_SANDBOX_TESTS: "1"
+      SANDBOX__DATASET_MIB: ${DATASET_MIB:-2048}
+      SANDBOX__RESERVE_MIB: ${RESERVE_MIB:-2048}
       SANDBOX__HOST: sandbox-db
       SANDBOX__ADMIN_PASSWORD: ${SANDBOX_ADMIN_PASSWORD:?Set SANDBOX_ADMIN_PASSWORD in .env}
       SANDBOX__INSTANCE_TOKEN: ${SANDBOX_INSTANCE_TOKEN:?Set SANDBOX_INSTANCE_TOKEN in .env}
+    volumes:
+      - sandbox-data:/sandbox-space:ro
     depends_on:
       test-db:
         condition: service_healthy

@@ -10,6 +10,7 @@ from sqlalchemy import text
 from starlette.concurrency import run_in_threadpool
 
 from app.database_integration import ProfileError
+from app.generation import Config
 from app.sandbox import (
     SandboxError,
     SandboxManager,
@@ -195,3 +196,45 @@ async def delete(request: Request, sandbox_id: UUID):
         return await run_in_threadpool(_manager(request).delete, str(sandbox_id))
     except SandboxError as error:
         return _error(error)
+
+
+def dataset_call(fn, *args, **kwargs):
+    try:
+        return JSONResponse(fn(*args, **kwargs), headers={"Cache-Control": "no-store"})
+    except SandboxError as exc:
+        return _error(exc)
+    except Exception:
+        return _error(
+            SandboxError(
+                "unavailable",
+                "Cannot verify dataset. Check service or recreate a legacy sandbox.",
+                503,
+            )
+        )
+
+
+@router.get("/{sid}/dataset")
+def dataset(request: Request, sid: UUID):
+    return dataset_call(request.app.state.jobs.status, str(sid))
+
+
+@router.post("/{sid}/dataset/preview")
+def preview_data(request: Request, sid: UUID, body: Config):
+    return dataset_call(request.app.state.jobs.action, str(sid), body)
+
+
+@router.post("/{sid}/dataset/start")
+def start_data(request: Request, sid: UUID, body: Config):
+    return dataset_call(request.app.state.jobs.action, str(sid), body, start=True)
+
+
+@router.post("/{sid}/dataset/{job}/cancel")
+def cancel_data(request: Request, sid: UUID, job: UUID):
+    return dataset_call(request.app.state.jobs.cancel, str(sid), str(job))
+
+
+@router.delete("/{sid}/dataset/{job}")
+def clear_data(request: Request, sid: UUID, job: UUID, confirm: bool = False):
+    if not confirm:
+        return _error(SandboxError("confirmation", "Confirm dataset clearing."))
+    return dataset_call(request.app.state.jobs.action, str(sid), clear=str(job))
