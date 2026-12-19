@@ -99,6 +99,46 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
   await rows.fill("1000001");
   await page.getByRole("button", {name:"Preview generation"}).click();
   await expect(page.getByRole("alert")).toContainText("one million");
+  // Control browser state transitions separately from the real PostgreSQL run below.
+  const dataset = `/api/sandbox/${sandbox.sandbox_id}/dataset`;
+  const id = "00000000-0000-4000-8000-000000000009";
+  const pending = { id, completed: 10, total: 100, elapsed: 1, database_bytes: 8192 };
+  let phase = "generating";
+  await rows.fill("100");
+  await page.getByRole("button", { name: "Preview generation" }).click();
+  await page.route(dataset + "/start", route =>
+    route.fulfill({ json: { ...pending, state: phase } }));
+  await page.route(dataset, route => route.fulfill({ json: { ...pending, state: phase } }));
+  await page.route(dataset + "/" + id + "/cancel", route => {
+    phase = "cancelled";
+    return route.fulfill({ json: { ...pending, state: "cancelling" } });
+  });
+  await page.getByRole("button", { name: "Generate dataset" }).click();
+  await expect(page.getByRole("button", { name: "Clear dataset" })).toHaveCount(0);
+  const cancellation = page.waitForRequest(req =>
+    new URL(req.url()).pathname === dataset + "/" + id + "/cancel" && req.method() === "POST");
+  await page.getByRole("button", { name: "Cancel generation" }).click();
+  await cancellation;
+  await expect(page.getByText("cancelled", {exact:true})).toBeVisible();
+  await expect(page.getByText(/Verified dataset/)).toHaveCount(0);
+  phase = "recovery_required";
+  await page.reload();
+  await page.getByLabel("Source context").selectOption("external");
+  await supportedTable.check();
+  await expect(page.getByText("recovery_required", {exact:true})).toBeVisible();
+  await expect(page.getByText(/Interrupted work never/)).toBeVisible();
+  await page.unroute(dataset);
+  await page.unroute(dataset + "/start");
+  await page.unroute(dataset + "/" + id + "/cancel");
+  const recovery = dataset + "/" + id + "?confirm=true";
+  await page.route(url => url.pathname + url.search === recovery, route =>
+    route.fulfill({ json: {state:"empty"} }), {times:1});
+  page.once("dialog", dialog => void dialog.accept());
+  const cleared = page.waitForRequest(req => req.url().endsWith(recovery) && req.method()==="DELETE");
+  await page.getByRole("button",{name:"Clear dataset"}).click();
+  await cleared;
+  await expect(rows).toBeVisible();
+  await page.getByText(/app\.sandbox_subjects ·/).click();
   await rows.fill("1000");
   await page.getByLabel("Seed", {exact:true}).fill("73");
   await page.getByLabel("Distribution").selectOption("skewed");
