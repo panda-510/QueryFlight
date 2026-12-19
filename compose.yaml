@@ -168,6 +168,8 @@ services:
       retries: 20
 
   test:
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     profiles: ["test"]
     build:
       context: .

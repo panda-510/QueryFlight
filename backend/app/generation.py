@@ -506,6 +506,8 @@ class Jobs:
                     checkpoint()
                     save(c, result)
                     c.commit()
+                    # Publish the durable result before allowing another cancellation.
+                    self.progress = None
         except Exception as exc:
             try:
                 with target(self.manager, sid) as (c, _, info):

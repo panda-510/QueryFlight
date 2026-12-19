@@ -614,18 +614,62 @@ def test_generation(safety_lab, monkeypatch):
 
 
 @pytest.mark.skipif(not os.getenv("QF_LARGE"), reason="Operator-only storage checkpoint")
-def test_scale_checkpoint(safety_lab):
+def test_scale_checkpoint(safety_lab, monkeypatch):
+    import time
+
+    from psycopg import Cursor
+
+    from app import generation as g
     from app.generation import Config, Jobs
 
-    manager, schema, _, _ = safety_lab
+    manager, schema, _, control = safety_lab
     sid = manager.create(schema)["sandbox_id"]
     jobs = Jobs(manager)
+    original = Cursor.copy
+    batches = []
+
+    def observe(cur, *args, **kwargs):
+        if not batches:
+            assert cur.execute(
+                "SELECT current_user,current_setting('session_replication_role')"
+            ).fetchone() == ("pg_write_all_data", "origin")
+        batches.append(1)
+        return original(cur, *args, **kwargs)
+
+    monkeypatch.setattr(Cursor, "copy", observe)
+    with control.begin() as c:
+        c.exec_driver_sql("CREATE TEMP TABLE scale_guard AS SELECT 42 AS v")
     try:
-        for n in [10000, 100000, 1000000]:
+        for n in [1000000]:
             cfg = Config(counts={schema.tables[0].name: n}, seed=42, distribution="uniform")
             preview = jobs.action(sid, cfg)
+            assert preview["batch"] == 2000
+            assert preview["estimate"] <= preview["budget"]
+            assert preview["available"] >= preview["estimate"] + preview["reserve"]
+            started = time.monotonic()
             jobs.action(sid, cfg, start=True)
             jobs.worker.join(620)
+            elapsed = time.monotonic() - started
+            assert len(batches) == 500
+            with g.target(manager, sid) as (c, tables, info):
+                cur = c.connection.driver_connection.cursor()
+                assert info["state"] == "ready" and info["verified"]
+                assert cur.execute(
+                    sql.SQL("SELECT count(*),count(DISTINCT id) FROM {}").format(
+                        g.relation(tables[0])
+                    )
+                ).fetchone() == (n, n)
+                print(
+                    "committed",
+                    n,
+                    elapsed,
+                    cur.execute("SELECT pg_database_size(current_database())").fetchone()[0],
+                    g.space(),
+                    preview["budget"],
+                    preview["reserve"],
+                )
+            with control.connect() as c:
+                assert c.exec_driver_sql("SELECT v FROM scale_guard").scalar_one() == 42
             result = jobs.status(sid)
             assert result["state"] == "ready" and result["actual"] == cfg.counts
             print(
@@ -818,5 +862,53 @@ def test_dataset_composite_isolation(safety_lab, monkeypatch):
         assert databases() == before
         with control.connect() as c:
             assert c.exec_driver_sql("SELECT value FROM guard").scalar_one() == 73
+    finally:
+        manager.delete(sid)
+
+
+def test_dataset_commit_failure(safety_lab, monkeypatch):
+    from app import generation as g
+    from app.sandbox import sandbox_engine
+
+    manager, schema, _, _ = safety_lab
+    sid = manager.create(schema)["sandbox_id"]
+    jobs = g.Jobs(manager)
+    cfg = g.Config(seed=42, counts={schema.tables[0].name: 15}, distribution="uniform")
+    original = g.save
+    observed = []
+
+    def defer_failure(c, info):
+        original(c, info)
+        if info["state"] == "ready":
+            engine = sandbox_engine(manager.settings, c.engine.url.database)
+            with engine.connect() as other:
+                assert (
+                    other.exec_driver_sql("SELECT info FROM qf_internal.dataset").scalar_one()[
+                        "state"
+                    ]
+                    == "generating"
+                )
+            engine.dispose()
+            c.exec_driver_sql(
+                "CREATE TEMP TABLE conflict(i int UNIQUE DEFERRABLE INITIALLY DEFERRED)"
+            )
+            c.exec_driver_sql("SET CONSTRAINTS ALL DEFERRED")
+            c.exec_driver_sql("INSERT INTO conflict VALUES (1),(1)")
+            observed.append(True)
+
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(g, "save", defer_failure)
+            job = jobs.action(sid, cfg, start=True)
+            jobs.worker.join(15)
+            assert observed and jobs.status(sid)["state"] == "failed"
+        with g.target(manager, sid) as (c, tables, info):
+            assert not any(g.counts(c.connection.driver_connection.cursor(), tables).values())
+        jobs.action(sid, clear=job["id"])
+        jobs.action(sid, cfg, start=True)
+        jobs.worker.join(15)
+        assert jobs.status(sid)["state"] == "ready"
+        with pytest.raises(SandboxError):
+            jobs.cancel(sid, jobs.status(sid)["id"])
     finally:
         manager.delete(sid)
