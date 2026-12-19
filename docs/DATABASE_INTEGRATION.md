@@ -78,3 +78,5 @@ The optional `database-demo` Compose profile uses synthetic data in a separate P
 If verification fails, check the target host/port from the app container's network, database and schema names, role membership/privileges, server TLS certificate/hostname and configured CA path. Review local server configuration without copying passwords or connection URLs into issue reports.
 
 The five-minute integration target has not been measured. No setup time or performance improvement is claimed.
+
+Day 8's separate disposable PostgreSQL schema target and source/target boundary are documented in [DATABASE_SANDBOX.md](DATABASE_SANDBOX.md). Sandbox recreation consumes only this profile's allowlisted catalog metadata and never source rows.

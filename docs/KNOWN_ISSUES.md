@@ -1,14 +1,14 @@
 # Known issues
-Current requirements assessment: 2026-12-16. Historical workflow entries are retained below.
+Current requirements assessment: 2026-12-18. Historical workflow entries are retained below.
 
 ## Product update constraints
 
 - Resolved on 2026-12-13: the owner supplied “Basic automatic project detection,” the complete P1/P2 lists and an authoritative daily schedule. Prior unresolved requirements/freeze decisions are superseded by [PLAN.md](PLAN.md).
-- Delivery is strictly 20 days total: Days 1–6 merged, 14 days remain including Day 7, final feature freeze on Day 15, and absolute release/submission deadline on Day 20. No extra buffer. Days 16–20 are not feature-development time.
+- Delivery is strictly 20 days total: Days 1–7 merged, 13 days remain including Day 8, final feature freeze on Day 15, and absolute release/submission deadline on Day 20. No extra buffer. Days 16–20 are not feature-development time.
 - Feasibility risk: isolated experiments, basic three-mode workflows and CLI/budget/onboarding integration must be reliable before the freeze. Defer P1 first; report risks immediately and seek approval for any smaller mandatory implementation or explicit P0 reduction. Do not extend the deadline or trade away security, correctness or usability.
-- Database-only PostgreSQL integration is implemented on its Day 7 feature branch, pending publication/review; API-only benchmarking, laboratory, CLI, budgets and performance gates remain unimplemented. Existing instrumentation, static analysis and development CI must not be presented as the complete platform.
+- Database-only PostgreSQL integration is merged. Day 8 isolated schema recreation is locally implemented and verified; publication/review status is in the evidence log. API-only benchmarking, synthetic data, index/scalability experiments, CLI, budgets and performance gates remain unimplemented. Existing development CI must not be presented as a performance regression gate.
 - Five-minute onboarding and one-command existing-project setup are unverified targets. P1 retention/sampling/reports and P2 enterprise integrations remain proposals. Existing runtime masking/collection has the limitations below; basic sensitive-data masking remains P0.
-- Days 4–7 were explicitly authorized. Day 7 is implemented on its feature branch; merge requires separate approval.
+- Days 4–8 were explicitly authorized. Day 8 merge still requires separate approval.
 
 | Severity / status | Issue | Reproduction / actual behavior | Expected follow-up |
 |---|---|---|---|
@@ -77,10 +77,20 @@ The following describes Day 3 alone; Day 4 adds the Explorer and mounted-demo in
 
 ## Day 7 database-only limitations
 
-- Day 7 implementation is on the feature branch; publication and external review are tracked separately in [evidence/LOG.md](../evidence/LOG.md). The unmerged branch is not the default develop release.
+- Day 7's process-local external profile limitations remain; its merge and publication history are recorded in [evidence/LOG.md](../evidence/LOG.md).
 - Only one environment-configured PostgreSQL profile is active per app process. State is in memory and does not synchronize across multiple workers or replicas; no authentication or public-hosting controls exist.
 - Catalog row estimates may be unavailable or stale when PostgreSQL statistics are missing. QueryFlight does not run `ANALYZE` or scan application tables to fill gaps. It reports bounded metadata caps and limits table pagination to offsets through 10,000.
 - Schema observations are deliberately limited; CTEs, subqueries, quoted identifiers, out-of-scope objects, unknown aliases and ambiguous names produce insufficient context. The feature does not claim missing indexes or predicted index selection.
 - External plans require a separately configured local development/test profile and explicit opt-in. Only eligible read-only base-table SELECT plans are accepted; they remain estimates and never use `EXPLAIN ANALYZE`.
 - The synthetic external fixture uses a self-signed certificate for local Compose testing only. Remote profiles require full TLS verification. Setup time, Firefox/WebKit, real mobile devices, screen-reader behavior and multi-worker deployment were not measured/verified.
 - External Codex review is not claimed unless an actual response is observed after PR creation. Local review by the implementing assistant is not independent approval.
+
+## Day 8 sandbox limitations
+
+- One active sandbox lifecycle per manager process. Dashboard authentication and multi-user/multi-process coordination are not implemented; the default Compose app is one local process on loopback.
+- The sandbox PostgreSQL service is separate, private and resource-limited, but its persistent volume has no enforced disk quota. Operator storage capacity is not guaranteed.
+- The app's sandbox role is a superuser within the isolated sandbox service; credentials are private server configuration. This does not claim hosted tenant isolation. No Docker socket or production/source access is provided to that service.
+- Only the subset in [DATABASE_SANDBOX.md](DATABASE_SANDBOX.md) is recreated. Unsupported objects prevent creation; there is no full schema fidelity, record browsing, synthetic data, benchmark, index experiment or scale simulation.
+- A failed or interrupted resource with missing/mismatched target identity is not automatically dropped. The API refuses unverified cleanup; the documented owner recovery procedure may require direct local catalog inspection. There is no orphan sweeper.
+- The browser database lifecycle runs only once per process-local app workflow. The separate Playwright mobile project is intentionally skipped; the same real workflow resizes to 390×844, checks horizontal overflow and captures the mobile screenshot. Firefox, WebKit, real devices, screen readers and authenticated/public-hosting behavior are unverified.
+- Existing Vite chunk-size advisory and Starlette/httpx test-client deprecation warning remain nonblocking. Local external Codex review status is unconfirmed until a GitHub response is observed.

@@ -83,6 +83,48 @@ class ExternalDatabaseProfile(BaseModel):
         }
 
 
+class SandboxSettings(BaseModel):
+    """Credentials for the fixed, private Compose sandbox service."""
+
+    host: Literal["sandbox-db"] = "sandbox-db"
+    port: int = Field(default=5432, ge=1, le=65535)
+    control_database: Literal["queryflight_sandbox_control"] = "queryflight_sandbox_control"
+    admin_username: Literal["qf_sandbox_admin"] = "qf_sandbox_admin"
+    admin_password: SecretStr | None = None
+    instance_token: SecretStr | None = None
+    max_tables: int = Field(default=20, ge=1, le=30)
+    max_columns_per_table: int = Field(default=64, ge=1, le=128)
+    max_constraints: int = Field(default=100, ge=1, le=200)
+    max_indexes: int = Field(default=100, ge=1, le=200)
+    max_schema_bytes: int = Field(default=131072, ge=4096, le=524288)
+    connect_timeout: int = Field(default=3, ge=1, le=10)
+    statement_ms: int = Field(default=5000, ge=100, le=10000)
+    lock_ms: int = Field(default=1000, ge=50, le=3000)
+    create_timeout_seconds: int = Field(default=60, ge=10, le=120)
+
+    @field_validator("admin_password", "instance_token", mode="before")
+    @classmethod
+    def reject_blank_credentials(cls, value):
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @model_validator(mode="after")
+    def require_complete_identity(self):
+        credentials = (self.admin_password, self.instance_token)
+        if any(value is not None for value in credentials) and not all(
+            value is not None and value.get_secret_value() for value in credentials
+        ):
+            raise ValueError(
+                "Sandbox service requires both a dedicated admin password and instance token."
+            )
+        return self
+
+    @property
+    def configured(self) -> bool:
+        return self.admin_password is not None and self.instance_token is not None
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file="../.env", extra="ignore", env_nested_delimiter="__")
 
@@ -104,6 +146,32 @@ class Settings(BaseSettings):
     plan_db_password: SecretStr | None = None
     plan_limits: PlanLimits = Field(default_factory=PlanLimits)
     external_database: ExternalDatabaseProfile = Field(default_factory=ExternalDatabaseProfile)
+    sandbox: SandboxSettings = Field(default_factory=SandboxSettings)
+
+    @model_validator(mode="after")
+    def isolate_sandbox_credentials(self):
+        if not self.sandbox.configured:
+            return self
+        sandbox_password = self.sandbox.admin_password.get_secret_value()
+        secrets = [self.postgres_password.get_secret_value()]
+        if self.plan_db_password is not None:
+            secrets.append(self.plan_db_password.get_secret_value())
+        if self.external_database.password is not None:
+            secrets.append(self.external_database.password.get_secret_value())
+        identity_token = self.sandbox.instance_token.get_secret_value()
+        if (
+            sandbox_password in secrets
+            or identity_token in secrets
+            or identity_token == sandbox_password
+        ):
+            raise ValueError("Sandbox credentials must be distinct from source credentials.")
+        if self.external_database.username == self.sandbox.admin_username:
+            raise ValueError("Sandbox and source database roles must be distinct.")
+        if self.external_database.host == self.sandbox.host and (
+            self.external_database.port == self.sandbox.port
+        ):
+            raise ValueError("Sandbox and source databases must use separate service endpoints.")
+        return self
 
     @property
     def plan_database_url(self) -> URL:

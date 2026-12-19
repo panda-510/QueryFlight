@@ -1,24 +1,27 @@
 # QueryFlight
 Test your backend at tomorrow’s scale, today.
 Local-first API and SQL performance laboratory for FastAPI, SQLAlchemy and PostgreSQL.
-Implemented: React dashboard, FastAPI API, PostgreSQL synthetic shop, SQLite local metadata, static PostgreSQL SQL Analyzer, opt-in runtime instrumentation and Request Explorer, runtime findings with a real lazy/eager ORM comparison, and explicit estimated-plan analysis on the managed synthetic PostgreSQL database. Scaling, general benchmarking and index experiments remain proposed. See [product vision and integration modes](docs/PRODUCT.md), [estimated plans](docs/EXECUTION_PLANS.md) and [the revised roadmap](docs/PLAN.md).
+Implemented: React dashboard, FastAPI API, PostgreSQL synthetic shop, SQLite local metadata, static PostgreSQL SQL Analyzer, opt-in runtime instrumentation and Request Explorer, runtime findings with a real lazy/eager ORM comparison, explicit PostgreSQL estimated plans, Day 7 database-only integration, and the Day 8 isolated schema-only sandbox. The Performance Lab recreates a supported structure in a separate PostgreSQL service and verifies it without copying source records. Synthetic data generation, scaling, general benchmarking and index experiments remain future milestones. See [product vision and integration modes](docs/PRODUCT.md), [estimated plans](docs/EXECUTION_PLANS.md), [sandbox setup and safety](docs/DATABASE_SANDBOX.md) and [the revised roadmap](docs/PLAN.md).
 
 The long-term goal is minimal-effort integration into existing projects through independent database-only, API-only and full instrumentation modes. CLI, imports, cross-language SDKs, enterprise regression workflows and a five-minute onboarding target are requirements, not verified capabilities. Core runtime stays local-first and independent of runtime AI; optional future GitHub/GitLab integrations require network access.
 
 ## Delivery status
 
-Days 1–6 are merged. Day 7 database-only integration is implemented and verified on its feature branch; publication is pending. Day 15 is the final feature freeze; Days 16–20 are reserved for verification, packaging, documentation and release/submission. Day 20 is the absolute internal deadline, with no extension or extra buffer. See the [authoritative roadmap](docs/PLAN.md) and [mandatory P0, optional P1 and post-hackathon P2 scope](docs/PRODUCT.md). P1 requires reliable P0 and time before the freeze; P2 is excluded from this challenge.
+Days 1–7 are merged. Day 8 is implemented and locally verified on `feature/day-08-isolated-sandbox`; its draft PR publication status is recorded in the evidence pack. Day 15 is the final feature freeze; Days 16–20 are reserved for verification, packaging, documentation and release/submission. Day 20 is the absolute internal deadline, with no extension or extra buffer. See the [authoritative roadmap](docs/PLAN.md) and [mandatory P0, optional P1 and post-hackathon P2 scope](docs/PRODUCT.md). P1 requires reliable P0 and time before the freeze; P2 is excluded from this challenge.
 
 ## Setup
 Requires Docker Engine / Docker Desktop with Docker Compose v2 or newer. The first build needs internet access to download dependencies and images. No external service account or AI API key is required.
 
 ```sh
 cp .env.example .env
-# Set POSTGRES_PASSWORD and PLAN_DB_PASSWORD to separate local passwords.
+# Set POSTGRES_PASSWORD, PLAN_DB_PASSWORD, SANDBOX_ADMIN_PASSWORD and
+# SANDBOX_INSTANCE_TOKEN to independent random local values.
 docker compose up --build --wait --wait-timeout 180
 ```
 
 Open [QueryFlight](http://127.0.0.1:8000) and choose **Run demo request**. The response comes from the local PostgreSQL database. [API documentation](http://127.0.0.1:8000/docs) and [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) describe the implemented endpoints.
+
+Open [Performance Lab](http://127.0.0.1:8000/lab) to preview and recreate a supported source schema in the private disposable PostgreSQL service. The sandbox stays empty until a later authorized synthetic-data milestone. Review [sandbox setup and ownership/safety rules](docs/DATABASE_SANDBOX.md) before using custom external profiles.
 
 ```sh
 curl --fail http://127.0.0.1:8000/api/health/live
