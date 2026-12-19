@@ -166,6 +166,29 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
   page.once("dialog", dialog=>void dialog.accept());
   await page.getByRole("button",{name:"Clear dataset"}).click();
   await generate();
+  const lab = await page.context().newPage();
+  await lab.goto("/experiments");
+  await expect(lab.getByLabel(/Sandbox SELECT/)).toHaveValue(/region_id/);
+  const review = lab.getByRole("button", { name: "Review candidates" });
+  const run = lab.getByRole("button", { name: "Run experiment" });
+  await review.click();
+  await expect(lab.getByText(/CREATE INDEX/)).toBeVisible();
+  const keys = lab.getByLabel(/Ordered keys/);
+  await keys.fill("region_id, region_id");
+  await expect(run).toBeDisabled();
+  await keys.fill("region_id");
+  await run.click();
+  await expect(lab.getByText("Rollback verified")).toBeVisible();
+  await expect(lab.getByRole("heading", { name: "With index" })).toBeVisible();
+  for (const [name, width] of [["desktop", 1440], ["mobile", 390]] as const) {
+    await lab.setViewportSize({ width, height: 960 });
+    expect(await lab.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await lab.screenshot({ path: `../evidence/screenshots/day-10-index-${name}.png`, fullPage: true });
+  }
+  await lab.getByLabel(/Sandbox SELECT/).fill("SELECT pg_sleep(2) FROM sandbox_subjects");
+  await review.click();
+  await expect(lab.getByRole("alert")).toContainText("eligible sandbox SELECT");
+  await lab.close();
   page.once("dialog", (dialog) => void dialog.accept());
   const deletion = page.waitForResponse(`**/api/sandbox/${sandbox.sandbox_id}`);
   await page.getByRole("button", { name: "Delete this sandbox" }).click();

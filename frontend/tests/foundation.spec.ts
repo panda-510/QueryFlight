@@ -51,7 +51,7 @@ test("real demo request, keyboard navigation and responsive shell", async ({
     page.getByRole("heading", { name: "Request Explorer", exact: true }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Back to overview" }).click();
-  for (const name of ["Scale Lab", "Experiments", "Baselines"]) {
+  for (const name of ["Scale Lab", "Baselines"]) {
     await page.getByRole("link", { name, exact: true }).click();
     await expect(
       page.getByRole("heading", { name: `${name} is not implemented yet` }),
