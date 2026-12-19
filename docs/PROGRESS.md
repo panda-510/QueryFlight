@@ -114,3 +114,7 @@ Implementation commit: `3282160` — `feat(foundation): add local demo dashboard
 Next milestone: Day 2 tracing, only after the foundation review/merge workflow. No Day 2 implementation was started.
 
 Final privacy follow-up: sanitized literal token spans before parsing to prevent JSON-path/date-unit reclassification from retaining literal text; runtime namespace is now `qf-runtime-v2`. Three new regressions pass. The final benchmark artifact replaces the initial measurement; historical initial results remain in evidence/LOG.md. Latest fix CI is reported on the PR after execution.
+
+## Day 9 update
+
+Day 8 merged through PR #9. On Day 9 the local backend suite passed 240 tests and Chromium passed 39. One opt-in scale case ran separately and the shared browser lifecycle covers mobile in the desktop project. See [generation details](SYNTHETIC_DATA.md).

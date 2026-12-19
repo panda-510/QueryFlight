@@ -8,7 +8,7 @@ Current requirements assessment: 2026-12-18. Historical workflow entries are ret
 - Feasibility risk: isolated experiments, basic three-mode workflows and CLI/budget/onboarding integration must be reliable before the freeze. Defer P1 first; report risks immediately and seek approval for any smaller mandatory implementation or explicit P0 reduction. Do not extend the deadline or trade away security, correctness or usability.
 - Database-only PostgreSQL integration is merged. Day 8 isolated schema recreation is locally implemented and verified; publication/review status is in the evidence log. API-only benchmarking, synthetic data, index/scalability experiments, CLI, budgets and performance gates remain unimplemented. Existing development CI must not be presented as a performance regression gate.
 - Five-minute onboarding and one-command existing-project setup are unverified targets. P1 retention/sampling/reports and P2 enterprise integrations remain proposals. Existing runtime masking/collection has the limitations below; basic sensitive-data masking remains P0.
-- Days 4–8 were explicitly authorized. Day 8 merge still requires separate approval.
+- Days 4–8 were merged. Day 9 merge still requires separate approval.
 
 | Severity / status | Issue | Reproduction / actual behavior | Expected follow-up |
 |---|---|---|---|
@@ -94,3 +94,7 @@ The following describes Day 3 alone; Day 4 adds the Explorer and mounted-demo in
 - A failed or interrupted resource with missing/mismatched target identity is not automatically dropped. The API refuses unverified cleanup; the documented owner recovery procedure may require direct local catalog inspection. There is no orphan sweeper.
 - The browser database lifecycle runs only once per process-local app workflow. The separate Playwright mobile project is intentionally skipped; the same real workflow resizes to 390×844, checks horizontal overflow and captures the mobile screenshot. Firefox, WebKit, real devices, screen readers and authenticated/public-hosting behavior are unverified.
 - Existing Vite chunk-size advisory and Starlette/httpx test-client deprecation warning remain nonblocking. Local external Codex review status is unconfirmed until a GitHub response is observed.
+
+## Day 9 update
+
+Storage observations cannot enforce a hard quota. The worker requires a single process and a trusted Compose volume. Missing measurements block generation. Legacy empty sandboxes need recreation. See [generation details](SYNTHETIC_DATA.md).

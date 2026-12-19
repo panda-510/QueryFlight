@@ -72,3 +72,7 @@ The reproducible integration test uses only the disposable `queryflight_test` da
 See [evidence/LOG.md](../evidence/LOG.md) for actual test counts, source-before/after verification, browser screenshots, review/publication status and observed CI. Current deployment is one local app process with one active sandbox, no authentication, no hard storage quota and no multi-user/multi-process guarantees. The lab does not provide data generation or measured performance results. External Codex review is not claimed unless an actual response is recorded.
 
 A failed create still reports an error when verified cleanup succeeds. The ledger then stays deleted and another create can proceed. If interrupted before the marker commits, or if the marker differs, retain the resource and follow the operator recovery steps above. Never reconstruct a marker from a database name. Day 9 must address storage consumption and interrupted generation recovery before generating data.
+
+## Day 9 update
+
+[Deterministic synthetic data](SYNTHETIC_DATA.md) extends the Day 8 empty sandbox with verified generation, polling, cancellation and confirmed clear. Existing legacy sandboxes require recreation. The single-process worker uses soft disk limits and one transaction. See the [verification record](../evidence/LOG.md).
