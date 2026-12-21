@@ -1,6 +1,6 @@
 # Strict 20-day roadmap
 
-Authoritative owner-approved schedule as of 2026-12-19. Days 1–8 are merged; Day 9 is the current milestone, with **12 days remaining including Day 9** and seven feature-development milestones remaining including today. QueryFlight must be completed, tested, documented, packaged and submitted within these 20 days. **Day 15 is the final feature freeze. Day 20 is the absolute internal release and submission deadline.** There is no additional buffer or deadline extension. Day numbers are project milestones; no calendar start date is inferred.
+Authoritative owner-approved schedule as of 2026-12-19. Days 1–9 are merged. Day 10 is the current milestone, with **11 days remaining including Day 10** and six feature-development milestones remaining including today. QueryFlight must be completed, tested, documented, packaged and submitted within these 20 days. **Day 15 is the final feature freeze. Day 20 is the absolute internal release and submission deadline.** There is no additional buffer or deadline extension. Day numbers are project milestones; no calendar start date is inferred.
 
 ## Authoritative daily milestones
 
@@ -14,8 +14,8 @@ Authoritative owner-approved schedule as of 2026-12-19. Days 1–8 are merged; D
 | 6 | PostgreSQL execution plan analysis | Completed — [PR #7](https://github.com/panda-510/QueryFlight/pull/7): bounded estimated JSON plans and least-privilege planning access |
 | 7 | Database-only integration | Completed — [PR #8](https://github.com/panda-510/QueryFlight/pull/8): operator-configured, read-only PostgreSQL source profile and catalog-only exploration |
 | 8 | Isolated database sandbox | Merged through PR #9. Schema-only recreation, identity-checked lifecycle and mobile/desktop lab workflow |
-| 9 | Synthetic data generation | Implemented — deterministic relational fixtures with integrity, size bounds and reproducibility |
-| 10 | Index experimentation | Planned — allowlisted index experiment with identical workloads, actual measurements and cleanup |
+| 9 | Synthetic data generation | Merged through PR #10 — deterministic relational fixtures with integrity, size bounds and reproducibility |
+| 10 | Index experimentation | Day 10 — allowlisted index experiment with identical workloads, actual measurements and cleanup |
 | 11 | Scalability simulation | Planned — bounded growth experiments, comparable workload conditions and honest uncertainty |
 | 12 | Core CLI and basic API-only benchmarking | Planned — initialization/profiling/benchmark/regression entry points as available; authorized local/test HTTP workloads, bounded parameters/concurrency/requests, latency, throughput, statuses and errors |
 | 13 | Performance budgets and CI/CD regression gates | Planned — compatible saved baselines, configurable budgets and a verified GitHub Actions gate; complete CLI regression flow. Cross-branch comparison and GitLab integration are optional P1. |
@@ -29,7 +29,7 @@ Authoritative owner-approved schedule as of 2026-12-19. Days 1–8 are merged; D
 
 ## Dependencies and scope controls
 
-[PRODUCT.md](PRODUCT.md) defines mandatory P0, optional P1 and post-hackathon P2. Reuse Day 3 instrumentation and current module boundaries. Days 1–8 are merged. Day 9 implementation, branch publication and draft PR are authorized; merging still requires separate approval.
+[PRODUCT.md](PRODUCT.md) defines mandatory P0, optional P1 and post-hackathon P2. Reuse Day 3 instrumentation and current module boundaries. Days 1–9 are merged. Day 10 covers only isolated index experiments.
 
 - Deliver complete, tested P0 workflows before optional features. P1 is allowed only when the mandatory workflow is reliable and sufficient time remains before the freeze. Do not implement P2 during this challenge.
 - Days 16–20 are reserved for verification, necessary defect fixes, packaging, documentation and release/submission. They cannot be consumed by new feature work or used as a contingency extension.
@@ -37,7 +37,7 @@ Authoritative owner-approved schedule as of 2026-12-19. Days 1–8 are merged; D
 - If a mandatory capability becomes infeasible, propose a smaller complete implementation or explicit scope reduction for owner approval. Do not silently drop P0, move it after the freeze or extend the deadline.
 - Masking, authorization, least privilege, bounded execution and cleanup apply throughout, not just on Day 17. Day 8 supplies an isolated schema-only PostgreSQL sandbox; Day 9 adds bounded synthetic data. Day 6 plans remain estimates, not measured results.
 - Index/scale experiments need a minimal internal benchmark executor and matching workload metadata by Days 10–11. Day 12 adds the user-facing CLI and basic API-only workflow; avoid duplicating benchmark logic. Day 13 adds budget/regression evaluation to that CLI.
-- Publication and release still follow repository approval rules. The owner authorized Day 9 implementation, feature push and a draft PR; merge and any product release still require explicit approval.
+- Publication and release still follow repository approval rules. Day 10 publication and merge require passing all safety, review and CI gates. Stop before Day 11.
 
 ## Feasibility and evidence
 

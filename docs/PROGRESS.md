@@ -118,3 +118,7 @@ Final privacy follow-up: sanitized literal token spans before parsing to prevent
 ## Day 9 update
 
 Day 8 merged through PR #9. On Day 9 the local backend suite passed 240 tests and Chromium passed 39. One opt-in scale case ran separately and the shared browser lifecycle covers mobile in the desktop project. See [generation details](SYNTHETIC_DATA.md).
+
+## Day 10
+
+Day 9 merged through PR #10 at 8eb0cdb. Day 10 adds a [transactional index workflow](INDEX_EXPERIMENTS.md). Local Compose passed 261 backend tests and Chromium passed 41 tests. A separate million-row comparison was inconclusive due to baseline variability. Stop before Day 11.

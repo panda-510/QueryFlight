@@ -2,7 +2,7 @@
 Use existing stack if compatible; otherwise React/Vite TypeScript, FastAPI, SQLAlchemy 2, PostgreSQL, SQLite metadata, Docker Compose. Prefer a single web origin (serve built frontend from backend or reverse proxy). Separate demo target app from profiler API logically; avoid unnecessary microservices.
 Tracing: ASGI middleware + ContextVar request ID with reset in finally; SQLAlchemy before/after cursor events with monotonic clocks, error cleanup and parameter redaction. Capture bounded query samples and normalized fingerprints. Store request ID, endpoint, duration, status, query count and query durations; never store raw credentials or parameter values.
 Analysis: repeated fingerprints within one request are N+1 candidates, not proof; use structured PostgreSQL EXPLAIN JSON for controlled SELECTs. EXPLAIN ANALYZE actually executes queries: use only trusted fixture queries with timeouts.
-Simulation: deterministic seeded relational data, disposable dedicated database, bounded sizes and one job at a time. Never allow callers to choose database URLs, shell commands or identifiers; only the managed-plan route accepts a bounded allowlisted SQL subset. Use fixed allowlisted scenarios and index definitions. Cleanup on failures. Hosted mode uses fixed smaller quotas, rate limits, no Docker socket, no arbitrary target URLs, no secrets in browser.
+Simulation: deterministic seeded relational data, disposable dedicated database, bounded sizes and one job at a time. Never allow callers to choose database URLs, shell commands or identifiers; the estimated plan and isolated experiment routes accept bounded SELECT subsets. Resolve index keys against verified metadata. Cleanup on failures. Hosted mode uses fixed smaller quotas, rate limits, no Docker socket, no arbitrary target URLs, no secrets in browser.
 Benchmark: warmup, fixed request count/concurrency, identical dataset and workload, monotonic time, report p50/p95, sample count, errors, environment and cache caveats. Compare only compatible baselines. Verify actual index using real measurements; no guarantee of improvement.
 API contracts: typed schemas for traces, findings, runs, experiments, baselines and job status. Document actual routes in OpenAPI. SQLite persistence for local metadata; hosted demo may use ephemeral metadata and disclose it.
 
@@ -107,8 +107,12 @@ The catalog extractor reads fixed parameterized `pg_catalog` queries only. It fo
 
 Compose runs `sandbox-db` as a dedicated PostgreSQL 17 service on an internal network, with separate persistent storage, no published port, bounded CPU/memory/shared buffers/connections and fixed database identity. Per-sandbox caps cover table count, columns per table, total constraints/indexes, structured schema bytes, connections, statements, locks and creation duration. One sandbox lifecycle is active per manager process. PostgreSQL's storage volume has **no hard disk quota**; no capacity guarantee is claimed. See [DATABASE_SANDBOX.md](DATABASE_SANDBOX.md) for exact limits, the recovery boundary and the reproducible real-PostgreSQL workflow.
 
-The Performance Lab explicitly separates source metadata from the disposable experiment database. Its current workflow supports compatibility preview, schema-only recreation, catalog verification and deletion. It does not browse source/sandbox application rows or offer synthetic data, benchmarks, index experiments or scalability controls. Day 9 may populate the sandbox only through a separately bounded synthetic-data implementation; it must not change Day 8's no-source-record-copy guarantee.
+The Performance Lab explicitly separates source metadata from the disposable experiment database. Day 8 provided schema-only recreation. Subsequent stages use synthetic rows exclusively.
 
 ## Day 9 update
 
 The sandbox router delegates to one Jobs instance per application. It shares the manager lifecycle permit and opens only verified private engines. A durable intent precedes the atomic COPY and descriptor transaction. See [generation details](SYNTHETIC_DATA.md).
+
+## Day 10 index experiments
+
+The Experiments page submits a dataset ID and SELECT to app/experiments.py. Its single worker shares the sandbox lifecycle lock with generation. app/index_candidates.py binds the plan allowlist to verified tables and derives B-tree keys. Transaction-local role changes separate measurement from DDL. Rollback precedes independent catalog verification and result publication. See [limits and execution flow](INDEX_EXPERIMENTS.md).

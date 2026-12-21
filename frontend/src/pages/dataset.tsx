@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { request, type SandboxDetail } from "@/lib/sandbox-api";
 
@@ -237,6 +238,7 @@ export function Dataset({ detail }: { detail: SandboxDetail }) {
           <h3 className="font-medium text-success">
             Verified dataset · {data.total} rows
           </h3>
+          <Link className="underline" to="/experiments">Test an index</Link>
           {Object.entries(data.actual).map(([n, v]) => (
             <p key={n}>
               {n} · {v} verified / {data.counts[n]} requested

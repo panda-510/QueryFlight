@@ -78,3 +78,7 @@ For final verification run the complete backend suite in the Compose `test` prof
 ## Day 9 update
 
 Run docker compose --profile test run --build --rm test uv run --frozen pytest -q tests/test_sandbox.py before the shared database browser journey. Keep the separately gated scale checkpoint out of routine CI. See [generation details](SYNTHETIC_DATA.md).
+
+## Day 10
+
+Run the complete Compose test suite, including tests/test_experiments.py and tests/test_sandbox.py. The [opt-in scale command](INDEX_EXPERIMENTS.md) separately exercises a million rows. database.spec.ts uses real PostgreSQL with both viewport widths. experiments.spec.ts controls HTTP responses for cancellation and failure presentation. The backend cancellation tests wait for real PostgreSQL sleep inside test-only CREATE INDEX and EXPLAIN statements.

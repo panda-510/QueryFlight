@@ -15,6 +15,7 @@ import {
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
+import { Experiments } from "@/pages/experiments";
 import { Analyzer } from "@/pages/analyzer";
 import { Overview } from "@/pages/overview";
 import { Explorer } from "@/pages/explorer";
@@ -44,7 +45,6 @@ const navigation = [
     path: "/experiments",
     title: "Experiments",
     icon: FlaskConical,
-    day: 10,
     description:
       "Compare controlled changes using the same workload and dataset.",
   },
@@ -155,6 +155,7 @@ export function App() {
             <Route path="/" element={<Overview />} />
             <Route path="/analyzer" element={<Analyzer />} />
             <Route path="/database" element={<DatabaseExplorer />} />
+            <Route path="/experiments" element={<Experiments />} />
             <Route path="/lab" element={<PerformanceLab />} />
             <Route path="/traces" element={<Explorer />} />
             {navigation
@@ -209,7 +210,7 @@ export function App() {
           </Routes>
           <footer className="mt-10 flex flex-wrap justify-between gap-2 border-t pt-5 text-xs text-muted-foreground">
             <span>QueryFlight · Local-first API & SQL Performance Lab</span>
-            <span>Synthetic data / Day 09</span>
+            <span>Index experiments / Day 10</span>
           </footer>
         </main>
       </div>
