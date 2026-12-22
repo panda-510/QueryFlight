@@ -86,3 +86,7 @@ Run the complete Compose test suite, including tests/test_experiments.py and tes
 ## Day 11
 
 Run backend/tests/test_simulations.py and the Compose tests/test_sandbox.py simulation cases. The [separate scale checkpoint](SCALABILITY_SIMULATION.md) requires an operator opt-in. Run the shared real browser lifecycle once before assessing its two viewport screenshots. scale-lab.spec.ts uses controlled responses for resource errors, cancellation and recovery. Keep real database and browser lifecycles sequential on a dedicated Compose project.
+
+## Day 12
+
+Run the complete Compose backend suite. The HTTP tests start an independent loopback fixture. For browser tests enable both database-demo and api-demo with QF_API_TARGETS=http://api-fixture:9090=fixture. The api-benchmark project depends on the desktop and mobile projects to prevent overlap with sandbox mutations. It verifies light desktop and dark mobile viewports, including an actual confirmed POST and downloaded report. Run [CLI verification](CLI.md) separately against a dedicated instance. The benchmark checkpoint is operator-only.
