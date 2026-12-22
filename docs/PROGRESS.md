@@ -125,4 +125,4 @@ Day 9 merged through PR #10 at 8eb0cdb. Day 10 adds a [transactional index workf
 
 ## Day 11
 
-Day 10 merged through PR #11 at d06ea37. Scale Lab supports sequential baseline-only and paired B-tree simulations with verified rollback and JSON export. [PostgreSQL evidence](../evidence/day-11-scales.json) covers four paired scales through one million and a separate two-scale baseline. Local regression passed 271 backend and 43 browser tests. Publication scope ends at a draft PR.
+Day 10 merged through PR #11 at d06ea37. Scale Lab supports sequential baseline-only and paired B-tree simulations with verified rollback and JSON export. [PostgreSQL evidence](../evidence/day-11-scales.json) covers four paired scales through one million and a separate two-scale baseline. Local regression passed 272 backend and 43 browser tests. Publication scope ends at a draft PR.

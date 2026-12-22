@@ -269,6 +269,42 @@ def test_real_schema_preview_recreation_verification_and_owned_cleanup():
         admin.dispose()
 
 
+def control_idle(conn, timeout=1.0):
+    """Wait for backend exit or a concurrent Compose health probe, never exempt a client."""
+    import time
+
+    deadline = time.monotonic() + timeout
+    while True:
+        # PostgreSQL can retain the activity snapshot for a whole transaction.
+        conn.rollback()
+        if not conn.exec_driver_sql(
+            "SELECT 1 FROM pg_stat_activity WHERE datname=current_database() "
+            "AND pid<>pg_backend_pid() AND backend_type='client backend'"
+        ).first():
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.02)
+
+
+@pytest.mark.skipif(
+    os.getenv("RUN_SANDBOX_TESTS") != "1", reason="Dedicated Compose sandbox required"
+)
+def test_control_idle_detects_persistent_connection():
+    settings = Settings().sandbox
+    observer = sandbox_engine(settings)
+    held = sandbox_engine(settings)
+    try:
+        with observer.connect() as conn:
+            with held.connect():
+                assert not control_idle(conn, timeout=0.1)
+            held.dispose()
+            assert control_idle(conn)
+    finally:
+        held.dispose()
+        observer.dispose()
+
+
 @pytest.fixture
 def safety_lab():
     if os.environ.get("RUN_SANDBOX_TESTS") != "1":
@@ -298,10 +334,7 @@ def safety_lab():
         assert databases() == before
         assert manager.status()["state"] == "deleted"
         with control.connect() as conn:
-            assert not conn.exec_driver_sql(
-                "SELECT 1 FROM pg_stat_activity WHERE datname=current_database() "
-                "AND pid<>pg_backend_pid() AND backend_type='client backend'"
-            ).first()
+            assert control_idle(conn), "A control database client remained connected"
         with source.begin() as conn:
             conn.exec_driver_sql("SET TRANSACTION READ ONLY")
             assert conn.exec_driver_sql(f"SELECT * FROM public.{table}").all() == [(42,)]
