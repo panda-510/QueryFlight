@@ -12,6 +12,8 @@ from uuid import UUID
 
 import httpx
 
+import gate_cli
+
 API = "/api/benchmarks"
 
 
@@ -48,6 +50,7 @@ def parse():
         if cmd == "results":
             q.add_argument("--simulation", action="store_true")
             q.add_argument("--out", type=Path)
+    gate_cli.register(sub)
     return p.parse_args()
 
 
@@ -160,6 +163,8 @@ def run(a, c):
 def main():
     a = parse()
     try:
+        if a.command in ("gate", "compare", "budget", "baseline"):
+            return gate_cli.run(a)
         if not re.fullmatch(r"https?://(127\.0\.0\.1|localhost|\[::1\])(:\d{1,5})?", a.service):
             raise ValueError
         with httpx.Client(
@@ -192,7 +197,16 @@ def main():
     except httpx.HTTPError:
         print("QueryFlight service unavailable.", file=sys.stderr)
         return 3
-    except (ValueError, KeyError, OSError, TypeError, RecursionError, httpx.InvalidURL):
+    except (
+        ArithmeticError,
+        AttributeError,
+        ValueError,
+        KeyError,
+        OSError,
+        TypeError,
+        RecursionError,
+        httpx.InvalidURL,
+    ):
         print("Check file, environment references, options and output path.", file=sys.stderr)
         return 2
 
