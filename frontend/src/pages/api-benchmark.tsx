@@ -1,0 +1,683 @@
+import { useEffect, useState } from "react";
+import { Activity, Download, Play, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { request } from "@/lib/sandbox-api";
+
+type Latency = {
+  min: number;
+  mean: number;
+  max: number;
+  p50: number;
+  p90: number;
+  p95: number;
+  p99: number;
+};
+type Window = {
+  second: number;
+  duration: number;
+  rps: number;
+  success_rps: number;
+  failed_rps: number;
+  peak: number;
+  count: number;
+  latency_ms: Latency | null;
+};
+type Counts = {
+  scheduled: number;
+  started: number;
+  never_started: number;
+  completed: number;
+  successful: number;
+  failed: number;
+  timeouts: number;
+  network_errors: number;
+  cancelled: number;
+  in_flight: number;
+  peak: number;
+  rps: number | null;
+  error_rate: number | null;
+  elapsed: number;
+  bytes_received: number;
+  latency_ms: Latency | null;
+  series: Window[];
+  statuses: Record<string, number>;
+  errors: Record<string, number>;
+  small_sample: boolean;
+};
+type Plan = {
+  id: string;
+  origin: string;
+  method: string;
+  requests: number;
+  concurrency: number;
+  seconds: number;
+  warmup: number;
+  confirmation_required: boolean;
+};
+type Report = {
+  id: string;
+  state: string;
+  reason?: string;
+  measured: Counts;
+  warmup: Counts;
+  elapsed: number;
+  methodology: string;
+  limitations: string;
+};
+const base = "/api/benchmarks";
+const post = <T,>(path: string, body: unknown) =>
+  request<T>(base + path, {
+    method: "POST",
+    headers: { "X-QueryFlight": "1" },
+    body: JSON.stringify(body),
+  });
+const panel = "min-w-0 rounded-xl border bg-card p-5 space-y-4";
+const input =
+  "mt-1.5 block w-full min-w-0 rounded-md border bg-background px-3 py-2 font-normal";
+const number = (n?: number | null) => (n == null ? "—" : n.toFixed(2));
+const entries = (d: Record<string, number>) =>
+  Object.entries(d)
+    .map(([k, v]) => k + " × " + v)
+    .join(" · ") || "None";
+function object(source: string) {
+  try {
+    const value = JSON.parse(source.trim() || "{}");
+    if (
+      value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      Object.values(value).every((v) => typeof v === "string")
+    )
+      return value;
+  } catch {
+    /* Do not echo malformed private input. */
+  }
+  throw new Error(
+    "Use JSON objects with string values for parameters and headers.",
+  );
+}
+function Timeline({ rows }: { rows: Window[] }) {
+  const [metric, setMetric] = useState<
+    "rps" | "success_rps" | "failed_rps" | "peak" | "p50"
+  >("rps");
+  const values = rows.map((w) =>
+    metric === "p50" ? w.latency_ms?.p50 : w[metric],
+  );
+  const max = Math.max(0, ...values.map((v) => v ?? 0));
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">Measured intervals</h3>
+        <select
+          className="rounded-md border bg-background p-2"
+          aria-label="Chart metric"
+          value={metric}
+          onChange={(e) => setMetric(e.target.value as typeof metric)}
+        >
+          <option value="rps">Completed / s</option>
+          <option value="success_rps">Successful / s</option>
+          <option value="failed_rps">Failed / s</option>
+          <option value="peak">Peak in flight</option>
+          <option value="p50">p50 latency (ms)</option>
+        </select>
+      </div>
+      <div className="text-xs text-muted-foreground">
+        Maximum {number(max)} · zero baseline · one-second windows, last may be
+        partial
+      </div>
+      <div
+        className="flex h-32 items-end overflow-hidden border-b bg-muted/40"
+        aria-hidden="true"
+      >
+        {values.map((v, i) => (
+          <div
+            key={i}
+            className="min-w-0 bg-primary odd:bg-primary/80"
+            title={i + "s · " + number(v)}
+            style={{
+              flex: rows[i].duration + " 1 0%",
+              height: ((v ?? 0) / (max || 1)) * 100 + "%",
+            }}
+          />
+        ))}
+      </div>
+      <div className="flex justify-between text-xs text-muted-foreground">
+        <span>0 s</span>
+        <span>{number(rows.at(-1)!.second + rows.at(-1)!.duration)} s</span>
+      </div>
+      <details>
+        <summary className="cursor-pointer font-medium">Interval data</summary>
+        <div className="max-h-72 overflow-auto">
+          <table className="w-full whitespace-nowrap text-left tabular-nums">
+            <thead>
+              <tr>
+                {[
+                  "Start (s)",
+                  "Window (s)",
+                  "Done/s",
+                  "OK/s",
+                  "Failed/s",
+                  "Peak",
+                  "p50 ms",
+                  "p95 ms",
+                  "Samples",
+                ].map((h) => (
+                  <th className="p-2" key={h}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((w) => (
+                <tr className="border-t [&>td]:p-2" key={w.second}>
+                  <td>{w.second}</td>
+                  <td>{w.duration.toFixed(4)}</td>
+                  <td>{number(w.rps)}</td>
+                  <td>{number(w.success_rps)}</td>
+                  <td>{number(w.failed_rps)}</td>
+                  <td>{w.peak}</td>
+                  <td>{number(w.latency_ms?.p50)}</td>
+                  <td>{number(w.latency_ms?.p95)}</td>
+                  <td>{w.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  );
+}
+function Results({ report: r }: { report: Report }) {
+  const m = r.measured;
+  const l = m.latency_ms;
+  return (
+    <section className={panel}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">HTTP measurements</h2>
+        <Button asChild variant="outline">
+          <a href={base + "/" + r.id + "/export"} download>
+            <Download />
+            Export JSON
+          </a>
+        </Button>
+      </div>
+      <dl className="grid grid-cols-2 gap-4 border-y py-4 tabular-nums sm:grid-cols-4">
+        {Object.entries({
+          Completed: m.completed,
+          "Mean req/s": number(m.rps),
+          "Success rate":
+            m.error_rate == null ? "—" : number(100 * (1 - m.error_rate)) + "%",
+          "Error rate":
+            m.error_rate == null ? "—" : number(m.error_rate * 100) + "%",
+          Successful: m.successful,
+          Failed: m.failed,
+          "In flight": m.in_flight,
+          "Peak in flight": m.peak,
+        }).map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-xs text-muted-foreground">{k}</dt>
+            <dd className="mt-1 text-xl font-semibold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        Started {m.started} · never started {m.never_started} · cancelled{" "}
+        {m.cancelled} · measured {number(m.elapsed)} s
+      </p>
+      <p>
+        Warm-up · {r.warmup.completed} completed · {r.warmup.failed} failed ·{" "}
+        {r.warmup.cancelled} cancelled
+      </p>
+      <h3 className="font-semibold">Latency (ms)</h3>
+      {l ? (
+        <dl className="grid grid-cols-3 gap-3 rounded-md bg-muted p-4 tabular-nums sm:grid-cols-7">
+          {(["min", "mean", "p50", "p90", "p95", "p99", "max"] as const).map(
+            (k) => (
+              <div key={k}>
+                <dt className="text-xs text-muted-foreground">{k}</dt>
+                <dd className="font-semibold">{l[k].toFixed(3)}</dd>
+              </div>
+            ),
+          )}
+        </dl>
+      ) : (
+        <p>No completed samples yet.</p>
+      )}
+      {m.small_sample && (
+        <p className="text-warning">
+          Fewer than 100 samples. Interpret p95 and p99 cautiously.
+        </p>
+      )}
+      {m.series.length > 0 && <Timeline rows={m.series} />}
+      <p>HTTP status · {entries(m.statuses)}</p>
+      <p>Errors · {entries(m.errors)}</p>
+      <p>
+        Timeouts {m.timeouts} · network errors {m.network_errors} ·{" "}
+        {m.bytes_received} body bytes observed
+      </p>
+      <p className="text-xs leading-5 text-muted-foreground">
+        {r.methodology} {r.limitations}
+      </p>
+    </section>
+  );
+}
+const defaults = {
+  id: "manual",
+  name: "Manual endpoint",
+  method: "GET",
+  url: "",
+  environment: "local",
+  path: "",
+  query: "",
+  headers: "",
+  kind: "none",
+  key: "",
+  username: "",
+  value: "",
+  body: "",
+  content_type: "application/json",
+  requests: "100",
+  concurrency: "5",
+  timeout: "5",
+  seconds: "60",
+  warmup: "0",
+  rate: "",
+  expected: "200",
+};
+export function ApiBenchmark() {
+  const [form, setForm] = useState(defaults);
+  const [plan, setPlan] = useState<Plan>();
+  const [job, setJob] = useState<Report>();
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const active =
+    !!job && !["completed", "cancelled", "failed"].includes(job.state);
+  const write = ["POST", "PUT", "PATCH", "DELETE"].includes(form.method);
+  function bind(k: keyof typeof defaults) {
+    return {
+      value: form[k],
+      onChange: (e: { target: { value: string } }) => {
+        setForm({ ...form, [k]: e.target.value });
+        setPlan(undefined);
+        setConfirm(false);
+        setError("");
+      },
+      className: input,
+    };
+  }
+  useEffect(() => {
+    if (!active || !job || busy) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(
+      () =>
+        request<Report>(base + "/" + job.id, { signal: ctrl.signal })
+          .then((next) => {
+            if (!ctrl.signal.aborted) {
+              setJob(next);
+              setError("");
+            }
+          })
+          .catch((e) => {
+            if (!ctrl.signal.aborted) {
+              setError(e.message);
+              if (e.message.includes("unavailable")) {
+                setJob(undefined);
+                setPlan(undefined);
+              } else setJob({ ...job });
+            }
+          }),
+      error ? 1600 : 350,
+    );
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [active, job, busy, error]);
+  async function action(mode: "Checking" | "Starting" | "Cancelling") {
+    setError("");
+    setBusy(mode);
+    try {
+      if (mode === "Checking") {
+        setPlan(undefined);
+        setConfirm(false);
+        const {
+          id,
+          name,
+          method,
+          url,
+          kind,
+          key,
+          username,
+          value,
+          content_type,
+          environment,
+        } = form;
+        const endpoint = {
+          version: "qf-endpoint-1",
+          id,
+          name,
+          method,
+          url,
+          path: object(form.path),
+          query: object(form.query),
+          headers: object(form.headers),
+          auth:
+            kind === "none"
+              ? { kind }
+              : {
+                  kind,
+                  value,
+                  username: kind === "basic" ? username : "",
+                  key: ["header", "query"].includes(kind) ? key : undefined,
+                },
+          body: write ? form.body : "",
+          content_type,
+          timeout: Number(form.timeout),
+          expected: form.expected.split(",").map(Number),
+        };
+        setPlan(
+          await post<Plan>("/preview", {
+            endpoint,
+            environment,
+            requests: Number(form.requests),
+            concurrency: Number(form.concurrency),
+            seconds: Number(form.seconds),
+            warmup: Number(form.warmup),
+            rate: form.rate ? Number(form.rate) : null,
+          }),
+        );
+      } else if (plan) {
+        const start = mode === "Starting";
+        setJob(
+          await post<Report>(
+            "/" + plan.id + (start ? "/start" : "/cancel"),
+            start ? { confirm } : {},
+          ),
+        );
+        if (start)
+          setForm({
+            ...defaults,
+            id: form.id,
+            name: form.name,
+            method: form.method,
+          });
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  }
+  return (
+    <div className="max-w-5xl space-y-5 text-sm [overflow-wrap:anywhere]">
+      <h1 className="text-3xl font-semibold tracking-tight">API Benchmark</h1>
+      <p className="flex items-center gap-2 text-muted-foreground">
+        <Activity size={18} className="shrink-0" />
+        HTTP only · No SQL attribution. The target uses its own database. Even
+        GET requests may have side effects.
+      </p>
+      {!job && (
+        <fieldset disabled={!!busy} className="min-w-0 space-y-5">
+          <section className={panel}>
+            <h2 className="text-lg font-semibold">Endpoint</h2>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label>
+                Display name
+                <input {...bind("name")} autoComplete="off" />
+              </label>
+              <label>
+                Public endpoint ID
+                <input {...bind("id")} autoComplete="off" />
+              </label>
+              <label>
+                Environment
+                <select {...bind("environment")}>
+                  <option>local</option>
+                  <option>development</option>
+                  <option>test</option>
+                </select>
+              </label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-[8rem_1fr]">
+              <label>
+                Method
+                <select {...bind("method")}>
+                  {[
+                    "GET",
+                    "HEAD",
+                    "OPTIONS",
+                    "POST",
+                    "PUT",
+                    "PATCH",
+                    "DELETE",
+                  ].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Endpoint URL
+                <input
+                  {...bind("url")}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="http://api-fixture:9090/ok"
+                />
+              </label>
+            </div>
+            <p className="text-xs leading-5 text-muted-foreground">
+              Register the exact origin in QF_API_TARGETS. In Docker, localhost
+              means the container. Use host.docker.internal for an authorized
+              host application.
+            </p>
+            {write && (
+              <p className="text-warning">
+                This method can change target data. Cancellation cannot undo
+                writes.
+              </p>
+            )}
+            <div className="grid gap-3 md:grid-cols-3">
+              {(["path", "query", "headers"] as const).map((k) => (
+                <label key={k}>
+                  {
+                    {
+                      path: "Path parameters",
+                      query: "Query parameters",
+                      headers: "Custom headers",
+                    }[k]
+                  }
+                  <textarea
+                    {...bind(k)}
+                    rows={2}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder={'{"key":"value"}'}
+                  />
+                </label>
+              ))}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label>
+                Authentication
+                <select {...bind("kind")}>
+                  <option value="none">None</option>
+                  <option value="bearer">Bearer token</option>
+                  <option value="basic">Basic</option>
+                  <option value="header">API key header</option>
+                  <option value="query">API key query</option>
+                </select>
+              </label>
+              {form.kind === "basic" && (
+                <label>
+                  Username
+                  <input autoComplete="off" {...bind("username")} />
+                </label>
+              )}
+              {["header", "query"].includes(form.kind) && (
+                <label>
+                  Key name
+                  <input {...bind("key")} />
+                </label>
+              )}
+              {form.kind !== "none" && (
+                <label>
+                  Runtime secret
+                  <input
+                    {...bind("value")}
+                    type="password"
+                    autoComplete="new-password"
+                  />
+                </label>
+              )}
+            </div>
+            {form.kind === "query" && (
+              <p className="text-warning">
+                Query keys may appear in the target’s access logs. Prefer a
+                header when supported.
+              </p>
+            )}
+            {write && (
+              <>
+                <label className="block">
+                  Content type
+                  <select {...bind("content_type")}>
+                    <option>application/json</option>
+                    <option>text/plain</option>
+                    <option>application/x-www-form-urlencoded</option>
+                  </select>
+                </label>
+                <label className="block">
+                  Request body
+                  <textarea
+                    {...bind("body")}
+                    rows={3}
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </label>
+              </>
+            )}
+          </section>
+          <section className={panel}>
+            <h2 className="text-lg font-semibold">Workload</h2>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              {(
+                [
+                  ["requests", "Requests", 1, 10000],
+                  ["concurrency", "Concurrency", 1, 50],
+                  ["warmup", "Warm-up requests", 0, 100],
+                  ["timeout", "Request timeout (s)", 0.05, 30],
+                  ["seconds", "Overall timeout (s)", 0.1, 300],
+                  ["rate", "Rate cap (req/s)", 0.1, 500],
+                ] as const
+              ).map(([k, title, min, max]) => (
+                <label key={k}>
+                  {title}
+                  <input
+                    type="number"
+                    {...bind(k)}
+                    min={min}
+                    max={max}
+                    step="any"
+                    placeholder="Unpaced"
+                  />
+                </label>
+              ))}
+            </div>
+            <label className="block">
+              Expected status codes
+              <input {...bind("expected")} placeholder="200, 204" />
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Up to 10,000 measured requests · 50 concurrent · 300 s · 16 KiB
+              request · 1 MiB response. Use only approved test applications.
+            </p>
+            <Button
+              disabled={!form.url.trim() || !!busy}
+              onClick={() => action("Checking")}
+            >
+              <ShieldCheck />
+              Validate and preview
+            </Button>
+          </section>
+        </fieldset>
+      )}
+      {error && (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      )}
+      {busy && <p role="status">{busy}…</p>}
+      {plan && (
+        <section className={panel}>
+          <h2 className="font-semibold text-success">
+            Registered origin · {plan.method} {plan.origin}
+          </h2>
+          <p>
+            {form.name} · {plan.requests} requests · concurrency{" "}
+            {plan.concurrency} · {plan.warmup} warm-up · {plan.seconds} s limit
+          </p>
+          {!job ? (
+            <>
+              {plan.confirmation_required && (
+                <label className="block">
+                  <input
+                    type="checkbox"
+                    checked={confirm}
+                    onChange={(e) => setConfirm(e.target.checked)}
+                  />{" "}
+                  I authorize repeated requests that may change target data,
+                  including warm-ups.
+                </label>
+              )}
+              <Button
+                disabled={!!busy || (plan.confirmation_required && !confirm)}
+                onClick={() => action("Starting")}
+              >
+                <Play />
+                Start benchmark
+              </Button>
+            </>
+          ) : (
+            <>
+              <p role="status">
+                Benchmark · {job.state} · {number(job.elapsed)} s {job.reason}
+              </p>
+              <progress
+                className="w-full accent-primary"
+                value={job.measured.completed}
+                max={plan.requests}
+                aria-label="Measured requests completed"
+              />
+              {active ? (
+                <Button
+                  variant="outline"
+                  disabled={!!busy || job.state === "cancelling"}
+                  onClick={() => action("Cancelling")}
+                >
+                  Cancel benchmark
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setJob(undefined);
+                    setPlan(undefined);
+                    setConfirm(false);
+                    setError("");
+                  }}
+                >
+                  New benchmark
+                </Button>
+              )}
+            </>
+          )}
+        </section>
+      )}
+      {job && <Results report={job} />}
+    </div>
+  );
+}

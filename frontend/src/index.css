@@ -96,3 +96,23 @@
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
+
+@media (prefers-color-scheme: dark) {
+  .benchmark-theme {
+    color-scheme: dark;
+    --background: #101724;
+    --foreground: #edf2fc;
+    --card: #182235;
+    --card-foreground: #edf2fc;
+    --muted: #263448;
+    --muted-foreground: #b1c0d7;
+    --border: #384961;
+    --accent: #20385e;
+    --accent-foreground: #bdd7ff;
+    --primary: #2563eb;
+    --success: #67e8b2;
+    --warning: #fcd34d;
+    --destructive: #fca5a5;
+    --ring: #93c5fd;
+  }
+}

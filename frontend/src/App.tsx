@@ -7,6 +7,7 @@ import {
   Database,
   FlaskConical,
   Gauge,
+  Network,
   GitCompareArrows,
   House,
   Plane,
@@ -15,6 +16,7 @@ import {
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
+import { ApiBenchmark } from "@/pages/api-benchmark";
 import { ScaleLab } from "@/pages/scale-lab";
 import { Experiments } from "@/pages/experiments";
 import { Analyzer } from "@/pages/analyzer";
@@ -28,6 +30,7 @@ const navigation = [
   { path: "/", title: "Overview", icon: House },
   { path: "/analyzer", title: "SQL Analyzer", icon: Braces },
   { path: "/database", title: "Database", icon: Database },
+  { path: "/benchmarks", title: "API Benchmark", icon: Network },
   { path: "/lab", title: "Performance Lab", icon: FlaskConical, day: 8, description: "Recreate supported schema in an isolated disposable database." },
   {
     path: "/traces",
@@ -61,7 +64,7 @@ export function App() {
   const { pathname } = useLocation();
   const current = navigation.find((item) => item.path === pathname);
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+    <div className={(pathname==="/benchmarks"?"benchmark-theme bg-background text-foreground ":"")+"min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]"}>
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -155,6 +158,7 @@ export function App() {
             <Route path="/" element={<Overview />} />
             <Route path="/analyzer" element={<Analyzer />} />
             <Route path="/database" element={<DatabaseExplorer />} />
+            <Route path="/benchmarks" element={<ApiBenchmark />} />
             <Route path="/scale-lab" element={<ScaleLab />} />
             <Route path="/experiments" element={<Experiments />} />
             <Route path="/lab" element={<PerformanceLab />} />
@@ -211,7 +215,7 @@ export function App() {
           </Routes>
           <footer className="mt-10 flex flex-wrap justify-between gap-2 border-t pt-5 text-xs text-muted-foreground">
             <span>QueryFlight · Local-first API & SQL Performance Lab</span>
-            <span>Scale Lab / Day 11</span>
+            <span>API Benchmark / Day 12</span>
           </footer>
         </main>
       </div>
