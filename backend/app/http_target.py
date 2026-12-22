@@ -1,0 +1,273 @@
+"""One explicitly registered HTTP origin and one pinned IPv4 address per trial."""
+
+import asyncio
+import base64
+import ipaddress
+import json
+import os
+import re
+import socket
+from dataclasses import dataclass
+from typing import Annotated, Literal
+from urllib.parse import quote, urlsplit
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+METHODS = ("GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE")
+WRITES = frozenset(METHODS[3:])
+LIMITS = dict(
+    requests=10000,
+    concurrency=50,
+    warmup=100,
+    seconds=300,
+    rate=500,
+    body_bytes=16384,
+    response_bytes=1048576,
+    header_bytes=8192,
+    active=1,
+)
+Key = Annotated[str, Field(pattern=r"^[A-Za-z0-9_.-]{1,64}$")]
+Value = Annotated[str, Field(max_length=2048)]
+Values = Annotated[dict[Key, Value], Field(max_length=32)]
+BLOCKED = {
+    "host",
+    "cookie",
+    "transfer-encoding",
+    "connection",
+    "content-length",
+    "upgrade",
+    "expect",
+    "accept-encoding",
+    "content-type",
+    "te",
+    "trailer",
+    "forwarded",
+    "via",
+    "keep-alive",
+    "origin",
+    "referer",
+    "authorization",
+    "x-http-method-override",
+    "x-method-override",
+    "x-http-method",
+    "x-original-url",
+    "x-rewrite-url",
+    "x-queryflight",
+}
+
+
+class Invalid(Exception):
+    pass
+
+
+def check(ok, message):
+    if not ok:
+        raise Invalid(message)
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Auth(Input):
+    kind: Literal["none", "bearer", "basic", "header", "query"] = "none"
+    key: Key | None = None
+    username: Value = ""
+    value: Value = Field(default="", repr=False)
+
+
+class Endpoint(Input):
+    version: Literal["qf-endpoint-1"] = "qf-endpoint-1"
+    id: Key
+    name: str = Field(min_length=1, max_length=80)
+    method: Literal["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] = "GET"
+    url: str = Field(max_length=2048, repr=False)
+    path: Values = Field(default_factory=dict, repr=False)
+    query: Values = Field(default_factory=dict, repr=False)
+    headers: Values = Field(default_factory=dict, repr=False)
+    auth: Auth = Field(default_factory=Auth, repr=False)
+    body: str = Field(default="", repr=False, max_length=16384)
+    content_type: Literal["application/json", "text/plain", "application/x-www-form-urlencoded"] = (
+        "application/json"
+    )
+    timeout: float = Field(default=5, ge=0.05, le=30)
+    expected: list[int] = Field(default_factory=lambda: [200], min_length=1, max_length=32)
+
+    @model_validator(mode="after")
+    def statuses(self):
+        if len(set(self.expected)) != len(self.expected) or not all(
+            200 <= n <= 599 for n in self.expected
+        ):
+            raise ValueError("Invalid status list")
+        return self
+
+
+class Workload(Input):
+    endpoint: Endpoint
+    requests: int = Field(default=100, ge=1, le=10000)
+    concurrency: int = Field(default=5, ge=1, le=50)
+    warmup: int = Field(default=0, ge=0, le=100)
+    seconds: float = Field(default=60, ge=0.1, le=300)
+    rate: float | None = Field(default=None, ge=0.1, le=500)
+    environment: Literal["local", "development", "test"] = "local"
+
+
+@dataclass(frozen=True, repr=False)
+class Target:
+    origin: str
+    ip: str
+    host: str
+    url: httpx.URL
+    headers: dict
+    content: bytes
+
+
+def permitted(ip):
+    addr = ipaddress.IPv4Address(ip)
+    return not (
+        addr.is_link_local
+        or addr.is_multicast
+        or addr.is_reserved
+        or ip.startswith("0.")
+        or ip in ("100.100.100.200", "168.63.129.16")
+    ) and (
+        addr.is_global
+        or addr.is_loopback
+        or any(
+            addr in ipaddress.ip_network(cidr)
+            for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+        )
+    )
+
+
+async def resolve(host, port):
+    items = await asyncio.wait_for(
+        asyncio.get_running_loop().getaddrinfo(
+            host, port, family=socket.AF_INET, type=socket.SOCK_STREAM
+        ),
+        timeout=3,
+    )
+    return {row[4][0] for row in items}
+
+
+def inputs(e):
+    check(
+        e.url.isascii() and not re.search(r"[\\?#@\s\x00-\x1f\x7f]", e.url),
+        "Use a plain HTTP(S) URL. Supply parameters separately.",
+    )
+    parts = urlsplit(e.url)
+    host = parts.hostname or ""
+    check(
+        parts.scheme in ("http", "https")
+        and re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,252}", host)
+        and not host.endswith(".")
+        and ".." not in host
+        and parts.port != 0,
+        "Use an HTTP(S) hostname or IPv4 address and valid port.",
+    )
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    authority = host + (f":{parts.port}" if parts.port else "")
+    check(parts.netloc == authority, "Use a lowercase canonical host and numeric port.")
+    origin = f"{parts.scheme}://{authority}"
+    path = parts.path or "/"
+    check(set(re.findall(r"\{([\w.-]+)\}", path)) == set(e.path), "Match every path placeholder.")
+    for key, value in e.path.items():
+        check(value not in ("", ".", ".."), "Use nonempty path values.")
+        path = path.replace("{" + key + "}", quote(value, safe=""))
+    check("{" not in path and "}" not in path and not path.startswith("//"), "Invalid path.")
+    headers = {}
+    for key, value in e.headers.items():
+        k = key.lower()
+        check(
+            k not in headers
+            and k not in BLOCKED
+            and not k.startswith(("proxy-", "sec-", "x-forwarded", "x-original", "x-rewrite")),
+            "Remove duplicate, routing or reserved headers.",
+        )
+        headers[k] = value
+    query = e.query.copy()
+    a = e.auth
+    if a.kind != "none":
+        check(
+            a.value and not any(ord(c) < 32 or ord(c) == 127 for c in a.value + a.username),
+            "Supply a valid runtime credential.",
+        )
+        if a.kind == "basic":
+            check(a.username and ":" not in a.username, "Supply a Basic username without colons.")
+            headers["authorization"] = (
+                "Basic " + base64.b64encode((a.username + ":" + a.value).encode()).decode()
+            )
+        elif a.kind == "bearer":
+            headers["authorization"] = "Bearer " + a.value
+        else:
+            check(a.key, "Supply an API key name.")
+            if a.kind == "query":
+                check(a.key not in query, "Duplicate API key parameter.")
+                query[a.key] = a.value
+            else:
+                k = a.key.lower()
+                check(
+                    k not in BLOCKED
+                    and k not in headers
+                    and not k.startswith(
+                        ("proxy-", "sec-", "x-forwarded", "x-original", "x-rewrite")
+                    ),
+                    "Reserved API key header.",
+                )
+                headers[k] = a.value
+    content = e.body.encode()
+    if content:
+        check(
+            e.method in WRITES and len(content) <= LIMITS["body_bytes"],
+            "Invalid body method or size.",
+        )
+        if e.content_type == "application/json":
+            json.loads(content, parse_constant=lambda _: check(False, "Invalid JSON number."))
+        if e.content_type == "application/x-www-form-urlencoded":
+            check(
+                e.body.isascii()
+                and all("=" in pair for pair in e.body.split("&"))
+                and not re.search(r"%(?![0-9a-fA-F]{2})", e.body),
+                "Supply URL-encoded key=value pairs.",
+            )
+        headers["content-type"] = e.content_type
+    headers.update({"host": authority, "accept-encoding": "identity"})
+    check(
+        all(v.isascii() and v.strip() == v and v.isprintable() for v in headers.values())
+        and sum(len(k) + len(v) + 4 for k, v in headers.items()) <= 7900,
+        "Check header characters and size.",
+    )
+    url = httpx.URL(origin + path, params=query)
+    check(len(url.raw_path) <= 8192 and url.host == host, "Invalid or oversized request path.")
+    return origin, host, port, url, headers, content
+
+
+async def authorize(e):
+    try:
+        origin, host, port, url, headers, content = inputs(e)
+        entries = dict(
+            pair.split("=", 1) for pair in os.getenv("QF_API_TARGETS", "").split(",") if pair
+        )
+        check(
+            origin in entries,
+            "Origin not registered. Ask the local operator to configure QF_API_TARGETS.",
+        )
+        pin = entries[origin]
+        addresses = await resolve(host, port)
+        check(len(addresses) == 1, "Register a target resolving to one IPv4 address.")
+        ip = next(iter(addresses))
+        fixture = (
+            origin == "http://api-fixture:9090"
+            and pin == "fixture"
+            and ipaddress.ip_address(ip).is_private
+        )
+        check(
+            permitted(ip) and (ip == pin or fixture),
+            "Destination does not match the authorized address.",
+        )
+        return Target(origin, ip, host, url.copy_with(host=ip), headers, content)
+    except Invalid:
+        raise
+    except Exception:
+        raise Invalid("Check URL, body, operator registration and DNS resolution.") from None
