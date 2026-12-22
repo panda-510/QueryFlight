@@ -356,6 +356,8 @@ class Benchmarks:
 
 
 class LocalRoute(APIRoute):
+    max_bytes = 65536
+
     def get_route_handler(self):
         handler = super().get_route_handler()
 
@@ -381,11 +383,11 @@ class LocalRoute(APIRoute):
                     return failure("Local action header required.", 403)
                 if (
                     not length.isdecimal()
-                    or len(length) > 5
-                    or int(length) > 65536
+                    or len(length) > len(str(self.max_bytes))
+                    or int(length) > self.max_bytes
                     or "transfer-encoding" in request.headers
                 ):
-                    return failure("Use fixed JSON up to 64 KiB.", 413)
+                    return failure(f"Use fixed JSON up to {self.max_bytes // 1024} KiB.", 413)
                 if (
                     int(length)
                     and request.headers.get("content-type", "").split(";")[0] != "application/json"

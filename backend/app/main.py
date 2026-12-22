@@ -24,6 +24,7 @@ from app.instrumentation.demo import create_app as create_runtime_demo
 from app.integration.router import router as database_router
 from app.plans.database import plan_engine
 from app.plans.router import router as plans_router
+from app.regression_api import router as regression_router
 from app.sandbox import SandboxManager
 from app.sandbox_router import router as sandbox_router
 from app.simulations import Simulations
@@ -67,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.sandbox_manager = SandboxManager(config.sandbox)
     app.state.benchmarks = Benchmarks(app.state.sandbox_manager)
     app.include_router(benchmark_router)
+    app.include_router(regression_router)
     app.state.simulations = Simulations(app.state.sandbox_manager)
     app.include_router(simulations_router)
     app.state.experiments = Experiments(app.state.sandbox_manager)
