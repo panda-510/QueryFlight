@@ -15,6 +15,7 @@ import {
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
+import { ScaleLab } from "@/pages/scale-lab";
 import { Experiments } from "@/pages/experiments";
 import { Analyzer } from "@/pages/analyzer";
 import { Overview } from "@/pages/overview";
@@ -38,7 +39,6 @@ const navigation = [
     path: "/scale-lab",
     title: "Scale Lab",
     icon: ChartNoAxesCombined,
-    day: 11,
     description: "Generate bounded datasets and measure a repeatable workload.",
   },
   {
@@ -155,6 +155,7 @@ export function App() {
             <Route path="/" element={<Overview />} />
             <Route path="/analyzer" element={<Analyzer />} />
             <Route path="/database" element={<DatabaseExplorer />} />
+            <Route path="/scale-lab" element={<ScaleLab />} />
             <Route path="/experiments" element={<Experiments />} />
             <Route path="/lab" element={<PerformanceLab />} />
             <Route path="/traces" element={<Explorer />} />
@@ -210,7 +211,7 @@ export function App() {
           </Routes>
           <footer className="mt-10 flex flex-wrap justify-between gap-2 border-t pt-5 text-xs text-muted-foreground">
             <span>QueryFlight · Local-first API & SQL Performance Lab</span>
-            <span>Index experiments / Day 10</span>
+            <span>Scale Lab / Day 11</span>
           </footer>
         </main>
       </div>
