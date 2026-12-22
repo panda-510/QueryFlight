@@ -1,0 +1,48 @@
+{
+  "version": "qf-baseline-1",
+  "id": "03d3bbd7-f797-488c-90df-9e7de76c4edb",
+  "result_id": "660ee0d0-44f2-4208-ad50-e0bb48ec5ade",
+  "created": "2026-12-22T18:28:07Z",
+  "state": "completed",
+  "context": {
+    "workload": "fixture-get-v1",
+    "dataset": "empty-v1",
+    "environment": "compose-test",
+    "revision": "reference"
+  },
+  "data": {
+    "source": "qf-http-1",
+    "methodology": "Closed loop. Nearest rank in ms, including failures and timeouts. Excludes cancellations, rate waits and warm-ups. Windows use completion time.",
+    "plan": {
+      "endpoint_id": "fixture-gate",
+      "method": "GET",
+      "environment": "test",
+      "requests": 100,
+      "concurrency": 5,
+      "warmup": 2,
+      "seconds": 30.0,
+      "rate": null,
+      "expected": [
+        200
+      ],
+      "timeout": 3.0,
+      "content_type": "application/json",
+      "auth": "none",
+      "endpoint_version": "qf-endpoint-1"
+    },
+    "samples": 100,
+    "failed": 0,
+    "timeouts": 0,
+    "statuses": {
+      "200": 100
+    },
+    "elapsed": 0.8992254170007072,
+    "latency": {
+      "p50": 44.35020800156053,
+      "p90": 47.69379199569812,
+      "p95": 48.57183299463941,
+      "p99": 49.051499998313375,
+      "mean": 43.672327940003015
+    }
+  }
+}

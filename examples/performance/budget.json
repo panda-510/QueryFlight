@@ -1,0 +1,9 @@
+{
+  "version": "qf-budget-1",
+  "id": "fixture-health-v1",
+  "rules": {
+    "error": {"unit": "%", "absolute": 0},
+    "timeout": {"unit": "%", "absolute": 0},
+    "p95": {"unit": "ms", "relative": 30, "tolerance": 10, "required": false}
+  }
+}
