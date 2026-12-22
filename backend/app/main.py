@@ -24,6 +24,8 @@ from app.plans.database import plan_engine
 from app.plans.router import router as plans_router
 from app.sandbox import SandboxManager
 from app.sandbox_router import router as sandbox_router
+from app.simulations import Simulations
+from app.simulations import router as simulations_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -41,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             async with runtime_demo.router.lifespan_context(runtime_demo):
                 yield
         finally:
+            app.state.simulations.shutdown()
             app.state.experiments.shutdown()
             app.state.jobs.stop.set()
             if app.state.jobs.worker:
@@ -59,6 +62,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.plan_slots = BoundedSemaphore(config.plan_limits.concurrency)
     app.state.database_profile_manager = DatabaseProfileManager(config.external_database)
     app.state.sandbox_manager = SandboxManager(config.sandbox)
+    app.state.simulations = Simulations(app.state.sandbox_manager)
+    app.include_router(simulations_router)
     app.state.experiments = Experiments(app.state.sandbox_manager)
     app.include_router(experiments_router)
     app.state.jobs = Jobs(app.state.sandbox_manager)

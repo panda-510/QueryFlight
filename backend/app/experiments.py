@@ -110,7 +110,7 @@ class Status(BaseModel):
     cleanup: bool = False
     code: str | None = None
     message: str | None = None
-    result: Comparison | None = None
+    result: Comparison | Profile | None = None
 
 
 def classify(a, b):
@@ -142,19 +142,19 @@ def nodes(root, name, depth=0):
         yield from nodes(child, name, depth + 1)
 
 
-def measure(cur, query, name, checkpoint):
+def measure(cur, query, name, checkpoint, warmups=1, repetitions=3):
     plans = []
-    for i in range(4):
+    for i in range(warmups + repetitions):
         checkpoint()
         plan = cur.execute(
             "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) " + query.statement,
             query.parameters,
             prepare=False,
         ).fetchone()[0][0]
-        if i:
+        if i >= warmups:
             plans.append(plan)
     samples = [p["Execution Time"] for p in plans]
-    root = sorted(plans, key=lambda p: p["Execution Time"])[1]["Plan"]
+    root = sorted(plans, key=lambda p: p["Execution Time"])[len(plans) // 2]["Plan"]
     return Profile(
         samples=samples,
         execution=median(samples),
@@ -180,11 +180,12 @@ def validate(body, tables, info):
 
 def prepare_roles(cur, tables, table, reader, owner):
     schema = sql.Identifier(table.schema_name)
-    for role in (reader, owner):
+    for role in (reader, owner) if owner else (reader,):
         cur.execute(sql.SQL("CREATE ROLE {} NOLOGIN NOSUPERUSER").format(role))
         cur.execute(sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(schema, role))
-    cur.execute(sql.SQL("GRANT CREATE ON SCHEMA {} TO {}").format(schema, owner))
-    cur.execute(sql.SQL("ALTER TABLE {} OWNER TO {}").format(g.relation(table), owner))
+    if owner:
+        cur.execute(sql.SQL("GRANT CREATE ON SCHEMA {} TO {}").format(schema, owner))
+        cur.execute(sql.SQL("ALTER TABLE {} OWNER TO {}").format(g.relation(table), owner))
     for t in tables:
         cur.execute(sql.SQL("GRANT SELECT ON {} TO {}").format(g.relation(t), reader))
 
@@ -256,6 +257,9 @@ class Experiments:
             if phase:
                 self.current.phase = phase
 
+    def profile(self, cur, query, name):
+        return measure(cur, query, name, self.checkpoint)
+
     def execute(self, c, tables, body, query, name):
         cur = c.connection.driver_connection.cursor()
         settings = self.manager.settings
@@ -264,6 +268,12 @@ class Experiments:
         cur.execute("SET LOCAL maintenance_work_mem='32MB'")
         cur.execute("SET LOCAL log_min_error_statement='panic'")
         cur.execute("SET LOCAL log_min_messages='panic'")
+        if not isinstance(body, Run):
+            reader = sql.Identifier(name + "_r")
+            prepare_roles(cur, tables, tables[0], reader, None)
+            cur.execute(sql.SQL("SET LOCAL ROLE {}").format(reader))
+            self.checkpoint("baseline")
+            return self.profile(cur, query, name)
         table = next(t for t in tables if t.name == body.table)
         size = cur.execute(
             "SELECT pg_total_relation_size(%s::regclass)", (g.relation(table).as_string(),)
@@ -283,7 +293,7 @@ class Experiments:
 
         role(reader)
         self.checkpoint("baseline")
-        a = measure(cur, query, name, self.checkpoint)
+        a = self.profile(cur, query, name)
         role(owner)
         self.checkpoint("index build")
         elapsed = build(cur, ddl(table, body.columns, name))
@@ -293,7 +303,7 @@ class Experiments:
         ).fetchone()[0]
         role(reader)
         self.checkpoint("experimental")
-        b = measure(cur, query, name, self.checkpoint)
+        b = self.profile(cur, query, name)
         outcome, pct, ratio = classify(a.samples, b.samples)
         return Comparison(
             baseline=a,
@@ -318,6 +328,13 @@ class Experiments:
             pass
 
     def run(self, body):
+        try:
+            self.run_locked(body)
+        finally:
+            self.manager.lifecycle.release()
+
+    def run_locked(self, body):
+        """Run synchronously under the caller's lifecycle permit."""
         job = self.current
         timer = threading.Timer(SECONDS, self.expire, args=(job.id,))
         sid = str(body.sandbox_id)
@@ -330,7 +347,7 @@ class Experiments:
             with g.target(self.manager, sid) as (c, tables, info):
                 query, choices = validate(body, tables, info)
                 with self.lock:
-                    job.candidate = choices[0]
+                    job.candidate = choices[0] if isinstance(body, Run) else None
                     self.driver = c.connection.driver_connection
                 try:
                     self.checkpoint()
@@ -397,7 +414,6 @@ class Experiments:
                 else:
                     job.state = "completed"
                     job.result = result
-                self.manager.lifecycle.release()
 
 
 def call(fn, *args):
