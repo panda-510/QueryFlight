@@ -120,3 +120,7 @@ The Experiments page submits a dataset ID and SELECT to app/experiments.py. Its 
 ## Day 11 Scale Lab
 
 [Scale Lab](SCALABILITY_SIMULATION.md) delegates to app/simulations.py outside the instrumented demo. A server-held preview binds the workspace, query and limits. A single lifecycle permit spans synchronous Day 9 preparation and generation and Day 10 restricted trials. Standalone paths retain their own locking. The worker publishes verified scales only. Generation markers are durable while the preview and latest report remain process-local.
+
+## Day 12 HTTP benchmarking
+
+Browser and repository CLI submit the same qf-endpoint-1 definition to the management router, outside the instrumented runtime demo. app/http_target.py checks the operator registry and pins one IPv4 destination. app/benchmarks.py runs a pooled HTTPX transport with bounded asynchronous workers, a shared sandbox lifecycle permit and process-local qf-http-1 snapshots. Only the operator verification script reads Docker fixture counters. No Docker socket enters the service. See [measurement contract](API_BENCHMARKING.md).

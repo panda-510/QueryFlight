@@ -50,12 +50,12 @@ P0 is mandatory hackathon scope, not a claim of completion or authorization to s
 
 Retain the earlier concrete laboratory acceptance targets where compatible: deterministic relational datasets at 1k/10k/100k rows, bounded benchmarks reporting p50/p95 and error counts, at least one safe index experiment, saved compatible baseline comparisons and a runnable release or separately approved public demo. These remain future deliverables; no arbitrary repository execution or production experiment access is introduced. All three guided demo scenarios must use real measurements and disclose limitations.
 
+- Day 14 requires a PostgreSQL connection UI with custom host, port, database, credentials and TLS, plus Swagger/OpenAPI and Postman collection imports. Day 15 requires acceptance against an independent application. PostgreSQL remains the only supported database engine for this release.
+
 ### P1 — optional within the challenge
 
 Implement only after the mandatory workflow is reliable and sufficient time remains before Day 15:
 
-- Swagger/OpenAPI import.
-- Postman collection import.
 - cURL import.
 - Basic automatic project detection.
 - Branch-to-branch performance comparisons.

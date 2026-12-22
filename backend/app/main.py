@@ -8,6 +8,8 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.analysis.router import router as analysis_router
+from app.benchmarks import Benchmarks
+from app.benchmarks import router as benchmark_router
 from app.config import Settings
 from app.database import demo_engine, metadata_engine
 from app.database_integration import DatabaseProfileManager
@@ -43,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             async with runtime_demo.router.lifespan_context(runtime_demo):
                 yield
         finally:
+            await app.state.benchmarks.shutdown()
             app.state.simulations.shutdown()
             app.state.experiments.shutdown()
             app.state.jobs.stop.set()
@@ -62,6 +65,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.plan_slots = BoundedSemaphore(config.plan_limits.concurrency)
     app.state.database_profile_manager = DatabaseProfileManager(config.external_database)
     app.state.sandbox_manager = SandboxManager(config.sandbox)
+    app.state.benchmarks = Benchmarks(app.state.sandbox_manager)
+    app.include_router(benchmark_router)
     app.state.simulations = Simulations(app.state.sandbox_manager)
     app.include_router(simulations_router)
     app.state.experiments = Experiments(app.state.sandbox_manager)
@@ -112,6 +117,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "/lab",
             "/traces",
             "/scale-lab",
+            "/benchmarks",
             "/experiments",
             "/baselines",
         ):

@@ -106,3 +106,7 @@ One process, one verified dataset and one in-memory job result. No durable histo
 ## Day 11
 
 One latest in-memory simulation, no automatic resume. Keep the page open to follow the job. A confirmed clear permanently removes the previous dataset. Storage preflight is a soft limit. Reproduction requires private re-entry of literals. Hash sums are probabilistic. Small warm-cache samples do not support tail percentiles or production forecasts. See [Scale Lab](SCALABILITY_SIMULATION.md).
+
+## Day 12
+
+One local process, one pending preview, one latest HTTP result. Register a single IPv4 per exact origin. No automatic redirects, compressed response decoding or credential acquisition. The trusted local boundary does not authenticate other local processes. Query keys may be logged by the target. Dedicated HTTPS target interoperability and other application frameworks have not been independently verified. Vite's existing bundle advisory remains.

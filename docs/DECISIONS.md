@@ -111,3 +111,7 @@ Use PostgreSQL transactional B-tree creation and a separate NOLOGIN reader on th
 ## Day 11
 
 Use one confirmed reusable synthetic workspace. Explicit per-table counts avoid accidental scale multiplication. One parent holds the lifecycle permit across all child operations. Compare paired result counts and order-insensitive hash sums outside timed runs, without exporting records. Keep the Day 10 noise threshold and all raw timing samples. Typed placeholders protect literal values in JSON exports.
+
+## Day 12
+
+Promote the already locked HTTPX dependency to runtime. Use the direct asynchronous transport to avoid automatic redirects, cookies, proxy environment and client URL logging. Preserve original Host and TLS identity over a pinned address. Use counted completion windows and nearest-rank samples. Require explicit write confirmation. Keep public IDs separate from private parameters. API-only execution cannot redirect an application's database.
