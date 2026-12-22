@@ -163,6 +163,7 @@ export function Analyzer() {
       </p>
       <h1 className="text-3xl font-semibold tracking-tight">SQL Analyzer</h1>
       {source.trim() && <Link className="text-sm underline" to="/experiments" state={{ query: source }}>Test this query on synthetic data</Link>}
+      {source.trim() && <Link className="ml-3 text-sm underline" to="/scale-lab" state={{ query: source }}>Compare scales</Link>}
       {runtimeSql && (
         <p className="mt-4 rounded-md border bg-accent p-4 text-sm" role="note">
           Captured sanitized SQL · Runtime duration is an observation; findings

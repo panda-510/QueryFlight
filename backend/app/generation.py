@@ -376,45 +376,9 @@ class Jobs:
         check(m.lifecycle.acquire(False), "Sandbox lifecycle busy.")
         handed = False
         try:
-            with target(m, sid) as (c, tables, info):
-                cur = c.connection.driver_connection.cursor()
-                actual = counts(cur, tables)
-                if clear:
-                    check(
-                        info.get("id") == clear
-                        and info["state"] in ("ready", "generating", "cancelled", "failed"),
-                        "Dataset changed. Refresh before clearing.",
-                    )
-                    check(
-                        actual == info["actual"]
-                        if info["state"] == "ready"
-                        else not any(actual.values()),
-                        "Unexpected rows. Inspect sandbox manually.",
-                    )
-                    cur.execute(
-                        sql.SQL("TRUNCATE {} RESTART IDENTITY RESTRICT").format(
-                            sql.SQL(",").join(
-                                sql.SQL("ONLY {}").format(relation(t)) for t in tables
-                            )
-                        )
-                    )
-                    check(not any(counts(cur, tables).values()), "Clear verification failed.")
-                    save(c, {"state": "empty"})
-                    c.commit()
-                    return {"state": "empty"}
-                check(
-                    info["state"] == "empty" and not any(actual.values()),
-                    "Clear the previous dataset first.",
-                )
-                p = plan(tables, cfg, m.settings)
-                p.update(storage(c, p, 0))
-                if not start:
-                    return p
-                job = dict(
-                    id=str(uuid4()), sandbox_id=sid, state="generating", completed=0, elapsed=0, **p
-                )
-                save(c, job)
-                c.commit()
+            job = self.prepare_locked(sid, cfg, start, clear)
+            if clear or not start:
+                return job
             with self.lock:
                 self.stop.clear()
                 self.progress = job.copy()
@@ -426,7 +390,55 @@ class Jobs:
             if not handed:
                 m.lifecycle.release()
 
+    def prepare_locked(self, sid, cfg=None, start=False, clear=None):
+        """Caller holds the manager lifecycle permit through generation."""
+        m = self.manager
+        with target(m, sid) as (c, tables, info):
+            cur = c.connection.driver_connection.cursor()
+            actual = counts(cur, tables)
+            if clear:
+                check(
+                    info.get("id") == clear
+                    and info["state"] in ("ready", "generating", "cancelled", "failed"),
+                    "Dataset changed. Refresh before clearing.",
+                )
+                check(
+                    actual == info["actual"]
+                    if info["state"] == "ready"
+                    else not any(actual.values()),
+                    "Unexpected rows. Inspect sandbox manually.",
+                )
+                cur.execute(
+                    sql.SQL("TRUNCATE {} RESTART IDENTITY RESTRICT").format(
+                        sql.SQL(",").join(sql.SQL("ONLY {}").format(relation(t)) for t in tables)
+                    )
+                )
+                check(not any(counts(cur, tables).values()), "Clear verification failed.")
+                save(c, {"state": "empty"})
+                c.commit()
+                return {"state": "empty"}
+            check(
+                info["state"] == "empty" and not any(actual.values()),
+                "Clear the previous dataset first.",
+            )
+            p = plan(tables, cfg, m.settings)
+            p.update(storage(c, p, 0))
+            if not start:
+                return p
+            job = dict(
+                id=str(uuid4()), sandbox_id=sid, state="generating", completed=0, elapsed=0, **p
+            )
+            save(c, job)
+            c.commit()
+        return job
+
     def run(self, p):
+        try:
+            self.populate_locked(p)
+        finally:
+            self.manager.lifecycle.release()
+
+    def populate_locked(self, p):
         sid = p["sandbox_id"]
         started = time.monotonic()
         try:
@@ -529,4 +541,3 @@ class Jobs:
         finally:
             with self.lock:
                 self.progress = None
-                self.manager.lifecycle.release()

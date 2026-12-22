@@ -8,6 +8,7 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
+  test.setTimeout(60000);
   const priorSandbox = await page.request.get("/api/sandbox/status");
   expect(priorSandbox.ok()).toBe(true);
   expect(["not_created", "deleted"]).toContain((await priorSandbox.json()).state);
@@ -188,6 +189,51 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
   await lab.getByLabel(/Sandbox SELECT/).fill("SELECT pg_sleep(2) FROM sandbox_subjects");
   await review.click();
   await expect(lab.getByRole("alert")).toContainText("eligible sandbox SELECT");
+  await lab.goto("/scale-lab");
+  lab.on("pageerror", (error) => pageErrors.push(error.message));
+  lab.on("console", (msg) => {
+    if (msg.type() === "error" && !msg.text().includes("Failed to load resource")) pageErrors.push(msg.text());
+  });
+  await expect(lab.getByLabel("Sandbox SELECT")).toHaveValue(/region_id/);
+  const scalePreview = lab.getByRole("button", { name: "Preview simulation" });
+  const small = lab.getByLabel("1,000 rows", { exact: true });
+  await small.uncheck();
+  await expect(scalePreview).toBeDisabled();
+  await small.check();
+  await lab.getByLabel("Optional B-tree keys").fill("region_id");
+  await scalePreview.focus();
+  await lab.keyboard.press("Enter");
+  const simulate = lab.getByRole("button", { name: "Start simulation" });
+  await expect(simulate).toBeDisabled();
+  await lab.getByLabel(/Replace dataset/).check();
+  await simulate.click();
+  await expect(lab.getByText("Simulation · completed")).toBeVisible({timeout:12000});
+  await lab.getByText(/Inspect 10,000 rows/).click();
+  await expect(lab.locator("details[open]").getByText("Rollback verified")).toBeVisible();
+  await expect(lab.locator("details[open]").getByText(/Result checks matched/)).toBeVisible();
+  const link = lab.getByRole("link", {name:"Export JSON"});
+  const download = lab.waitForEvent("download");
+  await link.click();
+  const file = await download;
+  const data = JSON.parse(await (await import("node:fs/promises")).readFile(await file.path(),"utf8"));
+  expect(data.results.map((x: {dataset:{total:number}})=>x.dataset.total)).toEqual([1000,10000]);
+  expect(data.results[1].equivalent).toBe(true);
+  expect(data.plan.query).not.toContain("42");
+  for (const [name, width] of [["desktop", 1440], ["mobile", 390]] as const) {
+    await lab.setViewportSize({ width, height: 960 });
+    expect(await lab.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await lab.evaluate(() => window.scrollTo(0,0));
+    await lab.screenshot({ path: `../evidence/screenshots/day-11-scale-${name}.png`, fullPage: true });
+  }
+  await lab.getByLabel("Chart metric").selectOption("Shared reads");
+  await lab.getByLabel(/Log₁₀/).check();
+  await lab.getByLabel("Optional B-tree keys").fill("");
+  await expect(link).toHaveCount(0);
+  await scalePreview.click();
+  await lab.getByLabel(/Replace dataset/).check();
+  await simulate.click();
+  await expect(lab.getByText("Simulation · completed")).toBeVisible();
+  await expect(lab.getByRole("cell",{name:"baseline only"})).toHaveCount(2);
   await lab.close();
   page.once("dialog", (dialog) => void dialog.accept());
   const deletion = page.waitForResponse(`**/api/sandbox/${sandbox.sandbox_id}`);

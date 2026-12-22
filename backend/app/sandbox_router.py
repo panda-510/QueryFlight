@@ -215,6 +215,8 @@ def dataset_call(fn, *args, **kwargs):
 
 @router.get("/{sid}/dataset")
 def dataset(request: Request, sid: UUID):
+    if request.app.state.simulations.active_id(str(sid)):
+        return _error(SandboxError("simulation_active", "Simulation active. Check Scale Lab.", 409))
     return dataset_call(request.app.state.jobs.status, str(sid))
 
 

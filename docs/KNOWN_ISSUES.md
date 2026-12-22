@@ -102,3 +102,7 @@ Storage observations cannot enforce a hard quota. The worker requires a single p
 ## Day 10
 
 One process, one verified dataset and one in-memory job result. No durable history or hard disk quota. Only simple B-tree keys are supported. Cache ordering and sample noise limit inference. The million-row result was inconclusive. Older external demo volumes may lack region_id. See [recovery and limitations](INDEX_EXPERIMENTS.md). The Vite large-chunk advisory remains open.
+
+## Day 11
+
+One latest in-memory simulation, no automatic resume. Keep the page open to follow the job. A confirmed clear permanently removes the previous dataset. Storage preflight is a soft limit. Reproduction requires private re-entry of literals. Hash sums are probabilistic. Small warm-cache samples do not support tail percentiles or production forecasts. See [Scale Lab](SCALABILITY_SIMULATION.md).
