@@ -107,3 +107,7 @@ Historical snapshot: the schedule/freeze and incomplete-P1 decisions in this sec
 ## Day 10
 
 Use PostgreSQL transactional B-tree creation and a separate NOLOGIN reader on the verified sandbox. This measures a real planner choice without installing extensions, forcing scans or retaining DDL. Compare medians and report noise explicitly. Keep source plans estimate-only.
+
+## Day 11
+
+Use one confirmed reusable synthetic workspace. Explicit per-table counts avoid accidental scale multiplication. One parent holds the lifecycle permit across all child operations. Compare paired result counts and order-insensitive hash sums outside timed runs, without exporting records. Keep the Day 10 noise threshold and all raw timing samples. Typed placeholders protect literal values in JSON exports.

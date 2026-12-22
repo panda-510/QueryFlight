@@ -82,3 +82,7 @@ Run docker compose --profile test run --build --rm test uv run --frozen pytest -
 ## Day 10
 
 Run the complete Compose test suite, including tests/test_experiments.py and tests/test_sandbox.py. The [opt-in scale command](INDEX_EXPERIMENTS.md) separately exercises a million rows. database.spec.ts uses real PostgreSQL with both viewport widths. experiments.spec.ts controls HTTP responses for cancellation and failure presentation. The backend cancellation tests wait for real PostgreSQL sleep inside test-only CREATE INDEX and EXPLAIN statements.
+
+## Day 11
+
+Run backend/tests/test_simulations.py and the Compose tests/test_sandbox.py simulation cases. The [separate scale checkpoint](SCALABILITY_SIMULATION.md) requires an operator opt-in. Run the shared real browser lifecycle once before assessing its two viewport screenshots. scale-lab.spec.ts uses controlled responses for resource errors, cancellation and recovery. Keep real database and browser lifecycles sequential on a dedicated Compose project.

@@ -122,3 +122,7 @@ Day 8 merged through PR #9. On Day 9 the local backend suite passed 240 tests an
 ## Day 10
 
 Day 9 merged through PR #10 at 8eb0cdb. Day 10 adds a [transactional index workflow](INDEX_EXPERIMENTS.md). Local Compose passed 261 backend tests and Chromium passed 41 tests. A separate million-row comparison was inconclusive due to baseline variability. Stop before Day 11.
+
+## Day 11
+
+Day 10 merged through PR #11 at d06ea37. Scale Lab supports sequential baseline-only and paired B-tree simulations with verified rollback and JSON export. [PostgreSQL evidence](../evidence/day-11-scales.json) covers four paired scales through one million and a separate two-scale baseline. Local regression passed 271 backend and 43 browser tests. Publication scope ends at a draft PR.

@@ -116,3 +116,7 @@ The sandbox router delegates to one Jobs instance per application. It shares the
 ## Day 10 index experiments
 
 The Experiments page submits a dataset ID and SELECT to app/experiments.py. Its single worker shares the sandbox lifecycle lock with generation. app/index_candidates.py binds the plan allowlist to verified tables and derives B-tree keys. Transaction-local role changes separate measurement from DDL. Rollback precedes independent catalog verification and result publication. See [limits and execution flow](INDEX_EXPERIMENTS.md).
+
+## Day 11 Scale Lab
+
+[Scale Lab](SCALABILITY_SIMULATION.md) delegates to app/simulations.py outside the instrumented demo. A server-held preview binds the workspace, query and limits. A single lifecycle permit spans synchronous Day 9 preparation and generation and Day 10 restricted trials. Standalone paths retain their own locking. The worker publishes verified scales only. Generation markers are durable while the preview and latest report remain process-local.
