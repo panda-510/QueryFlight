@@ -15,6 +15,7 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
+      testIgnore: /api-benchmark.spec.ts/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1440, height: 1100 },
@@ -22,11 +23,22 @@ export default defineConfig({
     },
     {
       name: "mobile",
+      testIgnore: /api-benchmark.spec.ts/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 390, height: 844 },
         isMobile: true,
         hasTouch: true,
+      },
+    },
+    {
+      name: "api-benchmark",
+      testMatch: /api-benchmark.spec.ts/,
+      dependencies: ["desktop", "mobile"],
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 1100 },
+        trace: "off",
       },
     },
   ],

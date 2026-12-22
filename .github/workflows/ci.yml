@@ -80,6 +80,7 @@ jobs:
           from pathlib import Path
 
           values = {
+              "QF_API_TARGETS": "http://api-fixture:9090=fixture",
               "POSTGRES_PASSWORD": secrets.token_urlsafe(32),
               "PLAN_DB_PASSWORD": secrets.token_urlsafe(32),
               "SANDBOX_ADMIN_PASSWORD": secrets.token_urlsafe(32),
@@ -99,7 +100,7 @@ jobs:
           }
           Path(".env").write_text("".join(f"{key}={value}\n" for key, value in values.items()))
           PY
-      - run: docker compose --profile database-demo up --build --wait --wait-timeout 180
+      - run: docker compose --profile database-demo --profile api-demo up --build --wait --wait-timeout 180
       - run: docker compose --profile test run --build --rm test uv run --frozen pytest -q tests/test_sandbox.py
       - run: npm ci && npx playwright install --with-deps chromium && npm run test:e2e
         working-directory: frontend
