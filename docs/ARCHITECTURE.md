@@ -124,3 +124,7 @@ The Experiments page submits a dataset ID and SELECT to app/experiments.py. Its 
 ## Day 12 HTTP benchmarking
 
 Browser and repository CLI submit the same qf-endpoint-1 definition to the management router, outside the instrumented runtime demo. app/http_target.py checks the operator registry and pins one IPv4 destination. app/benchmarks.py runs a pooled HTTPX transport with bounded asynchronous workers, a shared sandbox lifecycle permit and process-local qf-http-1 snapshots. Only the operator verification script reads Docker fixture counters. No Docker socket enters the service. See [measurement contract](API_BENCHMARKING.md).
+
+## Day 13 performance gates
+
+The browser uses the loopback regression API. The offline CLI and CI import the same pure comparison functions in backend/app/regression.py. Only the trace adapter reads immutable collector details. No sandbox mutation or SQL execution is involved. See [contracts](PERFORMANCE_BUDGETS.md).
