@@ -51,17 +51,16 @@ test("real demo request, keyboard navigation and responsive shell", async ({
     page.getByRole("heading", { name: "Request Explorer", exact: true }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Back to overview" }).click();
-  for (const name of ["Baselines"]) {
-    await page.getByRole("link", { name, exact: true }).click();
-    await expect(
-      page.getByRole("heading", { name: `${name} is not implemented yet` }),
-    ).toBeVisible();
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
-  }
+  await page.getByRole("link", { name: "Baselines", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Baselines", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Evaluate budget" })).toBeDisabled();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
   expect(errors).toEqual([]);
 });
 
