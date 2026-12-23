@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+test.describe.configure({ mode: "default" });
+
 test("manual HTTP benchmark against the uninstrumented fixture", async ({
   page,
 }) => {
@@ -103,5 +105,176 @@ test("manual HTTP benchmark against the uninstrumented fixture", async ({
   await preview.click();
   await start.click();
   await expect(page.getByText(/Benchmark · failed.*deadline/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("authorize, import, benchmark and gate an independent service", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  page.setDefaultTimeout(7000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error" && !m.text().includes("Failed to load resource"))
+      errors.push(m.text());
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const label = (name: string) => page.getByLabel(name, { exact: true });
+  const origin = "http://independent-api:9090";
+  const save = async (name: string) => {
+    const event = page.waitForEvent("download");
+    await page.getByText(name, { exact: true }).click();
+    return (await event).path();
+  };
+  await page.goto("/");
+  await page.getByRole("link", { name: "Import APIs", exact: true }).click();
+  await label("Target origin").fill("http://sandbox-db:5432");
+  await button("Inspect origin").click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await label("Target origin").fill(origin);
+  await button("Inspect origin").focus();
+  await page.keyboard.press("Enter");
+  page.once("dialog", (d) => d.accept());
+  await button("Authorize origin").click();
+  await expect(page.getByText("Origin authorized.")).toBeVisible();
+  await label("Specification URL").fill(origin + "/openapi.json");
+  await button("Preview URL").click();
+  await expect(page.getByText(/2 discovered/)).toBeVisible();
+  for (const file of ["openapi.json", "openapi.yaml", "postman.json"]) {
+    const preview = page.waitForResponse("**/api/setup/import");
+    await page
+      .getByLabel(/OpenAPI JSON, YAML/)
+      .setInputFiles("../examples/integration/" + file);
+    expect((await preview).ok()).toBeTruthy();
+    await expect(page.getByText(/2 discovered/)).toBeVisible();
+  }
+  await page.getByRole("checkbox", { name: /POST/ }).check();
+  await page.getByRole("checkbox", { name: /GET/ }).check();
+  await button("Import selected (2)").click();
+  await label("Search endpoints").fill("Create");
+  await page
+    .getByRole("combobox", { name: /Filter method/ })
+    .selectOption("POST");
+  const open = () =>
+    page.getByRole("button", { name: /POST.*Items.*Create item/ }).click();
+  await open();
+  await label("Public workload ID").fill("item-v1");
+  await button("Configure benchmark").click();
+  await expect(page.getByRole("alert")).toContainText("Resolve the base URL");
+  await label("Application base URL").fill(origin);
+  for (const [name, width, colorScheme] of [
+    ["desktop", 1440, "light"],
+    ["mobile", 390, "dark"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 960 });
+    await page.emulateMedia({ colorScheme });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({
+      path: "../evidence/screenshots/day-14-collection-" + name + ".png",
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ colorScheme: "light" });
+  const benchmark = async (cancel = false) => {
+    await button("Configure benchmark").click();
+    await expect(label("Endpoint URL")).toHaveValue(origin + "/items/{id}");
+    await expect(page.getByText(/Replace unresolved/)).toBeVisible();
+    await expect(button("Validate and preview")).toBeDisabled();
+    await page
+      .getByRole("textbox", { name: "Path parameters", exact: true })
+      .fill('{"id":"7"}');
+    await page
+      .getByRole("textbox", { name: "Query parameters", exact: true })
+      .fill('{"page":"2","ms":"35"}');
+    await page
+      .getByRole("textbox", { name: "Custom headers", exact: true })
+      .fill('{"X-Case":"ok"}');
+    if (cancel) {
+      await label("Runtime secret").fill("synthetic");
+      await label("Endpoint URL").fill("http://other.invalid/ok");
+      await expect(label("Runtime secret")).toHaveValue("");
+      await expect(
+        page.getByRole("textbox", { name: "Custom headers" }),
+      ).toHaveValue("");
+      await label("Endpoint URL").fill(origin + "/items/{id}");
+      await page
+        .getByRole("textbox", { name: "Path parameters" })
+        .fill('{"id":"7"}');
+      await page
+        .getByRole("textbox", { name: "Query parameters" })
+        .fill('{"page":"2","ms":"35"}');
+      await page
+        .getByRole("textbox", { name: "Custom headers" })
+        .fill('{"X-Case":"ok"}');
+    }
+    await label("Runtime secret").fill("synthetic");
+    await page
+      .getByRole("textbox", { name: "Request body", exact: true })
+      .fill('{"item":7}');
+    await page
+      .getByRole("textbox", { name: "Expected status codes", exact: true })
+      .fill("201");
+    await label("Requests").fill(cancel ? "100" : "30");
+    await label("Concurrency").fill("2");
+    await button("Validate and preview").click();
+    await page.getByRole("checkbox").check();
+    await button("Start benchmark").click();
+    if (cancel) {
+      await button("Cancel benchmark").click();
+      await expect(page.getByText("Benchmark · cancelled")).toBeVisible();
+      return;
+    }
+    await expect(page.getByText("Benchmark · completed")).toBeVisible();
+    const run = JSON.parse(await readFile(await save("Export JSON"), "utf8"));
+    expect(run.measured.statuses).toEqual({ "201": 30 });
+    for (const k of ["p50", "p90", "p95", "p99"])
+      expect(run.measured.latency_ms[k]).toBeGreaterThan(0);
+    await page.getByRole("link", { name: "Compare in Baselines" }).click();
+    for (const key of ["workload", "dataset", "environment", "revision"])
+      await page.getByLabel(key, { exact: true }).fill("item-v1");
+  };
+  await benchmark();
+  await button("Create baseline").click();
+  const baseline = await save("Export baseline");
+  async function repeat() {
+    await page.getByRole("link", { name: "API Collections" }).click();
+    await open();
+    await label("Application base URL").fill(origin);
+    await label("Public workload ID").fill("item-v1");
+  }
+  await repeat();
+  await benchmark();
+  await button("Use current").click();
+  await expect(button("Export current")).toBeVisible();
+  await label("Import baseline").setInputFiles(baseline);
+  await page.getByRole("checkbox", { name: /Error rate/ }).check();
+  await label("Error rate absolute").fill("0");
+  await button("Evaluate budget").click();
+  await expect(page.getByText("Gate · passed")).toBeVisible();
+  const report = await readFile(await save("Export report"), "utf8");
+  expect(report).not.toContain("synthetic");
+  expect(JSON.parse(report).current.result_id).not.toBe(
+    JSON.parse(report).baseline.result_id,
+  );
+  if (process.env.QF_CAPTURE_IMPORT === "1") {
+    const { writeFile } = await import("node:fs/promises");
+    await writeFile("../evidence/day-14-import.json", report + "\n", {
+      flag: "wx",
+    });
+  }
+  await repeat();
+  await benchmark(true);
+  await page.getByRole("link", { name: "API Collections" }).click();
+  page.once("dialog", (d) => d.accept());
+  await button("Revoke").click();
+  await expect(page.getByText("Authorization revoked.")).toBeVisible();
   expect(errors).toEqual([]);
 });
