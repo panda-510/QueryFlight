@@ -160,6 +160,8 @@ def test_identity():
 @pytest.mark.parametrize(
     "k,old,new,threshold,tolerance,state",
     [
+        ("p95", 9, 10, 11.11111111111111, 0, "failed"),
+        ("p95", 9, 10, 11.111111111111112, 0, "passed"),
         ("p95", 10, 11, 10, 0, "passed"),
         ("p95", 10, 12, 10, 0, "failed"),
         ("p95", 10, 12, 10, 2, "passed"),
@@ -282,6 +284,42 @@ def test_scale():
     assert a.data.metrics() == {"execution_ms": 2}
     plan["seed"] = 2
     assert not g.compatibility(a, g.from_result(r, CTX))["compatible"]
+    assert not g.compatibility(sample(), a)["compatible"]
     r["cleanup"] = False
     with pytest.raises(ValueError):
         g.from_result(r, CTX)
+
+
+@pytest.mark.parametrize("key", ["error", "timeout"])
+def test_fractional_point_limits(key):
+    a, b = sample(), sample()
+    for s in (a, b):
+        s.data.samples = s.data.plan.requests = 3
+        s.data.statuses = {"200": 3}
+    b.data.failed = b.data.timeouts = 1
+    b.data.statuses = {"200": 2}
+    for field in ("absolute", "relative"):
+        policy = budget(**{key: rule(key, **{field: 33.333333333333336})})
+        assert g.evaluate(a, b, policy)["state"] == "passed"
+    # Difference between 2/3 and 1/3 is exactly 100/3 points.
+    a.data.failed = a.data.timeouts = 1
+    a.data.statuses = {"200": 2}
+    b.data.failed = b.data.timeouts = 2
+    b.data.statuses = {"200": 1}
+    assert (
+        g.evaluate(a, b, budget(**{key: rule(key, relative=33.33333333333333)}))["state"]
+        == "failed"
+    )
+
+
+def test_throughput_uses_counts_before_display_rounding():
+    a, b = sample(), sample()
+    b.data.elapsed = 3
+    policy = budget(rps=rule("rps", absolute=33.333333333333336))
+    assert g.evaluate(a, b, policy)["state"] == "failed"
+
+
+@pytest.mark.parametrize("raw_number", [b"0.1000000000000000001", b"1e-999"])
+def test_lossy_import_fails_closed(raw_number):
+    with pytest.raises(ValueError):
+        g.decode(raw_number)

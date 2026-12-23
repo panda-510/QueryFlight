@@ -5,7 +5,9 @@ import json
 import math
 from datetime import UTC, datetime
 from decimal import Decimal
+from fractions import Fraction
 from statistics import median
+from sys import float_info
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
@@ -50,7 +52,7 @@ def decode(raw):
 
     def finite(value):
         n = float(value)
-        require(math.isfinite(n))
+        require(math.isfinite(n) and Decimal(str(n)) == Decimal(value))
         return n
 
     require(len(raw) <= MAX_FILE)
@@ -381,9 +383,23 @@ def compatibility(base, current):
         warnings.append(
             "Single trace. Findings are inferred. Repeated shapes do not prove equal values."
         )
-    elif isinstance(base.data, HTTP) and current.data.statuses != base.data.statuses:
+    elif (
+        isinstance(base.data, HTTP)
+        and isinstance(current.data, HTTP)
+        and current.data.statuses != base.data.statuses
+    ):
         warnings.append("HTTP status distribution changed. Review correctness before latency.")
     return dict(compatible=not differences, differences=differences, warnings=warnings)
+
+
+def exact_value(data, key, value):
+    """Compare public decimal values and count ratios before rounding for display."""
+    if key == "rps":
+        return data.samples / Fraction(str(data.elapsed))
+    if key in ("error", "timeout"):
+        count = data.failed if key == "error" else data.timeouts
+        return Fraction(100 * count, data.samples)
+    return Fraction(str(value))
 
 
 def evaluate(base, current, budget):
@@ -403,22 +419,27 @@ def evaluate(base, current, budget):
                 "Measurement unavailable. Select the appropriate source.",
             )
         else:
-            delta = float(Decimal(str(b)) - Decimal(str(a)))
+            old = exact_value(base.data, key, a)
+            new = exact_value(current.data, key, b)
+            delta = float(new - old)
             direction = -1 if key == "rps" else 1
-            change = direction * delta
-            if a and math.isfinite(100 * change / a):
-                relative = float(Decimal(str(change)) * 100 / Decimal(str(a)))
-            regression = change if unit == "%" else relative
+            change = direction * (new - old)
+            percent = 100 * change / old if old else None
+            if percent is not None and abs(percent) <= float_info.max:
+                relative = float(percent)
+            else:
+                percent = None
+            regression = change if unit == "%" else percent
             state, reason = "passed", "Within budget."
-            if rule.absolute is not None and direction * (b - rule.absolute) > 0:
+            if rule.absolute is not None and direction * (new - Fraction(str(rule.absolute))) > 0:
                 state, reason = "failed", "Hard absolute limit breached."
-            elif rule.relative is not None and change > rule.tolerance:
+            elif rule.relative is not None and change > Fraction(str(rule.tolerance)):
                 if regression is None:
                     state, reason = (
                         "inconclusive",
                         "Relative change undefined. Set an absolute limit.",
                     )
-                elif regression > rule.relative:
+                elif regression > Fraction(str(rule.relative)):
                     state, reason = "failed", "Regression exceeds threshold and tolerance."
         rows.append(
             dict(

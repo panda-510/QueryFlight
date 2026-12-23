@@ -47,3 +47,7 @@ No cross-trial aggregation or confidence claim is made. CPU scheduling, cache st
 ## Local API
 
 GET `/api/regressions/capabilities` lists metrics, byte limit and eligible latest HTTP job. POST actions under the same prefix require loopback management protections, a fixed-length JSON body and `X-QueryFlight: 1`. Use `create` with context plus exactly one of job ID, trace ID or result object (keys `job`, `trace`, `result`). Use `validate`, `import` or `export` with a snapshot, and `budget` with a policy. POST `preview` with baseline and current, then `evaluate` with those and budget. GET `reports/{id}` or `reports/{id}/export` returns the latest evaluation until replacement or restart. No server-side path selection or baseline database. Keep the unauthenticated service loopback-only.
+
+### Threshold precision
+
+The evaluator compares exact ratios of accepted decimal measurements and thresholds. HTTP throughput uses the sample count divided by measured elapsed seconds. Error and timeout points use count ratios. The evaluator rounds only for report display. Two displayed numbers can appear equal on opposite sides of a boundary. Decimal JSON inputs that lose precision when converted to the supported numeric representation are rejected. Use ordinary round-trip JSON numbers. A relative change too large to represent remains undefined and cannot pass a required deterioration check beyond tolerance.
