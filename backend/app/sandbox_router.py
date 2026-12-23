@@ -41,11 +41,7 @@ def _source(request: Request, body: SandboxRequest):
             )
         return request.app.state.demo_engine, None
     manager = request.app.state.database_profile_manager
-    snapshot = manager.snapshot()
-    if (
-        snapshot.profile._pin or body.generation is not None
-    ) and body.generation != snapshot.generation:
-        raise SandboxError("stale_source", "Active source changed. Reload the lab.", 409)
+    snapshot = manager.snapshot(str(body.generation) if body.generation is not None else None)
     if body.schema_name not in snapshot.profile.permitted_schemas:
         raise SandboxError(
             "schema_restricted", "The schema is outside the configured source allowlist.", 403
@@ -81,7 +77,7 @@ def _table_listing(request: Request, source: str, schema: str):
         generation = None
     else:
         profile_manager = request.app.state.database_profile_manager
-        snapshot = profile_manager.snapshot()
+        snapshot = profile_manager.snapshot(request.headers.get("x-profile-generation"))
         if schema not in snapshot.profile.permitted_schemas:
             raise SandboxError(
                 "schema_restricted", "The schema is outside the configured source allowlist.", 403

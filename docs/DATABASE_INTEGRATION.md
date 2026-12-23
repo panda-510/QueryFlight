@@ -80,3 +80,7 @@ If verification fails, check the target host/port from the app container's netwo
 The five-minute integration target has not been measured. No setup time or performance improvement is claimed.
 
 Day 8's separate disposable PostgreSQL schema target and source/target boundary are documented in [DATABASE_SANDBOX.md](DATABASE_SANDBOX.md). Sandbox recreation consumes only this profile's allowlisted catalog metadata and never source rows.
+
+### Stale browser tabs
+
+The dashboard binds metadata, schema analysis, estimated planning and sandbox table lists to the generation displayed when selecting a profile. These requests carry `X-Profile-Generation`. Sandbox previews and creation carry the generation in JSON. Browser-managed profiles require a matching value. Existing operator clients may omit it for the environment profile. On HTTP 409 after a switch or reconnect, reload and reselect the intended database before retrying. The generation is a process-local consistency check, not an authentication token.

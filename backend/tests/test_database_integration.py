@@ -181,6 +181,22 @@ def test_external_profile_metadata_analysis_plan_and_disconnect(external_demo, t
         assert password not in details.text
 
         query = f"SELECT id, customer_id FROM {schema}.orders WHERE customer_id = 1"
+        stale = {"X-Profile-Generation": str(connected.json()["generation"] - 1)}
+        for response in (
+            client.get("/api/database/schemas", headers=stale),
+            client.get(
+                "/api/sandbox/tables",
+                params={"source": "external", "schema": schema},
+                headers=stale,
+            ),
+            client.post("/api/database/analyze", json={"sql": query}, headers=stale),
+            client.post(
+                "/api/plans/explain", json={"sql": query, "database": "external"}, headers=stale
+            ),
+            client.delete("/api/database/connection", headers=stale),
+        ):
+            assert response.status_code == 409, response.text
+            assert "changed" in response.json()["message"]
         analysis = client.post("/api/database/analyze", json={"sql": query})
         assert analysis.status_code == 200, analysis.text
         assert any(

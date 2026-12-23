@@ -26,10 +26,12 @@ export function PlanAnalysis({
   initialSql = "",
   database = "managed_demo",
   profileName,
+  profileGeneration,
 }: {
   initialSql?: string;
   database?: "managed_demo" | "external";
   profileName?: string | null;
+  profileGeneration?: number;
 }) {
   const [sql, setSql] = useState(initialSql);
   const [result, setResult] = useState<PlanResponse | null>(null);
@@ -45,7 +47,7 @@ export function PlanAnalysis({
     setError("");
     setResult(null);
     try {
-      setResult(await requestPlan(sql, current.signal, database));
+      setResult(await requestPlan(sql, current.signal, database, profileGeneration));
     } catch (e) {
       if (!current.signal.aborted)
         setError(e instanceof Error ? e.message : "Plan request failed.");

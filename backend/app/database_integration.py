@@ -275,11 +275,16 @@ class DatabaseProfileManager:
             old.dispose()
         return self.status()
 
-    def snapshot(self) -> ProfileSnapshot:
+    def snapshot(self, expected: str | None = None) -> ProfileSnapshot:
         with self._lock:
             if self._engine is None or self._version is None:
                 raise ProfileError(
                     "disconnected", "Activate the configured profile before exploring it.", 409
+                )
+            # Legacy operator clients can omit the generation. UI profiles require it.
+            if (self.profile._pin or expected is not None) and expected != str(self._generation):
+                raise ProfileError(
+                    "stale_profile", "Active database changed. Reload this page.", 409
                 )
             return ProfileSnapshot(self.profile, self._engine, self._generation, self._version)
 

@@ -97,14 +97,16 @@ async def lifecycle(request, action, name=None):
                 profile = instance.profile
                 if name is not None and name != profile.name:
                     raise ProfileError("profile_unavailable", "Select the active profile.", 404)
+                expected = request.headers.get("x-profile-generation")
+                if expected is not None and expected != str(instance.status()["generation"]):
+                    raise Invalid("Active database changed. Reload this page.")
                 if profile._pin:
                     host = request.headers.get("host", "")
                     if (
                         request.headers.get("x-queryflight") != "1"
                         or request.headers.get("origin") != f"{request.url.scheme}://{host}"
                         or request.url.hostname not in {"127.0.0.1", "localhost", "::1"}
-                        or request.headers.get("x-profile-generation")
-                        != str(instance.status()["generation"])
+                        or expected is None
                     ):
                         raise Invalid("Reload the local database page.")
                     if action != "disconnect":
@@ -138,7 +140,7 @@ async def disconnect(request: Request):
 async def read_profile(request: Request, operation):
     instance = manager(request)
     try:
-        snapshot = instance.snapshot()
+        snapshot = instance.snapshot(request.headers.get("x-profile-generation"))
     except ProfileError as error:
         return error_response(error)
     if not instance.operations.acquire(blocking=False):

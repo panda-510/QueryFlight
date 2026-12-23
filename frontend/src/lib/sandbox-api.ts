@@ -81,10 +81,10 @@ export const getSandboxStatus = (signal?: AbortSignal) =>
 export const getSandboxSources = (signal?: AbortSignal) =>
   request<{ items: SandboxSource[] }>("/api/sandbox/sources", { signal });
 
-export const getSourceTables = (source: string, schema: string, signal?: AbortSignal) =>
+export const getSourceTables = (source: string, schema: string, generation?: number, signal?: AbortSignal) =>
   request<{ items: SourceTable[]; truncated: boolean }>(
     `/api/sandbox/tables?source=${encodeURIComponent(source)}&schema=${encodeURIComponent(schema)}`,
-    { signal },
+    { signal, headers: source === "external" ? { "X-Profile-Generation": String(generation) } : {} },
   );
 
 export const previewSandbox = (body: { source: string; schema: string; tables: string[] }) =>

@@ -107,11 +107,12 @@ export const connectDatabase = (profile: string,generation?:number) =>
 export const disconnectDatabase = (generation?:number) =>
   api<ProfileStatus>("/api/database/connection", { method: "DELETE",headers:activeHeaders(generation) });
 
-export const getSchemas = (signal?: AbortSignal) =>
-  api<{ items: SchemaItem[]; generation: number }>("/api/database/schemas", { signal });
+export const getSchemas = (generation: number, signal?: AbortSignal) =>
+  api<{ items: SchemaItem[]; generation: number }>("/api/database/schemas", { signal, headers: activeHeaders(generation) });
 
 export const getTables = (
   schema: string,
+  generation: number,
   offset = 0,
   signal?: AbortSignal,
 ) =>
@@ -125,18 +126,19 @@ export const getTables = (
     generation: number;
   }>(
     `/api/database/tables?schema=${encodeURIComponent(schema)}&limit=25&offset=${offset}`,
-    { signal },
+    { signal, headers: activeHeaders(generation) },
   );
 
-export const getTableDetails = (schema: string, table: string, signal?: AbortSignal) =>
+export const getTableDetails = (schema: string, table: string, generation: number, signal?: AbortSignal) =>
   api<{ table: TableDetails; generation: number }>(
     `/api/database/tables/${encodeURIComponent(schema)}/${encodeURIComponent(table)}`,
-    { signal },
+    { signal, headers: activeHeaders(generation) },
   );
 
-export const analyzeWithSchema = (sql: string, signal: AbortSignal) =>
+export const analyzeWithSchema = (sql: string, generation: number, signal: AbortSignal) =>
   api<SchemaAnalysis>("/api/database/analyze", {
     method: "POST",
+    headers: activeHeaders(generation),
     body: JSON.stringify({ sql }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
   });

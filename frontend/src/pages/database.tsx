@@ -58,7 +58,7 @@ export function DatabaseExplorer() {
       setSchema("");
       return;
     }
-    const result = await getSchemas(signal);
+    const result = await getSchemas(next.generation, signal);
     if (current !== requestGeneration.current || signal?.aborted) return;
     if (result.generation !== next.generation) {
       setError("The active database changed. Refresh the explorer.");
@@ -70,7 +70,7 @@ export function DatabaseExplorer() {
       : (result.items[0]?.name ?? "");
     setSchema(nextSchema);
     if (nextSchema) {
-      const page = await getTables(nextSchema, offset, signal);
+      const page = await getTables(nextSchema, next.generation, offset, signal);
       if (current !== requestGeneration.current || signal?.aborted) return;
       if (page.generation !== result.generation) {
         setError("The active database changed. Refresh the explorer.");
@@ -92,7 +92,7 @@ export function DatabaseExplorer() {
         if (controller.signal.aborted) return;
         setStatus(next);
         if (!next.connected) return;
-        const result = await getSchemas(controller.signal);
+        const result = await getSchemas(next.generation, controller.signal);
         if (controller.signal.aborted) return;
         if (result.generation !== next.generation) {
           setError("The active database changed. Refresh the explorer.");
@@ -102,7 +102,7 @@ export function DatabaseExplorer() {
         const firstSchema = result.items[0]?.name ?? "";
         setSchema(firstSchema);
         if (firstSchema) {
-          const page = await getTables(firstSchema, 0, controller.signal);
+          const page = await getTables(firstSchema, next.generation, 0, controller.signal);
           if (controller.signal.aborted) return;
           if (page.generation !== result.generation) {
             setError("The active database changed. Refresh the explorer.");
@@ -161,6 +161,7 @@ export function DatabaseExplorer() {
   }
 
   async function selectSchema(value: string) {
+    if (!status?.connected) return;
     const current = ++detailGeneration.current;
     setSchema(value);
     setOffset(0);
@@ -169,7 +170,7 @@ export function DatabaseExplorer() {
     setSearch("");
     if (!value) return;
     try {
-      const page = await getTables(value, 0);
+      const page = await getTables(value, status.generation, 0);
       if (current !== detailGeneration.current) return;
       if (page.generation !== status?.generation) {
         setError("The active database changed. Refresh the explorer.");
@@ -185,12 +186,13 @@ export function DatabaseExplorer() {
   }
 
   async function pageTo(next: number) {
+    if (!status?.connected) return;
     const current = ++detailGeneration.current;
     setOffset(next);
     setListingTruncated(false);
     setSelected(null);
     try {
-      const page = await getTables(schema, next);
+      const page = await getTables(schema, status.generation, next);
       if (current !== detailGeneration.current) return;
       if (page.generation !== status?.generation) {
         setError("The active database changed. Refresh the explorer.");
@@ -206,12 +208,13 @@ export function DatabaseExplorer() {
   }
 
   async function selectTable(item: TableItem) {
+    if (!status?.connected) return;
     const current = ++detailGeneration.current;
     setSelected(null);
     setError(null);
     setDetailLoading(true);
     try {
-      const detail = await getTableDetails(item.schema, item.name);
+      const detail = await getTableDetails(item.schema, item.name, status.generation);
       if (current !== detailGeneration.current) return;
       if (detail.generation !== status?.generation) {
         setError("The active database changed. Refresh the explorer.");

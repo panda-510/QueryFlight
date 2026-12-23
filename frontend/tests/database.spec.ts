@@ -119,6 +119,12 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
     page.getByText("Root total cost · planner units", { exact: true }),
   ).toBeVisible();
 
+  // Preserve the original context while the other tab selects a different profile.
+  const staleLab = await page.context().newPage();
+  await staleLab.goto("/lab");
+  await expect(staleLab.getByLabel("Source context")).toContainText(
+    "Existing application dev",
+  );
   const before = sourceDigest();
   await page.goto("/database");
   const button = (name: string) =>
@@ -161,6 +167,16 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
   expect(await save(secret, ca)).toBe(200);
   await button("Connect").click();
   await expect(button("Inspect app.orders")).toBeVisible();
+  const staleList = staleLab.waitForResponse(
+    "**/api/sandbox/tables?source=external*",
+  );
+  await staleLab.getByLabel("Source context").selectOption("external");
+  expect((await staleList).status()).toBe(409);
+  await expect(staleLab.getByText(/Active database changed/)).toBeVisible();
+  await expect(
+    staleLab.getByLabel("Source tables").getByRole("checkbox"),
+  ).toHaveCount(0);
+  await staleLab.close();
   await page.screenshot({
     path: "../evidence/screenshots/day-14-database-mobile.png",
     fullPage: true,
