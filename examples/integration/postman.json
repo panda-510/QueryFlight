@@ -1,0 +1,14 @@
+{
+  "info": {"name": "Independent collection", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "item": [
+    {"name": "Items", "item": [
+      {"name": "Create item", "request": {
+        "method": "POST", "url": "{{baseUrl}}/items/:id?page={{page}}&ms={{ms}}",
+        "auth": {"type": "bearer"},
+        "header": [{"key":"X-Case","value":"{{scenario}}"}],
+        "body": {"mode":"raw","raw":"{\"item\":7}","options":{"raw":{"language":"json"}}}
+      }},
+      {"name":"Check health","request":{"method":"GET","url":"{{baseUrl}}/ok"}}
+    ]}
+  ]
+}

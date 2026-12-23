@@ -138,6 +138,7 @@ export function Analyzer() {
     }
   }
   async function analyzeAgainstSchema() {
+    if (!profile?.connected) return;
     schemaController.current?.abort();
     const request = new AbortController();
     schemaController.current = request;
@@ -145,7 +146,7 @@ export function Analyzer() {
     setSchemaError("");
     setSchemaResult(null);
     try {
-      const data = await analyzeWithSchema(source, request.signal);
+      const data = await analyzeWithSchema(source, profile.generation, request.signal);
       if (!request.signal.aborted) setSchemaResult(data);
     } catch (cause) {
       if (!request.signal.aborted)
@@ -308,6 +309,7 @@ export function Analyzer() {
           initialSql={source}
           database={databaseContext}
           profileName={profile?.profile}
+          profileGeneration={profile?.generation}
         />
       )}
       {schemaError && <p role="alert" className="mt-5 text-sm text-destructive">{schemaError}</p>}

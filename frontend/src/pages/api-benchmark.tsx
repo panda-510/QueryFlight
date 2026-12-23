@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { library } from "@/lib/imported";
 import { Activity, Download, Play, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { request } from "@/lib/sandbox-api";
@@ -287,7 +289,36 @@ const defaults = {
   expected: "200",
 };
 export function ApiBenchmark() {
-  const [form, setForm] = useState(defaults);
+  const [form, setForm] = useState(() => {
+    const pending = library.pending;
+    if (!pending) return defaults;
+    const { op, base, id } = pending;
+    return {
+      ...defaults,
+      id,
+      name: op.name,
+      method: op.method,
+      url: base + op.path,
+      kind: op.kind,
+      key: op.key,
+      expected: op.expected,
+      content_type: op.content_type,
+      body: op.body,
+      path: JSON.stringify(op.params),
+      query: JSON.stringify(op.query),
+      headers: JSON.stringify(op.headers),
+    };
+  });
+  useEffect(() => {
+    library.pending = undefined;
+  }, []);
+  const unresolved = [
+    ...new Set(
+      [form.url, form.path, form.headers, form.query, form.body].flatMap(
+        (v) => v.match(/\{\{[^{}]+\}\}/g) ?? [],
+      ),
+    ),
+  ];
   const [plan, setPlan] = useState<Plan>();
   const [job, setJob] = useState<Report>();
   const [busy, setBusy] = useState("");
@@ -300,7 +331,20 @@ export function ApiBenchmark() {
     return {
       value: form[k],
       onChange: (e: { target: { value: string } }) => {
-        setForm({ ...form, [k]: e.target.value });
+        const clear =
+          k === "url" && form.url !== e.target.value
+            ? {
+                path: "",
+                query: "",
+                headers: "",
+                body: "",
+                username: "",
+                value: "",
+              }
+            : k === "kind"
+              ? { username: "", value: "", key: "" }
+              : {};
+        setForm({ ...form, ...clear, [k]: e.target.value });
         setPlan(undefined);
         setConfirm(false);
         setError("");
@@ -469,7 +513,10 @@ export function ApiBenchmark() {
               </label>
             </div>
             <p className="text-xs leading-5 text-muted-foreground">
-              Register the exact origin in QF_API_TARGETS. In Docker, localhost
+              <Link to="/collections" className="underline">
+                Authorize your origin in API Collections
+              </Link>
+              . Editing the URL clears private fields. In Docker, localhost
               means the container. Use host.docker.internal for an authorized
               host application.
             </p>
@@ -595,8 +642,14 @@ export function ApiBenchmark() {
               Up to 10,000 measured requests · 50 concurrent · 300 s · 16 KiB
               request · 1 MiB response. Use only approved test applications.
             </p>
+            {unresolved.length > 0 && (
+              <p role="status" className="text-warning">
+                Replace unresolved variables in the fields above ·{" "}
+                {unresolved.join(", ")}
+              </p>
+            )}
             <Button
-              disabled={!form.url.trim() || !!busy}
+              disabled={!form.url.trim() || !!busy || !!unresolved.length}
               onClick={() => action("Checking")}
             >
               <ShieldCheck />
@@ -678,6 +731,11 @@ export function ApiBenchmark() {
         </section>
       )}
       {job && <Results report={job} />}
+      {job?.state === "completed" && (
+        <Button asChild>
+          <Link to="/baselines">Compare in Baselines</Link>
+        </Button>
+      )}
     </div>
   );
 }

@@ -1,19 +1,19 @@
 # Database-only PostgreSQL integration
 
-Day 7 adds an optional, explicitly configured PostgreSQL development/test profile. It works without changes to the target application's source and does not provide HTTP-to-SQL attribution, ORM source tracing or runtime N+1 detection. The managed synthetic shop and Day 1–6 workflows remain available separately.
+Start with [Connect database](EXTERNAL_INTEGRATION.md#connect-postgresql) for browser setup. The original environment profile remains optional. It works without changes to the target application's source and does not provide HTTP-to-SQL attribution, ORM source tracing or runtime N+1 detection. The managed synthetic shop and Day 1–6 workflows remain available separately.
 
 ## Supported profile
 
 - PostgreSQL 12 or newer.
-- One configured profile per QueryFlight process, labelled `development` or `test`.
+- Up to five temporary development profiles and one optional operator profile. One active selection per process, labelled `development` or `test`.
 - One to eight explicitly permitted lowercase schema names.
 - A standalone, dedicated login with no role memberships and no superuser, database creation, role creation, replication or row-security bypass privilege.
 - `USAGE` on each permitted schema and `SELECT` on each visible table, partitioned table, view and materialized view in those schemas. The login must have no write, truncate, trigger or schema-create privilege there.
 - Local loopback connections may use local TLS settings. Non-loopback hosts require `sslmode=verify-full` and a trusted CA where needed. There is no insecure remote fallback.
 
-QueryFlight does not create a role, grant permissions, alter the target database, discover databases, accept a URL/host from HTTP, connect to production, or expose a database proxy. The operator is responsible for choosing an authorized development/test database and configuring the dedicated credentials.
+QueryFlight does not create a role, grant permissions, alter the target database, discover databases, accept arbitrary connection strings, or expose a database proxy. The operator is responsible for choosing an authorized development/test database and configuring the dedicated credentials.
 
-## Configure locally
+## Optional operator environment setup
 
 Add the following placeholders/settings to the repository-root `.env` (which is gitignored), then restart the app. Never put real values in `.env.example`, browser storage, screenshots, source control or evidence files.
 
@@ -61,7 +61,7 @@ The role must not inherit any other roles. QueryFlight verifies its connected da
 
 ## Safety and resource limits
 
-Profile credentials stay server-side in environment-backed settings. API errors are generic and do not include connection strings or submitted database errors. Connections use a bounded pool, no overflow, non-queueing operation slots, connection timeouts, per-transaction read-only mode, statement and lock timeouts, and a constrained search path. The active profile is process-local and not persisted. Target catalogs are read through fixed parameterized SQL within the allowlist. Metadata pages cap at 50 relations; at most 8 schemas are configured; table details are capped at 256 columns, constraints and indexes and report when truncated. Schema analysis limits relation references and catalog lookups. Estimated plans have the existing Day 6 SQL/AST/response/tree bounds.
+Browser passwords are held in server memory. Operator credentials use environment-backed settings. API errors are generic and do not include connection strings or submitted database errors. Connections use a bounded pool, no overflow, non-queueing operation slots, connection timeouts, per-transaction read-only mode, statement and lock timeouts, and a constrained search path. The active profile is process-local and not persisted. Target catalogs are read through fixed parameterized SQL within the allowlist. Metadata pages cap at 50 relations; at most 8 schemas are configured; table details are capped at 256 columns, constraints and indexes and report when truncated. Schema analysis limits relation references and catalog lookups. Estimated plans have the existing Day 6 SQL/AST/response/tree bounds.
 
 The optional `database-demo` Compose profile uses synthetic data in a separate PostgreSQL service, a dedicated restricted login and a self-signed TLS certificate. Its private key is mounted only into the fixture database; the app receives the public certificate as a read-only CA file. The independent `test` profile targets only the disposable `queryflight_test` service.
 
@@ -80,3 +80,7 @@ If verification fails, check the target host/port from the app container's netwo
 The five-minute integration target has not been measured. No setup time or performance improvement is claimed.
 
 Day 8's separate disposable PostgreSQL schema target and source/target boundary are documented in [DATABASE_SANDBOX.md](DATABASE_SANDBOX.md). Sandbox recreation consumes only this profile's allowlisted catalog metadata and never source rows.
+
+### Stale browser tabs
+
+The dashboard binds metadata, schema analysis, estimated planning and sandbox table lists to the generation displayed when selecting a profile. These requests carry `X-Profile-Generation`. Sandbox previews and creation carry the generation in JSON. Browser-managed profiles require a matching value. Existing operator clients may omit it for the environment profile. On HTTP 409 after a switch or reconnect, reload and reselect the intended database before retrying. The generation is a process-local consistency check, not an authentication token.

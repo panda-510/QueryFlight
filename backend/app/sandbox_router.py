@@ -41,7 +41,7 @@ def _source(request: Request, body: SandboxRequest):
             )
         return request.app.state.demo_engine, None
     manager = request.app.state.database_profile_manager
-    snapshot = manager.snapshot()
+    snapshot = manager.snapshot(str(body.generation) if body.generation is not None else None)
     if body.schema_name not in snapshot.profile.permitted_schemas:
         raise SandboxError(
             "schema_restricted", "The schema is outside the configured source allowlist.", 403
@@ -77,7 +77,7 @@ def _table_listing(request: Request, source: str, schema: str):
         generation = None
     else:
         profile_manager = request.app.state.database_profile_manager
-        snapshot = profile_manager.snapshot()
+        snapshot = profile_manager.snapshot(request.headers.get("x-profile-generation"))
         if schema not in snapshot.profile.permitted_schemas:
             raise SandboxError(
                 "schema_restricted", "The schema is outside the configured source allowlist.", 403
@@ -141,6 +141,7 @@ def sources(request: Request):
             {
                 "id": "external",
                 "name": external["profile"],
+                "generation": external["generation"],
                 "schema": external["schemas"],
                 "ready": external["connected"],
                 "message": None
@@ -175,8 +176,9 @@ async def preview(request: Request, body: SandboxRequest):
 @router.post("")
 async def create(request: Request, body: SandboxRequest):
     try:
-        extracted = await run_in_threadpool(_extract, request, body)
-        result = await run_in_threadpool(_manager(request).create, extracted)
+        async with request.app.state.setup.lock:
+            extracted = await run_in_threadpool(_extract, request, body)
+            result = await run_in_threadpool(_manager(request).create, extracted)
         return result
     except (SandboxError, ProfileError) as error:
         return _error(error)

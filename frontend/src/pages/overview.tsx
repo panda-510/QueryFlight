@@ -72,6 +72,16 @@ export function Overview() {
         </Button>
       </div>
 
+      <section className="mt-6 space-y-3 rounded-lg border bg-card p-5">
+        <h2 className="text-lg font-semibold">Connect your application</h2>
+        <p className="text-sm text-muted-foreground">Inspect PostgreSQL or benchmark an API independently. Only supported instrumentation connects HTTP requests to SQL. API requests use the application’s own database.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild><Link to="/database">Connect database</Link></Button>
+          <Button asChild variant="outline"><Link to="/collections">Import APIs</Link></Button>
+          <Button asChild variant="outline"><Link to="/benchmarks">Benchmark endpoint</Link></Button>
+          <Button asChild variant="ghost"><Link to="/traces">Explore demo</Link></Button>
+        </div>
+      </section>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-5 py-4">
         <p className="text-sm">
           See how a real HTTP request becomes SQL activity.

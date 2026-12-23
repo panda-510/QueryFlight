@@ -1,0 +1,132 @@
+{
+  "id": "1b56029b-6ff9-48eb-aee8-28e62b575a2e",
+  "created": "2026-12-23T17:21:43Z",
+  "version": "qf-report-1",
+  "state": "passed",
+  "baseline": {
+    "version": "qf-baseline-1",
+    "id": "4cb13c56-3e93-47a5-b4c9-b8b095802814",
+    "result_id": "8751ac11-0890-44ff-992f-92e1891d6b06",
+    "created": "2026-12-23T17:21:40Z",
+    "state": "completed",
+    "context": {
+      "workload": "item-v1",
+      "dataset": "item-v1",
+      "environment": "item-v1",
+      "revision": "item-v1"
+    },
+    "data": {
+      "source": "qf-http-1",
+      "methodology": "Closed loop. Nearest rank in ms, including failures and timeouts. Excludes cancellations, rate waits and warm-ups. Windows use completion time.",
+      "plan": {
+        "endpoint_id": "item-v1",
+        "method": "POST",
+        "environment": "local",
+        "requests": 30,
+        "concurrency": 2,
+        "warmup": 0,
+        "seconds": 60,
+        "rate": null,
+        "expected": [
+          201
+        ],
+        "timeout": 5,
+        "content_type": "application/json",
+        "auth": "bearer",
+        "endpoint_version": "qf-endpoint-1"
+      },
+      "samples": 30,
+      "failed": 0,
+      "timeouts": 0,
+      "statuses": {
+        "201": 30
+      },
+      "elapsed": 1.210055250005098,
+      "latency": {
+        "p50": 83.26841600501211,
+        "p90": 88.76345799944829,
+        "p95": 89.40158299810719,
+        "p99": 89.50804200139828,
+        "mean": 80.58615000118152
+      }
+    }
+  },
+  "current": {
+    "version": "qf-baseline-1",
+    "id": "73204700-d152-48ac-88b4-239c2b1c9edb",
+    "result_id": "d1b3716a-15e5-4ca6-a4be-03a5aee5b6b0",
+    "created": "2026-12-23T17:21:42Z",
+    "state": "completed",
+    "context": {
+      "workload": "item-v1",
+      "dataset": "item-v1",
+      "environment": "item-v1",
+      "revision": "item-v1"
+    },
+    "data": {
+      "source": "qf-http-1",
+      "methodology": "Closed loop. Nearest rank in ms, including failures and timeouts. Excludes cancellations, rate waits and warm-ups. Windows use completion time.",
+      "plan": {
+        "endpoint_id": "item-v1",
+        "method": "POST",
+        "environment": "local",
+        "requests": 30,
+        "concurrency": 2,
+        "warmup": 0,
+        "seconds": 60,
+        "rate": null,
+        "expected": [
+          201
+        ],
+        "timeout": 5,
+        "content_type": "application/json",
+        "auth": "bearer",
+        "endpoint_version": "qf-endpoint-1"
+      },
+      "samples": 30,
+      "failed": 0,
+      "timeouts": 0,
+      "statuses": {
+        "201": 30
+      },
+      "elapsed": 1.2180721250042552,
+      "latency": {
+        "p50": 83.12650000152644,
+        "p90": 89.83870900556212,
+        "p95": 90.19662500213599,
+        "p99": 90.3695000015432,
+        "mean": 81.13897786776458
+      }
+    }
+  },
+  "budget": "policy-v1",
+  "compatibility": {
+    "compatible": true,
+    "differences": [],
+    "warnings": [
+      "Small sample. Tail percentiles and timing changes may be unstable."
+    ]
+  },
+  "metrics": [
+    {
+      "metric": "error",
+      "name": "Error rate",
+      "unit": "%",
+      "baseline": 0,
+      "current": 0,
+      "delta": 0,
+      "regression_pct": null,
+      "threshold": {
+        "unit": "%",
+        "absolute": 0,
+        "relative": null,
+        "tolerance": 0,
+        "required": true
+      },
+      "state": "passed",
+      "reason": "Within budget."
+    }
+  ],
+  "missing": [],
+  "limitations": "One trial. Verify public labels. No statistical confidence."
+}

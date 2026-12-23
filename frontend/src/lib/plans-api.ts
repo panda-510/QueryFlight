@@ -63,10 +63,14 @@ export async function requestPlan(
   sql: string,
   signal: AbortSignal,
   database: "managed_demo" | "external" = "managed_demo",
+  generation?: number,
 ): Promise<PlanResponse> {
   const response = await fetch("/api/plans/explain", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(database === "external" ? { "X-Profile-Generation": String(generation) } : {}),
+    },
     body: JSON.stringify({ sql, database }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
   });

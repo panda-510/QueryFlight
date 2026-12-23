@@ -1,3 +1,4 @@
+import { Connections } from "./connections";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Database, RefreshCw, ShieldCheck, Unplug } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,11 @@ export function DatabaseExplorer() {
     const current = ++requestGeneration.current;
     const next = await getDatabaseStatus(signal);
     if (current !== requestGeneration.current || signal?.aborted) return;
+    detailGeneration.current += 1;
+    setSelected(null);
+    setDetailLoading(false);
+    setTables([]);
+    setSchemas([]);
     setStatus(next);
     if (!next.connected) {
       detailGeneration.current += 1;
@@ -52,15 +58,19 @@ export function DatabaseExplorer() {
       setSchema("");
       return;
     }
-    const result = await getSchemas(signal);
+    const result = await getSchemas(next.generation, signal);
     if (current !== requestGeneration.current || signal?.aborted) return;
+    if (result.generation !== next.generation) {
+      setError("The active database changed. Refresh the explorer.");
+      return;
+    }
     setSchemas(result.items);
     const nextSchema = result.items.some((item) => item.name === schema)
       ? schema
       : (result.items[0]?.name ?? "");
     setSchema(nextSchema);
     if (nextSchema) {
-      const page = await getTables(nextSchema, offset, signal);
+      const page = await getTables(nextSchema, next.generation, offset, signal);
       if (current !== requestGeneration.current || signal?.aborted) return;
       if (page.generation !== result.generation) {
         setError("The active database changed. Refresh the explorer.");
@@ -82,13 +92,17 @@ export function DatabaseExplorer() {
         if (controller.signal.aborted) return;
         setStatus(next);
         if (!next.connected) return;
-        const result = await getSchemas(controller.signal);
+        const result = await getSchemas(next.generation, controller.signal);
         if (controller.signal.aborted) return;
+        if (result.generation !== next.generation) {
+          setError("The active database changed. Refresh the explorer.");
+          return;
+        }
         setSchemas(result.items);
         const firstSchema = result.items[0]?.name ?? "";
         setSchema(firstSchema);
         if (firstSchema) {
-          const page = await getTables(firstSchema, 0, controller.signal);
+          const page = await getTables(firstSchema, next.generation, 0, controller.signal);
           if (controller.signal.aborted) return;
           if (page.generation !== result.generation) {
             setError("The active database changed. Refresh the explorer.");
@@ -123,14 +137,14 @@ export function DatabaseExplorer() {
     setNotice("");
     try {
       if (action === "verify") {
-        const result = await verifyDatabase();
+        const result = await verifyDatabase(status?.generation);
         setNotice(`Verified ${result.profile} · PostgreSQL ${result.postgres_version}`);
       } else if (action === "connect") {
-        const result = await connectDatabase(status?.profile ?? "");
+        const result = await connectDatabase(status?.profile ?? "", status?.generation);
         setStatus(result);
         setNotice("Connected with read-only access.");
       } else {
-        const result = await disconnectDatabase();
+        const result = await disconnectDatabase(status?.generation);
         detailGeneration.current += 1;
         setStatus(result);
         setSchemas([]);
@@ -147,6 +161,7 @@ export function DatabaseExplorer() {
   }
 
   async function selectSchema(value: string) {
+    if (!status?.connected) return;
     const current = ++detailGeneration.current;
     setSchema(value);
     setOffset(0);
@@ -155,7 +170,7 @@ export function DatabaseExplorer() {
     setSearch("");
     if (!value) return;
     try {
-      const page = await getTables(value, 0);
+      const page = await getTables(value, status.generation, 0);
       if (current !== detailGeneration.current) return;
       if (page.generation !== status?.generation) {
         setError("The active database changed. Refresh the explorer.");
@@ -171,12 +186,13 @@ export function DatabaseExplorer() {
   }
 
   async function pageTo(next: number) {
+    if (!status?.connected) return;
     const current = ++detailGeneration.current;
     setOffset(next);
     setListingTruncated(false);
     setSelected(null);
     try {
-      const page = await getTables(schema, next);
+      const page = await getTables(schema, status.generation, next);
       if (current !== detailGeneration.current) return;
       if (page.generation !== status?.generation) {
         setError("The active database changed. Refresh the explorer.");
@@ -192,12 +208,13 @@ export function DatabaseExplorer() {
   }
 
   async function selectTable(item: TableItem) {
+    if (!status?.connected) return;
     const current = ++detailGeneration.current;
     setSelected(null);
     setError(null);
     setDetailLoading(true);
     try {
-      const detail = await getTableDetails(item.schema, item.name);
+      const detail = await getTableDetails(item.schema, item.name, status.generation);
       if (current !== detailGeneration.current) return;
       if (detail.generation !== status?.generation) {
         setError("The active database changed. Refresh the explorer.");
@@ -224,6 +241,7 @@ export function DatabaseExplorer() {
         runtime N+1 detection.
       </p>
 
+      <Connections generation={status?.generation} disabled={!!busy} refresh={async()=>{setNotice("");setError(null);setSelected(null);setSearch("");setOffset(0);await refresh()}} />
       <section className="mt-6 rounded-lg border bg-card p-5" aria-labelledby="connection-title">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
@@ -236,10 +254,10 @@ export function DatabaseExplorer() {
               </dl>
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">
-                No external profile is configured. Add operator-owned settings to
-                the local `.env` file, then restart QueryFlight.
+                Credentials required. Add a development connection above.
               </p>
             )}
+            {status?.configured && !status.connected && <p className="mt-2 text-sm">Disconnected</p>}
             {status?.connected && (
               <p className="mt-3 flex items-center gap-2 text-sm text-success" role="status">
                 <ShieldCheck size={16} aria-hidden="true" /> Connected · read-only · generation {status.generation}
@@ -259,7 +277,7 @@ export function DatabaseExplorer() {
                 <Unplug size={15} aria-hidden="true" /> Disconnect
               </Button>
             )}
-            <Button variant="ghost" onClick={() => void refresh()} disabled={busy !== null} aria-label="Refresh database status">
+            <Button variant="ghost" onClick={() => { setNotice(""); setError(null); setBusy("load"); void refresh().catch(() => setError("Refresh failed. Check the active profile.")).finally(() => setBusy(null)); }} disabled={busy !== null} aria-label="Refresh database status">
               <RefreshCw size={15} aria-hidden="true" /> Refresh
             </Button>
           </div>
@@ -267,23 +285,6 @@ export function DatabaseExplorer() {
         {busy === "load" && <p role="status" className="mt-4 text-sm text-muted-foreground">Loading configured database status…</p>}
         {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
         {notice && <p role="status" className="mt-4 text-sm text-success">{notice}</p>}
-        {!status?.configured && (
-          <div className="mt-5 rounded-md border bg-background p-4 text-sm">
-            <p className="font-medium">Local profile setup</p>
-            <p className="mt-2 text-muted-foreground">Configure a dedicated development/test login with USAGE on the permitted schema and SELECT on its tables. Remote hosts require verified TLS.</p>
-            <pre className="mt-3 overflow-auto whitespace-pre-wrap rounded bg-muted p-3 font-mono text-xs leading-5">{`EXTERNAL_DATABASE__NAME=Sample application
-EXTERNAL_DATABASE__ENVIRONMENT=development
-EXTERNAL_DATABASE__HOST=127.0.0.1
-EXTERNAL_DATABASE__PORT=5432
-EXTERNAL_DATABASE__DATABASE=sample_development
-EXTERNAL_DATABASE__USERNAME=queryflight_reader
-EXTERNAL_DATABASE__PASSWORD=<local secret>
-EXTERNAL_DATABASE__SCHEMAS=app
-EXTERNAL_DATABASE__ALLOW_ESTIMATED_PLANS=false
-EXTERNAL_DATABASE__SSLMODE=verify-full`}</pre>
-            <p className="mt-2 text-xs text-muted-foreground">Credentials stay in the server environment. They are never sent to the browser. This template is not a working credential.</p>
-          </div>
-        )}
         <p className="mt-4 border-t pt-4 text-xs leading-5 text-muted-foreground">
           The managed synthetic demo remains separate and available on SQL Analyzer. Database-only mode never reads application records and requires no target source-code changes.
         </p>

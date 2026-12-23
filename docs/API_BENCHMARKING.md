@@ -2,6 +2,8 @@
 
 Use QueryFlight on a trusted local machine with one service process. An HTTP target can run any framework. No SQL attribution or application code change is involved. The target chooses its own database. For isolation, run a separate test instance against its own disposable database. QueryFlight never changes that application's configuration or supplies sandbox credentials. Database-only experiments still use the verified PostgreSQL sandbox. Full instrumentation is a separate integration.
 
+Use [API Collections](API_IMPORT.md) to authorize your test server and import endpoints without editing the environment.
+
 ## Try the independent fixture
 
 Complete the [local setup](../README.md) with private local environment values. From the repository root run the following on an unused Compose project and local ports.
@@ -18,7 +20,7 @@ The synthetic Python HTTP/1.1 service runs in its own unprivileged container wit
 
 ## Register your application
 
-QF_API_TARGETS is an operator-only comma-separated list of exact origin=IPv4 pairs. An empty list disables outbound trials. Use the same explicit port spelling in the registration and URL. Restart or recreate the app after editing the environment. No wildcard registrations. Register a **dedicated test origin** only. Registration authorizes all its routes and supported methods. Avoid privileged services, gateways with administrative routes, production and endpoints that proxy other requests.
+QF_API_TARGETS is an operator-only comma-separated list of exact origin=IPv4 pairs. With an empty list, only individually authorized browser registrations are eligible. Use the same explicit port spelling in the registration and URL. Restart or recreate the app after editing the environment. No wildcard registrations. Register a **dedicated test origin** only. Registration authorizes all its routes and supported methods. Avoid privileged services, gateways with administrative routes, production and endpoints that proxy other requests.
 
 - For a native QueryFlight process and native test server, use `http://127.0.0.1:9000=127.0.0.1`.
 - Inside Compose, localhost is the QueryFlight container. On Docker Desktop resolve host.docker.internal from that container and register the actual IPv4 address for the desired port. For example, use `docker compose exec app python -c "import socket; print(socket.gethostbyname('host.docker.internal'))"`. Check that the application is reachable without publishing it to an untrusted network.
@@ -35,7 +37,7 @@ GET /api/benchmarks/capabilities exposes limits and methods. POST /api/benchmark
 
 The qf-endpoint-1 shape accepts GET, HEAD, OPTIONS, POST, PUT, PATCH and DELETE. Supply id, name, method, URL, path placeholders, query, headers, auth, optional UTF-8 body string, content_type, timeout and expected statuses. POST, PUT, PATCH and DELETE accept JSON, plain text or URL-encoded form bodies. Use bearer, basic, header or query authentication. Supply credentials at runtime. Query keys may be logged at the target. Header authentication is preferable. Do not put sensitive data in public IDs, registered origins or screenshots. Private inputs are held transiently in process memory. The service does not persist request or response bodies or include private request data in benchmark exports.
 
-The qf-http-1 result includes the public endpoint ID, method, environment label, load settings, success criteria, runtime versions, warm-up and measured counters, errors, status distribution, intervals and terminal state. Re-enter the URL and private inputs separately. Use a new ID when changing workload semantics. IDs alone cannot establish comparability. Day 13 must verify compatible settings and environments before comparing results and reject incomplete runs. Day 14 importers can map operations into separate qf-endpoint-1 objects and resolve secrets only on explicit selection. No script execution or automatic endpoint execution.
+The qf-http-1 result includes the public endpoint ID, method, environment label, load settings, success criteria, runtime versions, warm-up and measured counters, errors, status distribution, intervals and terminal state. Re-enter the URL and private inputs separately. Use a new ID when changing workload semantics. IDs alone cannot establish comparability. The regression engine checks compatible settings and environments before comparing results and rejects incomplete runs. [API Collections](API_IMPORT.md) maps operations into separate qf-endpoint-1 objects and resolve secrets only on explicit selection. No script execution or automatic endpoint execution.
 
 ## Limits and measurement
 

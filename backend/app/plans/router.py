@@ -46,7 +46,11 @@ async def explain(request: Request):
         data = PlanRequest.model_validate_json(body)
         external_manager = request.app.state.database_profile_manager
         external = data.database == "external"
-        profile = external_manager.snapshot() if external else None
+        profile = (
+            external_manager.snapshot(request.headers.get("x-profile-generation"))
+            if external
+            else None
+        )
         query = eligible_sql(
             data.sql,
             limits,

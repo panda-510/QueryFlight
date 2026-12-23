@@ -51,6 +51,7 @@ def profile_engine(profile: ExternalDatabaseProfile, *, pool_size: int | None = 
         max_overflow=0,
         pool_timeout=1,
         connect_args={
+            **({"hostaddr": profile._pin, "gssencmode": "disable"} if profile._pin else {}),
             "connect_timeout": profile.connect_timeout,
             "options": (
                 "-c default_transaction_read_only=on "
@@ -206,6 +207,11 @@ class DatabaseProfileManager:
                 "plan_available": self._engine is not None and self.profile.allow_estimated_plans,
             }
 
+    def select(self, profile):
+        with self._lock:
+            self.disconnect()
+            self.profile = profile
+
     def activate(self) -> dict[str, Any]:
         if not self.configured:
             raise ProfileError(
@@ -269,11 +275,16 @@ class DatabaseProfileManager:
             old.dispose()
         return self.status()
 
-    def snapshot(self) -> ProfileSnapshot:
+    def snapshot(self, expected: str | None = None) -> ProfileSnapshot:
         with self._lock:
             if self._engine is None or self._version is None:
                 raise ProfileError(
                     "disconnected", "Activate the configured profile before exploring it.", 409
+                )
+            # Legacy operator clients can omit the generation. UI profiles require it.
+            if (self.profile._pin or expected is not None) and expected != str(self._generation):
+                raise ProfileError(
+                    "stale_profile", "Active database changed. Reload this page.", 409
                 )
             return ProfileSnapshot(self.profile, self._engine, self._generation, self._version)
 
