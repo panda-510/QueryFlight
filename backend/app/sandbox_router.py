@@ -42,6 +42,10 @@ def _source(request: Request, body: SandboxRequest):
         return request.app.state.demo_engine, None
     manager = request.app.state.database_profile_manager
     snapshot = manager.snapshot()
+    if (
+        snapshot.profile._pin or body.generation is not None
+    ) and body.generation != snapshot.generation:
+        raise SandboxError("stale_source", "Active source changed. Reload the lab.", 409)
     if body.schema_name not in snapshot.profile.permitted_schemas:
         raise SandboxError(
             "schema_restricted", "The schema is outside the configured source allowlist.", 403
@@ -141,6 +145,7 @@ def sources(request: Request):
             {
                 "id": "external",
                 "name": external["profile"],
+                "generation": external["generation"],
                 "schema": external["schemas"],
                 "ready": external["connected"],
                 "message": None
@@ -175,8 +180,9 @@ async def preview(request: Request, body: SandboxRequest):
 @router.post("")
 async def create(request: Request, body: SandboxRequest):
     try:
-        extracted = await run_in_threadpool(_extract, request, body)
-        result = await run_in_threadpool(_manager(request).create, extracted)
+        async with request.app.state.setup.lock:
+            extracted = await run_in_threadpool(_extract, request, body)
+            result = await run_in_threadpool(_manager(request).create, extracted)
         return result
     except (SandboxError, ProfileError) as error:
         return _error(error)

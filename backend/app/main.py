@@ -22,6 +22,8 @@ from app.health import router as health_router
 from app.instrumentation import MemoryCollector
 from app.instrumentation.demo import create_app as create_runtime_demo
 from app.integration.router import router as database_router
+from app.onboarding import Setup
+from app.onboarding import router as setup_router
 from app.plans.database import plan_engine
 from app.plans.router import router as plans_router
 from app.regression_api import router as regression_router
@@ -55,7 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.demo_engine.dispose()
             if app.state.plan_engine is not None:
                 app.state.plan_engine.dispose()
-            app.state.database_profile_manager.disconnect()
+            app.state.setup.close()
             app.state.metadata_engine.dispose()
 
     app = FastAPI(
@@ -65,6 +67,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.explorer_settings = config
     app.state.plan_slots = BoundedSemaphore(config.plan_limits.concurrency)
     app.state.database_profile_manager = DatabaseProfileManager(config.external_database)
+    app.state.setup = Setup(app.state.database_profile_manager)
+    app.include_router(setup_router)
     app.state.sandbox_manager = SandboxManager(config.sandbox)
     app.state.benchmarks = Benchmarks(app.state.sandbox_manager)
     app.include_router(benchmark_router)
@@ -120,6 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "/traces",
             "/scale-lab",
             "/benchmarks",
+            "/collections",
             "/experiments",
             "/baselines",
         ):

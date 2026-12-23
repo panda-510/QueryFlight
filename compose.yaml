@@ -23,6 +23,9 @@ services:
       context: .
       target: runtime
     environment:
+      QF_COMPOSE_NETWORK: "1"
+      QF_MANAGEMENT_PORT: ${APP_PORT:-8000}
+      QF_DEMO_PORT: ${POSTGRES_PORT:-5433}
       QF_API_TARGETS: ${QF_API_TARGETS:-}
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
@@ -120,6 +123,9 @@ services:
       retries: 20
 
   external-db:
+    networks:
+      default:
+        aliases: [wrong-db-name]
     profiles: ["database-demo"]
     image: postgres:17-bookworm
     environment:
@@ -154,6 +160,9 @@ services:
       retries: 20
 
   api-fixture:
+    networks:
+      default:
+        aliases: [independent-api]
     environment:
       FIXTURE_REGRESSED: ${FIXTURE_REGRESSED:-0}
     image: python:3.12-slim-bookworm
@@ -167,6 +176,7 @@ services:
     command: ["python", "-B", "/fixture.py", "0.0.0.0", "9090"]
     volumes:
       - ./backend/tests/http_fixture.py:/fixture.py:ro
+      - ./examples/integration/openapi.json:/openapi.json:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9090/stats', timeout=2)"]
       interval: 3s

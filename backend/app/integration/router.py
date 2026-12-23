@@ -1,4 +1,4 @@
-"""Bounded API for one operator-configured, read-only PostgreSQL profile."""
+"""Bounded API for the active, read-only PostgreSQL profile."""
 
 from __future__ import annotations
 
@@ -20,8 +20,10 @@ from app.database_integration import (
     list_tables,
     table_details,
 )
+from app.http_target import Invalid
 from app.integration.analysis import observe_schema
 from app.integration.models import SchemaAnalysisResponse
+from app.onboarding import destination, idle
 
 router = APIRouter(prefix="/api/database", tags=["Database-only integration"])
 
@@ -84,31 +86,53 @@ def status(request: Request) -> dict[str, Any]:
     return manager(request).status()
 
 
+async def lifecycle(request, action, name=None):
+    setup = request.app.state.setup
+    instance = manager(request)
+    if setup.lock.locked():
+        return error_response(ProfileError("busy", "Finish setup first.", 409))
+    async with setup.lock:
+        try:
+            with idle(request):
+                profile = instance.profile
+                if name is not None and name != profile.name:
+                    raise ProfileError("profile_unavailable", "Select the active profile.", 404)
+                if profile._pin:
+                    host = request.headers.get("host", "")
+                    if (
+                        request.headers.get("x-queryflight") != "1"
+                        or request.headers.get("origin") != f"{request.url.scheme}://{host}"
+                        or request.url.hostname not in {"127.0.0.1", "localhost", "::1"}
+                        or request.headers.get("x-profile-generation")
+                        != str(instance.status()["generation"])
+                    ):
+                        raise Invalid("Reload the local database page.")
+                    if action != "disconnect":
+                        setup.limit()
+                        if profile._pin != await destination(
+                            profile.host, profile.port, postgres=True
+                        ):
+                            raise Invalid("Address changed. Edit and reauthorize this profile.")
+                return await run_in_threadpool(getattr(instance, action))
+        except ProfileError as error:
+            return error_response(error)
+        except Invalid as error:
+            return error_response(ProfileError("unavailable", str(error), 409))
+
+
 @router.post("/connection/verify")
 async def verify(request: Request):
-    instance = manager(request)
-    try:
-        return await run_in_threadpool(instance.verify)
-    except ProfileError as error:
-        return error_response(error)
+    return await lifecycle(request, "verify")
 
 
 @router.post("/connection")
 async def connect(request: Request, body: ConnectRequest):
-    instance = manager(request)
-    if body.profile != instance.profile.name:
-        return error_response(
-            ProfileError("profile_unavailable", "Select the configured development profile.", 404)
-        )
-    try:
-        return await run_in_threadpool(instance.activate)
-    except ProfileError as error:
-        return error_response(error)
+    return await lifecycle(request, "activate", body.profile)
 
 
 @router.delete("/connection")
-def disconnect(request: Request) -> dict[str, Any]:
-    return manager(request).disconnect()
+async def disconnect(request: Request):
+    return await lifecycle(request, "disconnect")
 
 
 async def read_profile(request: Request, operation):

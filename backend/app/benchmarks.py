@@ -292,6 +292,7 @@ class Confirm(Input):
 class Benchmarks:
     def __init__(self, manager):
         self.manager = manager
+        self.targets = {}
         self.pending = None
         self.job = None
         self.expiry = None
@@ -301,7 +302,13 @@ class Benchmarks:
         check(not self.validating, "Target validation busy.")
         self.validating = True
         try:
-            return await authorize(e)
+            target = await authorize(e, self.targets)
+            if target.origin in self.targets:
+                from app.onboarding import destination
+
+                port = target.url.port or (443 if target.url.scheme == "https" else 80)
+                check(target.ip == await destination(target.host, port), "Target address changed.")
+            return target
         finally:
             self.validating = False
 

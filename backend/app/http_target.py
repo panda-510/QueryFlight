@@ -186,6 +186,20 @@ def inputs(e):
             "Remove duplicate, routing or reserved headers.",
         )
         headers[k] = value
+    check(
+        not any(
+            "{{" in v
+            for v in [
+                *e.path.values(),
+                *e.query.values(),
+                *e.headers.values(),
+                e.body,
+                e.auth.value,
+                e.auth.username,
+            ]
+        ),
+        "Resolve template variables first.",
+    )
     query = e.query.copy()
     a = e.auth
     if a.kind != "none":
@@ -243,15 +257,17 @@ def inputs(e):
     return origin, host, port, url, headers, content
 
 
-async def authorize(e):
+async def authorize(e, dynamic=None):
     try:
         origin, host, port, url, headers, content = inputs(e)
         entries = dict(
             pair.split("=", 1) for pair in os.getenv("QF_API_TARGETS", "").split(",") if pair
         )
+        if dynamic and origin in dynamic:
+            entries.setdefault(origin, dynamic[origin])
         check(
             origin in entries,
-            "Origin not registered. Ask the local operator to configure QF_API_TARGETS.",
+            "Origin not registered. Authorize it in API Collections or configure QF_API_TARGETS.",
         )
         pin = entries[origin]
         addresses = await resolve(host, port)

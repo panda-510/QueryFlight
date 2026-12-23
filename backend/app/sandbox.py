@@ -27,6 +27,7 @@ class SandboxError(Exception):
 
 
 class SandboxRequest(BaseModel):
+    generation: int | None = None
     model_config = ConfigDict(extra="forbid", strict=True)
     source: Literal["managed_demo", "external"]
     schema_name: str = Field(

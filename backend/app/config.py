@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -11,6 +11,7 @@ from app.runtime_analysis.models import DetectionConfig
 
 
 class ExternalDatabaseProfile(BaseModel):
+    _pin: str | None = PrivateAttr(default=None)
     name: str | None = Field(default=None, min_length=1, max_length=80)
     environment: Literal["development", "test"] = "development"
     host: str | None = Field(default=None, max_length=253)

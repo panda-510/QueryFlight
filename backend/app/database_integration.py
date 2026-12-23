@@ -51,6 +51,7 @@ def profile_engine(profile: ExternalDatabaseProfile, *, pool_size: int | None = 
         max_overflow=0,
         pool_timeout=1,
         connect_args={
+            **({"hostaddr": profile._pin, "gssencmode": "disable"} if profile._pin else {}),
             "connect_timeout": profile.connect_timeout,
             "options": (
                 "-c default_transaction_read_only=on "
@@ -205,6 +206,11 @@ class DatabaseProfileManager:
                 "read_only": self._engine is not None,
                 "plan_available": self._engine is not None and self.profile.allow_estimated_plans,
             }
+
+    def select(self, profile):
+        with self._lock:
+            self.disconnect()
+            self.profile = profile
 
     def activate(self) -> dict[str, Any]:
         if not self.configured:

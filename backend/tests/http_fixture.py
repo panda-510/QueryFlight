@@ -5,6 +5,7 @@ import os
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from threading import Lock
 from urllib.parse import parse_qs, urlsplit
 
@@ -30,6 +31,11 @@ class Fixture(BaseHTTPRequestHandler):
     def handle_request(self):
         parts = urlsplit(self.path)
         params = parse_qs(parts.query)
+        if parts.path == "/openapi.json":
+            spec = Path(__file__).with_name("openapi.json")
+            if not spec.exists():
+                spec = Path(__file__).resolve().parents[2] / "examples/integration/openapi.json"
+            return self.reply(200, spec.read_bytes(), {"Content-Type": "application/json"})
         if parts.path == "/stats":
             with lock:
                 return self.reply(200, json.dumps(stats).encode())
