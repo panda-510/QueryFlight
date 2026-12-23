@@ -67,7 +67,7 @@ export function PerformanceLab() {
         if (!controller.signal.aborted) setTableLoading(true);
         return getSourceTables(source, schema, controller.signal);
       })
-      .then((response) => setTables(response.items))
+      .then((response) => {if (!controller.signal.aborted) setTables(response.items)})
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Could not inspect source tables.");
       })
@@ -77,7 +77,7 @@ export function PerformanceLab() {
     return () => controller.abort();
   }, [source, schema, availableSource?.ready]);
 
-  const body = () => ({ source, schema, tables: selected });
+  const body = () => ({ source, schema, tables: selected, generation: availableSource?.generation });
 
   async function preview() {
     setBusy(true);

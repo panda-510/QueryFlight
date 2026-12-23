@@ -1,5 +1,5 @@
 import {
-  Activity,
+  Activity, Library,
   Braces,
   ArrowUpRight,
   ChartNoAxesCombined,
@@ -15,6 +15,7 @@ import {
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Baselines } from "@/pages/baselines";
 import { EmptyState } from "@/components/empty-state";
+import { Collections } from "@/pages/collections";
 import { ApiBenchmark } from "@/pages/api-benchmark";
 import { ScaleLab } from "@/pages/scale-lab";
 import { Experiments } from "@/pages/experiments";
@@ -29,6 +30,7 @@ const navigation = [
   { path: "/", title: "Overview", icon: House },
   { path: "/analyzer", title: "SQL Analyzer", icon: Braces },
   { path: "/database", title: "Database", icon: Database },
+  {path:"/collections",title:"API Collections",icon:Library},
   { path: "/benchmarks", title: "API Benchmark", icon: Network },
   { path: "/lab", title: "Performance Lab", icon: FlaskConical, description: "Recreate supported schema in an isolated disposable database." },
   {
@@ -62,7 +64,7 @@ export function App() {
   const { pathname } = useLocation();
   const current = navigation.find((item) => item.path === pathname);
   return (
-    <div className={(["/benchmarks","/baselines"].includes(pathname)?"benchmark-theme bg-background text-foreground ":"")+"min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]"}>
+    <div className={(["/benchmarks","/baselines","/database","/collections","/"].includes(pathname)?"benchmark-theme bg-background text-foreground ":"")+"min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]"}>
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -156,6 +158,7 @@ export function App() {
             <Route path="/" element={<Overview />} />
             <Route path="/analyzer" element={<Analyzer />} />
             <Route path="/database" element={<DatabaseExplorer />} />
+            <Route path="/collections" element={<Collections/>}/>
             <Route path="/benchmarks" element={<ApiBenchmark />} />
             <Route path="/scale-lab" element={<ScaleLab />} />
             <Route path="/experiments" element={<Experiments />} />
@@ -175,7 +178,7 @@ export function App() {
           </Routes>
           <footer className="mt-10 flex flex-wrap justify-between gap-2 border-t pt-5 text-xs text-muted-foreground">
             <span>QueryFlight · Local-first API & SQL Performance Lab</span>
-            <span>Performance budgets / Day 13</span>
+            <span>External integration / Day 14</span>
           </footer>
         </main>
       </div>

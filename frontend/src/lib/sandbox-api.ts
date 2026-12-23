@@ -1,4 +1,5 @@
 export interface SandboxSource {
+  generation?: number;
   id: "managed_demo" | "external";
   name: string;
   schema: string | string[];

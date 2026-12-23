@@ -91,20 +91,21 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 export const getDatabaseStatus = (signal?: AbortSignal) =>
   api<ProfileStatus>("/api/database/status", { signal });
 
-export const verifyDatabase = () =>
+const activeHeaders = (generation?: number) => ({"X-QueryFlight":"1","X-Profile-Generation":String(generation)});
+export const verifyDatabase = (generation?:number) =>
   api<{ verified: boolean; profile: string; postgres_version: string }>(
     "/api/database/connection/verify",
-    { method: "POST", body: "{}" },
+    { method: "POST", body: "{}", headers:activeHeaders(generation) },
   );
 
-export const connectDatabase = (profile: string) =>
+export const connectDatabase = (profile: string,generation?:number) =>
   api<ProfileStatus>("/api/database/connection", {
     method: "POST",
-    body: JSON.stringify({ profile }),
+    body: JSON.stringify({ profile }),headers:activeHeaders(generation),
   });
 
-export const disconnectDatabase = () =>
-  api<ProfileStatus>("/api/database/connection", { method: "DELETE" });
+export const disconnectDatabase = (generation?:number) =>
+  api<ProfileStatus>("/api/database/connection", { method: "DELETE",headers:activeHeaders(generation) });
 
 export const getSchemas = (signal?: AbortSignal) =>
   api<{ items: SchemaItem[]; generation: number }>("/api/database/schemas", { signal });
