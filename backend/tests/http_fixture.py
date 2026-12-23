@@ -1,6 +1,7 @@
 """Independent synthetic target. No QueryFlight imports, request logs or database."""
 
 import json
+import os
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -44,6 +45,8 @@ class Fixture(BaseHTTPRequestHandler):
             body = self.rfile.read(length)
             time.sleep(min(2, max(0, int(params.get("ms", ["0"])[0]) / 1000)))
             path = parts.path
+            if path == "/gate":
+                return self.reply(503 if os.getenv("FIXTURE_REGRESSED") == "1" else 200)
             if path == "/disconnect":
                 self.close_connection = True
                 return

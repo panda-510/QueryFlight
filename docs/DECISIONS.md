@@ -115,3 +115,7 @@ Use one confirmed reusable synthetic workspace. Explicit per-table counts avoid 
 ## Day 12
 
 Promote the already locked HTTPX dependency to runtime. Use the direct asynchronous transport to avoid automatic redirects, cookies, proxy environment and client URL logging. Preserve original Host and TLS identity over a pinned address. Use counted completion windows and nearest-rank samples. Require explicit write confirmation. Keep public IDs separate from private parameters. API-only execution cannot redirect an application's database.
+
+## Day 13 performance gates
+
+Use explicit public workload, dataset, environment and revision labels because qf-http-1 deliberately omits private request configuration. Preserve one report in service memory. Baselines are reviewed portable snapshots, never automatically promoted.

@@ -110,3 +110,7 @@ One latest in-memory simulation, no automatic resume. Keep the page open to foll
 ## Day 12
 
 One local process, one pending preview, one latest HTTP result. Register a single IPv4 per exact origin. No automatic redirects, compressed response decoding or credential acquisition. The trusted local boundary does not authenticate other local processes. Query keys may be logged by the target. Dedicated HTTPS target interoperability and other application frameworks have not been independently verified. Vite's existing bundle advisory remains.
+
+## Day 13 performance gates
+
+Public labels require operator verification. Timing varies on shared runners. Trace findings are inferred. Scale comparison covers only the final scale of baseline-only trials. CI requires repository-owner enforcement. External adoption examples require adaptation. See [security and setup](CI_INTEGRATION.md).

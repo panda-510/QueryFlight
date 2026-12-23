@@ -1,7 +1,6 @@
 import {
   Activity,
   Braces,
-  ArrowLeft,
   ArrowUpRight,
   ChartNoAxesCombined,
   Database,
@@ -14,7 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import { Baselines } from "@/pages/baselines";
 import { EmptyState } from "@/components/empty-state";
 import { ApiBenchmark } from "@/pages/api-benchmark";
 import { ScaleLab } from "@/pages/scale-lab";
@@ -31,7 +30,7 @@ const navigation = [
   { path: "/analyzer", title: "SQL Analyzer", icon: Braces },
   { path: "/database", title: "Database", icon: Database },
   { path: "/benchmarks", title: "API Benchmark", icon: Network },
-  { path: "/lab", title: "Performance Lab", icon: FlaskConical, day: 8, description: "Recreate supported schema in an isolated disposable database." },
+  { path: "/lab", title: "Performance Lab", icon: FlaskConical, description: "Recreate supported schema in an isolated disposable database." },
   {
     path: "/traces",
     title: "Traces",
@@ -55,7 +54,6 @@ const navigation = [
     path: "/baselines",
     title: "Baselines",
     icon: GitCompareArrows,
-    day: 13,
     description: "Save compatible runs and review performance changes.",
   },
 ];
@@ -64,7 +62,7 @@ export function App() {
   const { pathname } = useLocation();
   const current = navigation.find((item) => item.path === pathname);
   return (
-    <div className={(pathname==="/benchmarks"?"benchmark-theme bg-background text-foreground ":"")+"min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]"}>
+    <div className={(["/benchmarks","/baselines"].includes(pathname)?"benchmark-theme bg-background text-foreground ":"")+"min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]"}>
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -163,45 +161,7 @@ export function App() {
             <Route path="/experiments" element={<Experiments />} />
             <Route path="/lab" element={<PerformanceLab />} />
             <Route path="/traces" element={<Explorer />} />
-            {navigation
-              .filter((item) => item.day)
-              .map(({ path, title, icon, day, description }) => (
-                <Route
-                  key={path}
-                  path={path}
-                  element={
-                    <>
-                      <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                        Planned · Day {day}
-                      </p>
-                      <h1 className="text-3xl font-semibold tracking-tight">
-                        {title}
-                      </h1>
-                      <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                        {description}
-                      </p>
-                      <section className="mt-8 rounded-lg border bg-card">
-                        <EmptyState
-                          icon={icon}
-                          title={`${title} is not implemented yet`}
-                        >
-                          <p>
-                            The foundation includes the local shop and service
-                            health checks. This capability is scheduled for a
-                            later milestone.
-                          </p>
-                          <Button asChild variant="outline" className="mt-6">
-                            <Link to="/">
-                              <ArrowLeft aria-hidden="true" />
-                              Back to overview
-                            </Link>
-                          </Button>
-                        </EmptyState>
-                      </section>
-                    </>
-                  }
-                />
-              ))}
+            <Route path="/baselines" element={<Baselines />} />
             <Route
               path="*"
               element={
@@ -215,7 +175,7 @@ export function App() {
           </Routes>
           <footer className="mt-10 flex flex-wrap justify-between gap-2 border-t pt-5 text-xs text-muted-foreground">
             <span>QueryFlight · Local-first API & SQL Performance Lab</span>
-            <span>API Benchmark / Day 12</span>
+            <span>Performance budgets / Day 13</span>
           </footer>
         </main>
       </div>

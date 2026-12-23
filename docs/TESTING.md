@@ -90,3 +90,7 @@ Run backend/tests/test_simulations.py and the Compose tests/test_sandbox.py simu
 ## Day 12
 
 Run the complete Compose backend suite. The HTTP tests start an independent loopback fixture. For browser tests enable both database-demo and api-demo with QF_API_TARGETS=http://api-fixture:9090=fixture. The api-benchmark project depends on the desktop and mobile projects to prevent overlap with sandbox mutations. It verifies light desktop and dark mobile viewports, including an actual confirmed POST and downloaded report. Run [CLI verification](CLI.md) separately against a dedicated instance. The benchmark checkpoint is operator-only.
+
+## Day 13 performance gates
+
+Run the regular Compose test and browser suites plus [the isolated gate controls](CI_INTEGRATION.md). The example requires the api-demo fixture. Never run the harness on a shared application. The browser checks use live completed traces and a real downloaded report.

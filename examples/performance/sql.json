@@ -1,0 +1,9 @@
+{
+  "version": "qf-budget-1",
+  "id": "orders-v1",
+  "rules": {
+    "queries": {"unit": "count", "absolute": 2},
+    "nplus": {"unit": "count", "absolute": 0},
+    "repeated": {"unit": "count", "relative": 10, "required": false}
+  }
+}

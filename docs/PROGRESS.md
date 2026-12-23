@@ -130,3 +130,7 @@ Day 10 merged through PR #11 at d06ea37. Scale Lab supports sequential baseline-
 ## Day 12
 
 Day 11 merged at 976a2b0. Added manual API benchmarking and the repository CLI. The independent fixture confirmed 100 and 1,000 measured completions. Local checks passed 317 backend tests and 44 Playwright tests. See [measurements](../evidence/day-12-http.json). Publication stops at a draft PR. Day 14 now includes mandatory PostgreSQL UI configuration and both importers. Day 15 retains independent application acceptance and feature freeze.
+
+## Day 13 performance gates
+
+Day 12 merged at 8b3747d. Day 13 adds offline budgets, browser comparison, runtime and HTTP gates and a [CI walkthrough](CI_INTEGRATION.md). The [evidence log](../evidence/LOG.md) records checks. Day 14 has not started.

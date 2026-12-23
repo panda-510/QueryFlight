@@ -69,3 +69,7 @@ QF_CHECKPOINT=local-http-checkpoint.json backend/.venv/bin/python scripts/check_
 ```
 
 The first command drives actual CLI subprocesses, including interruption. The second runs the 100 and 1,000 request checkpoints and queries the fixture's independent counters with Compose exec. Use a fresh output path. Docker access is needed only by the verification script on the operator machine.
+
+## Day 13 performance gates
+
+Use [baseline create, validation, compare and gate](CI_INTEGRATION.md) offline with reviewed files. Exit 5 means required failure and 6 means incompatible or insufficient evidence.
