@@ -1,0 +1,22 @@
+{
+  "source": "external",
+  "schema": "public",
+  "selected_tables": [
+    "item",
+    "user"
+  ],
+  "supported_tables": [
+    "item",
+    "user"
+  ],
+  "unsupported": [],
+  "missing_dependencies": [],
+  "constraints": 3,
+  "indexes": 3,
+  "schema_bytes": 1790,
+  "can_create": true,
+  "limitations": [
+    "Source records, sequence values, triggers, checks, functions, views and extensions are not copied.",
+    "Only this explicitly reported supported subset is recreated; it is not a full clone."
+  ]
+}

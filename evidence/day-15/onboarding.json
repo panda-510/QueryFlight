@@ -1,0 +1,157 @@
+{
+  "units": "seconds",
+  "attempts": [
+    {
+      "stage": "clone",
+      "seconds": 6.205,
+      "exit": 0
+    },
+    {
+      "stage": "upstream_deps",
+      "seconds": 3.039,
+      "exit": 0
+    },
+    {
+      "stage": "build",
+      "seconds": 16.753,
+      "exit": 0
+    },
+    {
+      "stage": "start",
+      "seconds": 1.185,
+      "exit": 1
+    },
+    {
+      "stage": "retry_start",
+      "seconds": 5.545,
+      "exit": 1
+    },
+    {
+      "stage": "postgres",
+      "seconds": 2.758,
+      "exit": 0
+    },
+    {
+      "stage": "cli",
+      "seconds": 0.129,
+      "exit": 0
+    },
+    {
+      "stage": "clone2",
+      "seconds": 4.048,
+      "exit": 0
+    },
+    {
+      "stage": "build2",
+      "seconds": 1.578,
+      "exit": 0
+    },
+    {
+      "stage": "startup2",
+      "seconds": 10.05,
+      "exit": 0
+    },
+    {
+      "stage": "cli2",
+      "seconds": 0.09,
+      "exit": 0
+    },
+    {
+      "stage": "shutdown",
+      "seconds": 1.156,
+      "exit": 0
+    },
+    {
+      "stage": "restart",
+      "seconds": 9.413,
+      "exit": 0
+    },
+    {
+      "stage": "initialize",
+      "seconds": 1.889,
+      "exit": 1
+    },
+    {
+      "stage": "initialize2",
+      "seconds": 1.681,
+      "exit": 0
+    },
+    {
+      "stage": "upstream_health",
+      "seconds": 1.097,
+      "exit": 0
+    },
+    {
+      "stage": "release_clone",
+      "seconds": 3.182,
+      "exit": 0
+    },
+    {
+      "stage": "release_build",
+      "seconds": 1.783,
+      "exit": 0
+    },
+    {
+      "stage": "release_start",
+      "seconds": 10.423,
+      "exit": 0
+    },
+    {
+      "stage": "release_cli",
+      "seconds": 0.155,
+      "exit": 0
+    },
+    {
+      "stage": "release_down",
+      "seconds": 1.182,
+      "exit": 0
+    },
+    {
+      "stage": "release_restart",
+      "seconds": 9.726,
+      "exit": 0
+    }
+  ],
+  "first_browser": {
+    "invalidRejected": 0.67,
+    "connected": 0.975,
+    "replaced": 1.522,
+    "analysis": 3.011,
+    "estimated": 3.116,
+    "apiStart": 3.172,
+    "authorized": 3.528,
+    "openapi": 3.902,
+    "postman": 4.184,
+    "baseline": 5.172,
+    "current": 6.368,
+    "passed": 6.767,
+    "failed": 6.884,
+    "writePreviewOnly": 8.278,
+    "revoked": 8.39
+  },
+  "corrected_browser": {
+    "invalidRejected": 0.515,
+    "connected": 0.806,
+    "replaced": 1.353,
+    "analysis": 2.253,
+    "estimated": 2.34,
+    "apiStart": 2.401,
+    "authorized": 2.736,
+    "openapi": 3.004,
+    "postman": 3.255,
+    "baseline": 4.245,
+    "current": 5.422,
+    "passed": 5.785,
+    "failed": 5.902,
+    "writePreviewOnly": 7.299,
+    "revoked": 7.41
+  },
+  "timing": "Cumulative Playwright clock from navigation with Chromium open and both applications running. Login, operator prerequisites and human decision time excluded. Build and installation caches present.",
+  "failures": [
+    "start: port 5433 occupied",
+    "retry_start: private checkout modes unreadable to unprivileged app",
+    "initialize: upstream Settings rejected FASTAPI_ENV=production",
+    "first lab test: anchored label locator timed out",
+    "initial compatibility: unconstrained varchar rejected before 77d66a9"
+  ]
+}

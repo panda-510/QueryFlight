@@ -1,0 +1,18 @@
+{
+  "total": 51000,
+  "actual": {
+    "item": 50000,
+    "user": 1000
+  },
+  "seed": 73,
+  "version": "qf-1",
+  "verified": true,
+  "schema_hash": "4487ea4f0efb2b174c3c09372eaa051bb42e2c4022503807cf6aa89a2c80baa6",
+  "distribution": "uniform",
+  "elapsed": 0.3666542080027284,
+  "order": [
+    "user",
+    "item"
+  ],
+  "state": "ready"
+}
