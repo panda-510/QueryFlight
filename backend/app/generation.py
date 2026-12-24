@@ -47,7 +47,7 @@ def domain(col):
     nums = list(map(int, re.findall(r"\d+", t)))
     if t.startswith("numeric"):
         return 10 ** nums[0] - 1
-    if t.startswith("character"):
+    if t.startswith("character") and nums:
         return 36 ** min(nums[0], 6)
     return {"smallint": 32767, "boolean": 2, "date": 3650}.get(t, MAX)
 
