@@ -282,3 +282,98 @@ def test_profile(client, monkeypatch):
         == []
     )
     assert "private-example" not in client.get("connections").text
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [
+        set(),
+        {"not-an-ip"},
+        {"::1"},
+        {"10.42.0.2", "169.254.169.254"},
+        {"10.42.0.2", "127.0.0.1"},
+        {"10.42.0.2", "10.42.0.7"},
+        {"10.42.0.2", "224.0.0.1"},
+    ],
+)
+def test_reject_unsafe_dns_set(client, monkeypatch, answers):
+    monkeypatch.setenv("QF_COMPOSE_NETWORK", "1")
+
+    async def resolve(host, port):
+        return answers if host == "api.test" else {"10.42.0.7"}
+
+    monkeypatch.setattr(setup.policy, "resolve", resolve)
+    body = dict(origin="https://api.test", ip="10.42.0.2", confirm=True)
+    for action in ("inspect", "register"):
+        assert client.post("targets/" + action, json=body).status_code == 409
+    assert client.get("targets").json() == {"targets": {}}
+
+
+def test_inspection_pin_change(client, monkeypatch):
+    answers = {"10.42.0.2"}
+
+    async def resolve(host, port):
+        return answers
+
+    monkeypatch.setattr(setup.policy, "resolve", resolve)
+    body = dict(origin="https://api.test")
+    inspected = client.post("targets/inspect", json=body).json()
+    assert inspected["ip"] == "10.42.0.2"
+    answers = {"10.42.0.3"}
+    body.update(ip=inspected["ip"], confirm=True)
+    assert client.post("targets/register", json=body).status_code == 409
+    assert client.get("targets").json() == {"targets": {}}
+
+
+def test_multi_address_browser_authorization(client, monkeypatch):
+    answers = {"10.42.0.10", "10.42.0.2"}
+
+    async def resolve(host, port):
+        return answers
+
+    monkeypatch.setattr(setup.policy, "resolve", resolve)
+    origin = "https://api.test"
+    body = dict(origin=origin, ip="10.42.0.2", confirm=True)
+    assert client.post("resolve", json={"host": "db.test", "port": 5432}).status_code == 409
+    assert client.post("targets/register", json=body).status_code == 409
+    assert client.post("targets/inspect", json=body).json() == dict(
+        origin=origin, ip=body["ip"], configured=False
+    )
+    wrong = body | {"ip": "10.42.0.10"}
+    assert client.post("targets/register", json=wrong).status_code == 409
+    answers = {"10.42.0.2"}
+    assert client.post("targets/register", json=body).status_code == 409
+    answers = {"10.42.0.2", "10.42.0.11"}
+    assert client.post("targets/register", json=body).status_code == 409
+    assert client.post("targets/inspect", json=body).is_success
+    assert client.post("targets/register", json=body).json() == {"targets": {origin: body["ip"]}}
+    answers = {"10.42.0.2", "10.42.0.12"}
+    r = client.post("import", json={"url": origin + "/openapi.json"})
+    assert r.status_code == 409 and "Revoke" in r.text
+    assert client.post("targets/revoke", json=body).json() == {"targets": {}}
+
+
+@pytest.mark.parametrize("failure", [TimeoutError, OSError])
+def test_dns_failure_is_private(client, monkeypatch, failure):
+    async def resolve(host, port):
+        raise failure("private detail")
+
+    monkeypatch.setattr(setup.policy, "resolve", resolve)
+    r = client.post("targets/inspect", json={"origin": "https://api.test"})
+    assert r.status_code == 409 and "private detail" not in r.text
+
+
+def test_inspection_preserves_operator_pin(client, monkeypatch):
+    async def resolve(host, port):
+        return {"10.42.0.2", "10.42.0.10"}
+
+    monkeypatch.setattr(setup.policy, "resolve", resolve)
+    origin = "https://api.test"
+    monkeypatch.setenv("QF_API_TARGETS", origin + "=10.42.0.10")
+    body = dict(origin=origin, ip="10.42.0.10", confirm=True)
+    assert client.post("targets/inspect", json=body).json() == dict(
+        origin=origin, ip=body["ip"], configured=True
+    )
+    assert client.post("targets/register", json=body).status_code == 409
+    monkeypatch.setenv("QF_API_TARGETS", origin + "=10.42.0.3")
+    assert client.post("targets/inspect", json=body).status_code == 409

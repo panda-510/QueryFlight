@@ -68,7 +68,7 @@ PROTECTED = {
 }
 
 
-async def destination(host, port, *, postgres=False):
+async def checked_addresses(host, port, *, postgres=False, resolved=None) -> frozenset[str]:
     check(
         host not in BLOCKED
         and len(host) <= 253
@@ -88,23 +88,30 @@ async def destination(host, port, *, postgres=False):
         "Reserved service port.",
     )
     try:
-        names = [host]
-        if os.getenv("QF_COMPOSE_NETWORK") == "1":
-            names += ["db", "sandbox-db", socket.gethostname()]
-        addresses, *internal = await asyncio.gather(*(policy.resolve(n, port) for n in names))
-        check(len(addresses) == 1, "Expected a single IPv4 address.")
-        ip = next(iter(addresses))
-        check(
-            policy.permitted(ip) and not any(ip in group for group in internal),
-            "Protected destination.",
+        addresses = policy.validated_addresses(
+            await policy.resolve(host, port) if resolved is None else resolved
         )
-        if ipaddress.ip_address(ip).is_loopback:
-            check(
-                host in ("127.0.0.1", "localhost") and ip == "127.0.0.1", "Use explicit loopback."
+        if os.getenv("QF_COMPOSE_NETWORK") == "1":
+            internal = await asyncio.gather(
+                *(policy.resolve(n, port) for n in ("db", "sandbox-db", socket.gethostname()))
             )
-        return ip
+            check(all(internal), "Cannot verify internal service addresses.")
+            check(all(addresses.isdisjoint(group) for group in internal), "Protected destination.")
+        for ip in addresses:
+            if ipaddress.IPv4Address(ip).is_loopback:
+                check(
+                    host in ("127.0.0.1", "localhost") and addresses == {"127.0.0.1"},
+                    "Use explicit loopback.",
+                )
+        return addresses
     except (OSError, TimeoutError, ValueError, UnicodeError):
         raise Invalid("Cannot verify destination. Check DNS and network access.") from None
+
+
+async def destination(host, port, *, postgres=False):
+    addresses = await checked_addresses(host, port, postgres=postgres)
+    check(len(addresses) == 1, "Use a database hostname with one stable IPv4 address.")
+    return next(iter(addresses))
 
 
 class Address(Input):
@@ -143,6 +150,7 @@ class Setup:
         self.lock = asyncio.Lock()
         self.directory = None
         self.attempts = []
+        self.inspections: dict[str, frozenset[str]] = {}
 
     def limit(self):
         now = time.monotonic()
@@ -318,10 +326,6 @@ class Origin(Input):
     confirm: bool = False
 
 
-def configured():
-    return {pair.split("=", 1)[0] for pair in os.getenv("QF_API_TARGETS", "").split(",") if pair}
-
-
 @router.get("/targets")
 async def targets(request: Request):
     return dict(targets=request.app.state.benchmarks.targets)
@@ -342,6 +346,8 @@ async def target(action: Literal["inspect", "register", "revoke"], body: Origin,
             with idle(request):
                 check(not service.validating, "Target validation in progress.")
                 del service.targets[body.origin]
+                del service.target_answers[body.origin]
+                setup.inspections.pop(body.origin, None)
                 service.pending = None
             return await targets(request)
         try:
@@ -350,10 +356,23 @@ async def target(action: Literal["inspect", "register", "revoke"], body: Origin,
         except Exception:
             raise Invalid("Enter an exact HTTP(S) origin without paths or credentials.") from None
         check(origin == body.origin, "Enter the exact origin without a path or trailing slash.")
-        ip = await destination(host, port)
+        addresses = await checked_addresses(host, port)
+        entries = policy.operator_targets()
+        if origin in entries:
+            check(action == "inspect", "This origin is managed by the operator environment.")
+            ip = policy.verified_pin(origin, entries[origin], addresses)
+            return dict(origin=origin, ip=ip, configured=True)
+        ip = min(addresses, key=ipaddress.IPv4Address)
         if action == "inspect":
-            return dict(origin=origin, ip=ip, configured=origin in configured())
-        check(origin not in configured(), "This origin is managed by the operator environment.")
+            if len(setup.inspections) >= 40 and origin not in setup.inspections:
+                setup.inspections.pop(next(iter(setup.inspections)))
+            setup.inspections[origin] = addresses
+            return dict(origin=origin, ip=ip, configured=False)
+        inspected = setup.inspections.get(origin)
+        check(
+            inspected == addresses or (inspected is None and len(addresses) == 1),
+            "DNS answers changed or inspection expired. Inspect the origin again.",
+        )
         check(body.confirm and body.ip == ip, "Confirm the current verified IP address.")
         check(
             len(service.targets) < 8 and origin not in service.targets,
@@ -362,6 +381,8 @@ async def target(action: Literal["inspect", "register", "revoke"], body: Origin,
         with idle(request):
             check(not service.validating, "Validation busy.")
             service.targets[origin] = ip
+            service.target_answers[origin] = addresses
+            setup.inspections.pop(origin, None)
         return await targets(request)
 
 

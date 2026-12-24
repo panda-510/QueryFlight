@@ -269,3 +269,62 @@ def test_network_error(client, origin):
     result = wait(client, launch(client, config(origin, "/disconnect")))
     assert result["measured"]["network_errors"] == 3
     assert result["measured"]["statuses"] == {}
+
+
+def test_operator_hostname_pinned_for_entire_trial(client, origin, monkeypatch):
+    named = origin.replace("127.0.0.1", "fixture.test")
+    monkeypatch.setenv("QF_API_TARGETS", named + "=127.0.0.1")
+    lookups = []
+    hosts = []
+    original = Fixture.do_GET
+
+    async def resolve(host, port):
+        lookups.append(host)
+        return {"127.0.0.1"} if len(lookups) <= 2 else {"127.0.0.2"}
+
+    def capture(self):
+        hosts.append(self.headers["Host"])
+        original(self)
+
+    monkeypatch.setattr(policy, "resolve", resolve)
+    monkeypatch.setattr(Fixture, "do_GET", capture)
+    result = wait(client, launch(client, config(named) | {"warmup": 2}))
+    assert result["measured"]["successful"] == 3
+    assert result["warmup"]["successful"] == 2
+    assert lookups == ["fixture.test"] * 2
+    assert hosts == [named.removeprefix("http://")] * 5
+
+
+@pytest.mark.parametrize("extra", ["127.0.0.1", "169.254.169.254"])
+def test_operator_pin_does_not_bypass_dns_policy(client, monkeypatch, extra):
+    named = "https://fixture.test"
+    monkeypatch.setenv("QF_API_TARGETS", named + "=10.42.0.2")
+
+    async def resolve(host, port):
+        return {"10.42.0.2", extra}
+
+    monkeypatch.setattr(policy, "resolve", resolve)
+    r = client.post(API + "/preview", json=config(named))
+    assert r.status_code == 409
+    assert "10.42" not in r.text
+
+
+def test_operator_multi_address_pin_and_set_change(client, monkeypatch):
+    named = "https://fixture.test"
+    monkeypatch.setenv("QF_API_TARGETS", named + "=10.42.0.10")
+    answers = {"10.42.0.2", "10.42.0.10"}
+
+    async def resolve(host, port):
+        return answers
+
+    monkeypatch.setattr(policy, "resolve", resolve)
+    data = config(named)
+    endpoint = policy.Endpoint(**data["endpoint"])
+    target = client.portal.call(client.app.state.benchmarks.validate, endpoint)
+    assert target.url.host == target.ip == "10.42.0.10"
+    assert target.host == target.headers["host"] == "fixture.test"
+    key = client.post(API + "/preview", json=data).json()["id"]
+    answers = {"10.42.0.3", "10.42.0.10"}
+    assert client.post(API + "/" + key + "/start", json={}).status_code == 409
+    answers = {"10.42.0.2", "10.42.0.3"}
+    assert client.post(API + "/preview", json=data).status_code == 409

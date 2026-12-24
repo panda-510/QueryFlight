@@ -109,7 +109,7 @@ One latest in-memory simulation, no automatic resume. Keep the page open to foll
 
 ## Day 12
 
-One local process, one pending preview, one latest HTTP result. Register a single IPv4 per exact origin. No automatic redirects, compressed response decoding or credential acquisition. The trusted local boundary does not authenticate other local processes. Query keys may be logged by the target. Dedicated HTTPS target interoperability and other application frameworks have not been independently verified. Vite's existing bundle advisory remains.
+One local process, one pending preview, one latest HTTP result. One IP is pinned per exact origin. Rotating IPv4 answer sets can require reauthorization. IPv6 and automatic failover remain unsupported. No automatic redirects, compressed response decoding or credential acquisition. The trusted local boundary does not authenticate other local processes. Query keys may be logged by the target. Loopback HTTPS trust and hostname checks passed with a temporary test certificate. Remote HTTPS interoperability and other application frameworks remain unverified. Vite's existing bundle advisory remains.
 
 ## Day 13 performance gates
 

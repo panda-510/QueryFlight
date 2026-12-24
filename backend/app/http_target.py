@@ -121,6 +121,7 @@ class Target:
     url: httpx.URL
     headers: dict
     content: bytes
+    addresses: frozenset[str]
 
 
 def permitted(ip):
@@ -139,6 +140,13 @@ def permitted(ip):
             for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
         )
     )
+
+
+def validated_addresses(addresses: set[str] | frozenset[str]) -> frozenset[str]:
+    check(addresses, "No IPv4 address found. Check DNS from the QueryFlight server.")
+    check(len(addresses) <= 64, "Too many IPv4 addresses. Use a dedicated test hostname.")
+    check(all(permitted(ip) for ip in addresses), "Protected destination in DNS results.")
+    return frozenset(addresses)
 
 
 async def resolve(host, port):
@@ -257,32 +265,37 @@ def inputs(e):
     return origin, host, port, url, headers, content
 
 
+def operator_targets() -> dict[str, str]:
+    try:
+        return dict(
+            pair.split("=", 1) for pair in os.getenv("QF_API_TARGETS", "").split(",") if pair
+        )
+    except ValueError:
+        raise Invalid("Check operator target configuration.") from None
+
+
+def verified_pin(origin: str, pin: str, addresses: frozenset[str]) -> str:
+    if origin == "http://api-fixture:9090" and pin == "fixture":
+        check(len(addresses) == 1, "Use one private demo fixture instance.")
+        pin = next(iter(addresses))
+        check(ipaddress.IPv4Address(pin).is_private, "Invalid demo fixture address.")
+    check(pin in addresses, "DNS no longer includes the authorized IP. Verify registration.")
+    return pin
+
+
 async def authorize(e, dynamic=None):
     try:
         origin, host, port, url, headers, content = inputs(e)
-        entries = dict(
-            pair.split("=", 1) for pair in os.getenv("QF_API_TARGETS", "").split(",") if pair
-        )
+        entries = operator_targets()
         if dynamic and origin in dynamic:
             entries.setdefault(origin, dynamic[origin])
         check(
             origin in entries,
             "Origin not registered. Authorize it in API Collections or configure QF_API_TARGETS.",
         )
-        pin = entries[origin]
-        addresses = await resolve(host, port)
-        check(len(addresses) == 1, "Register a target resolving to one IPv4 address.")
-        ip = next(iter(addresses))
-        fixture = (
-            origin == "http://api-fixture:9090"
-            and pin == "fixture"
-            and ipaddress.ip_address(ip).is_private
-        )
-        check(
-            permitted(ip) and (ip == pin or fixture),
-            "Destination does not match the authorized address.",
-        )
-        return Target(origin, ip, host, url.copy_with(host=ip), headers, content)
+        addresses = validated_addresses(await resolve(host, port))
+        pin = verified_pin(origin, entries[origin], addresses)
+        return Target(origin, pin, host, url.copy_with(host=pin), headers, content, addresses)
     except Invalid:
         raise
     except Exception:
