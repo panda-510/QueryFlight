@@ -1,6 +1,6 @@
 # Strict 20-day roadmap
 
-Authoritative owner-approved schedule as of 2026-12-23. Days 1–13 are merged. Day 14 is the current milestone, with **seven days remaining including Day 14** and two feature-development milestones remaining including today. QueryFlight must be completed, tested, documented, packaged and submitted within these 20 days. **Day 15 is the final feature freeze. Day 20 is the absolute internal release and submission deadline.** There is no additional buffer or deadline extension. Day numbers are project milestones; no calendar start date is inferred.
+Authoritative owner-approved schedule as of 2026-12-25. Day 15 closes feature development. Five release milestones remain after the freeze. QueryFlight must be completed, tested, documented, packaged and submitted within these 20 days. **Day 15 is the final feature freeze. Day 20 is the absolute internal release and submission deadline.** There is no additional buffer or deadline extension. Day numbers are project milestones; no calendar start date is inferred.
 
 ## Authoritative daily milestones
 
@@ -19,8 +19,8 @@ Authoritative owner-approved schedule as of 2026-12-23. Days 1–13 are merged. 
 | 11 | Scalability simulation | Merged through PR #12 — bounded growth experiments, comparable workload conditions and honest uncertainty |
 | 12 | Core CLI and basic API-only benchmarking | Merged in [PR #13](https://github.com/panda-510/QueryFlight/pull/13) — status, analyze, benchmark, results and cancellation with reusable endpoint definitions and authorized local/test HTTP workloads, bounded parameters/concurrency/requests, latency, throughput, statuses and errors |
 | 13 | Performance budgets and CI/CD regression gates | Completed via [PR #14](https://github.com/panda-510/QueryFlight/pull/14) — compatible saved baselines, configurable budgets and a verified GitHub Actions gate; complete CLI regression flow. Cross-branch comparison and GitLab integration are optional P1. |
-| 14 | Integration workflows and developer onboarding | [Day 14 under review](EXTERNAL_INTEGRATION.md) — dynamic PostgreSQL UI with host, port, database, credentials and TLS, Swagger/OpenAPI and Postman imports, external onboarding |
-| 15 | Product integration, UI polish and feature freeze | Mandatory independent application acceptance — complete P0 integration, usability/accessibility and state handling; final feature freeze |
+| 14 | Integration workflows and developer onboarding | [Merged via PR #15](https://github.com/panda-510/QueryFlight/pull/15) — dynamic PostgreSQL UI with host, port, database, credentials and TLS, Swagger/OpenAPI and Postman imports, external onboarding |
+| 15 | Product integration, UI polish and feature freeze | [Independent application acceptance and feature freeze](../evidence/day-15/README.md) — PostgreSQL, authenticated API, tracing, synthetic experiments and budget controls |
 | 16 | Comprehensive functional and integration testing | Planned — verify completed workflows and regressions; fix defects only |
 | 17 | Security review and performance verification | Planned — verify masking, authorization, isolation, bounds and reproducible measurements; fix defects only |
 | 18 | Docker packaging and installation verification | Planned — verify release artifacts, fresh installation and prepared offline runtime; no new features |
@@ -29,7 +29,7 @@ Authoritative owner-approved schedule as of 2026-12-23. Days 1–13 are merged. 
 
 ## Dependencies and scope controls
 
-[PRODUCT.md](PRODUCT.md) defines mandatory P0, optional P1 and post-hackathon P2. Reuse Day 3 instrumentation and current module boundaries. Days 1–13 are merged. Day 13 added offline comparisons, runtime budgets and a GitHub Actions gate.
+[PRODUCT.md](PRODUCT.md) defines mandatory P0, optional P1 and post-hackathon P2. Reuse Day 3 instrumentation and current module boundaries. Days 1–14 are merged. Day 13 added offline comparisons, runtime budgets and a GitHub Actions gate.
 
 - Deliver complete, tested P0 workflows before optional features. P1 is allowed only when the mandatory workflow is reliable and sufficient time remains before the freeze. Do not implement P2 during this challenge.
 - Days 16–20 are reserved for verification, necessary defect fixes, packaging, documentation and release/submission. They cannot be consumed by new feature work or used as a contingency extension.
@@ -37,11 +37,11 @@ Authoritative owner-approved schedule as of 2026-12-23. Days 1–13 are merged. 
 - If a mandatory capability becomes infeasible, propose a smaller complete implementation or explicit scope reduction for owner approval. Do not silently drop P0, move it after the freeze or extend the deadline.
 - Masking, authorization, least privilege, bounded execution and cleanup apply throughout, not just on Day 17. Day 8 supplies an isolated schema-only PostgreSQL sandbox; Day 9 adds bounded synthetic data. Day 6 plans remain estimates, not measured results.
 - Index/scale experiments need a minimal internal benchmark executor and matching workload metadata by Days 10–11. Day 12 adds the user-facing CLI and basic API-only workflow; avoid duplicating benchmark logic. Day 13 adds budget/regression evaluation to that CLI.
-- Publication and release still follow repository approval rules. Day 14 permits a draft PR only. Stop before merge and Day 15.
+- Publication and release still follow repository approval rules. Day 15 permits merging after all acceptance and CI gates pass. Stop before Day 16.
 
 ## Feasibility and evidence
 
-The largest remaining risks are completing isolated experiments and useful three-mode workflows before the freeze, then delivering reliable CLI/budget/onboarding integration on Days 12–15. Prefer the basic P0 workflows, one controlled index experiment and bounded fixture sizes; defer all P1 if needed. Any reduction to mandatory acceptance requires approval. The five-minute integration target is unverified and is measured, not assumed.
+The Day 15 feature set and public contracts are frozen. Preserve PostgreSQL-only target support, local single-process boundaries, setup and HTTP authorization, instrumented tracing, synthetic experiments and the existing versioned CLI and regression formats. No new features without explicit owner approval. Remaining risks include cross-platform installation, package size, project licensing and human onboarding. The timed browser workflow was automated with prerequisites ready. See the [acceptance matrix](../evidence/day-15/README.md).
 
 Historical decisions, plans and test results remain in [PROGRESS.md](PROGRESS.md), [DECISIONS.md](DECISIONS.md) and [the evidence log](../evidence/LOG.md), with superseded instructions identified. Starter prompts are historical references, not an alternate schedule. The roadmap finalization itself was documentation-only; the later Day 4 implementation is recorded in PROGRESS.md.
 

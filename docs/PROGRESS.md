@@ -134,3 +134,7 @@ Day 11 merged at 976a2b0. Added manual API benchmarking and the repository CLI. 
 ## Day 13 performance gates
 
 Day 12 merged at 8b3747d. Day 13 adds offline budgets, browser comparison, runtime and HTTP gates and a [CI walkthrough](CI_INTEGRATION.md). The [evidence log](../evidence/LOG.md) records checks. Day 14 has not started.
+
+## Day 15 — feature freeze
+
+[Day 14 merged](https://github.com/panda-510/QueryFlight/pull/15) at c3a3450. [Independent acceptance](../evidence/day-15/README.md) verified database, HTTP, in-process tracing, sandbox and regression workflows with a pinned upstream application. The only runtime change was PostgreSQL varchar handling. Public contracts and MVP scope are frozen. Days 16–20 are reserved for release work.

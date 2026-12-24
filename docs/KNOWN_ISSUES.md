@@ -114,3 +114,7 @@ One local process, one pending preview, one latest HTTP result. Register a singl
 ## Day 13 performance gates
 
 Public labels require operator verification. Timing varies on shared runners. Trace findings are inferred. Scale comparison covers only the final scale of baseline-only trials. CI requires repository-owner enforcement. External adoption examples require adaptation. See [security and setup](CI_INTEGRATION.md).
+
+## Day 15 freeze
+
+The unconstrained varchar compatibility failure is resolved by 77d66a9. No open material acceptance defect remains in the tested environment. Use a 022 source checkout and private 0600 secrets. A 077 checkout can prevent the non-root container reading copied Python files. Keep ports free or use the documented overrides. Native Linux host-gateway, remote installations and human five-minute onboarding remain unverified. The Vite chunk and Starlette TestClient advisories remain non-blocking. There is no project license file. Do not advertise redistribution rights without an owner decision. See [acceptance](../evidence/day-15/README.md).

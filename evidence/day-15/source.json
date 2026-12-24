@@ -1,0 +1,71 @@
+{
+  "before": {
+    "schema_sha256": "adea1aca563ca0f17e98f0fc21784f190ab5bbf15742c59833ab025912c975a3",
+    "tables": {
+      "user": {
+        "count": 11,
+        "sha256": "4e36ef1e0580e63bf6f3bcc3018b22cf4da1038e590931043a6bb1103b8c289b"
+      },
+      "item": {
+        "count": 1000,
+        "sha256": "c456142ea78d1fed842480217bbd41be0ab0520f130d07ae3624f818c055c2e5"
+      },
+      "alembic_version": {
+        "count": 1,
+        "sha256": "9b848202483f33a3447d126fa96212a1f7f559838f6adc8ab7902ac629c8848a"
+      }
+    },
+    "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "indexes": [
+      [
+        "CREATE UNIQUE INDEX alembic_version_pkc ON public.alembic_version USING btree (version_num)"
+      ],
+      [
+        "CREATE UNIQUE INDEX item_pkey ON public.item USING btree (id)"
+      ],
+      [
+        "CREATE UNIQUE INDEX ix_user_email ON public.\"user\" USING btree (email)"
+      ],
+      [
+        "CREATE UNIQUE INDEX user_pkey ON public.\"user\" USING btree (id)"
+      ]
+    ]
+  },
+  "after": {
+    "schema_sha256": "adea1aca563ca0f17e98f0fc21784f190ab5bbf15742c59833ab025912c975a3",
+    "tables": {
+      "user": {
+        "count": 11,
+        "sha256": "4e36ef1e0580e63bf6f3bcc3018b22cf4da1038e590931043a6bb1103b8c289b"
+      },
+      "item": {
+        "count": 1000,
+        "sha256": "c456142ea78d1fed842480217bbd41be0ab0520f130d07ae3624f818c055c2e5"
+      },
+      "alembic_version": {
+        "count": 1,
+        "sha256": "9b848202483f33a3447d126fa96212a1f7f559838f6adc8ab7902ac629c8848a"
+      }
+    },
+    "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "indexes": [
+      [
+        "CREATE UNIQUE INDEX alembic_version_pkc ON public.alembic_version USING btree (version_num)"
+      ],
+      [
+        "CREATE UNIQUE INDEX item_pkey ON public.item USING btree (id)"
+      ],
+      [
+        "CREATE UNIQUE INDEX ix_user_email ON public.\"user\" USING btree (email)"
+      ],
+      [
+        "CREATE UNIQUE INDEX user_pkey ON public.\"user\" USING btree (id)"
+      ]
+    ]
+  },
+  "match": true,
+  "record_method": "SHA-256 of LF-joined row_to_json text ordered by primary key per table",
+  "schema_method": "pg_dump --schema-only --schema=public --no-owner --no-privileges, omit backslash controls, LF join, SHA-256",
+  "indexes": "pg_indexes in public ordered by indexname",
+  "mutating_api_calls": 0
+}

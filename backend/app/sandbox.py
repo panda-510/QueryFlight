@@ -165,6 +165,7 @@ def _safe_type(value: str) -> str | None:
         "bigint",
         "boolean",
         "text",
+        "character varying",
         "real",
         "double precision",
         "date",

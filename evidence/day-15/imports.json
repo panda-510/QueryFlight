@@ -1,0 +1,122 @@
+{
+  "title": "Inventory",
+  "format": "OpenAPI 3.1.0",
+  "version": "0.1.0",
+  "operations": [
+    [
+      "Login Access Token",
+      "POST",
+      "supported"
+    ],
+    [
+      "Test Token",
+      "POST",
+      "unsupported"
+    ],
+    [
+      "Recover Password",
+      "POST",
+      "supported"
+    ],
+    [
+      "Reset Password",
+      "POST",
+      "supported"
+    ],
+    [
+      "Recover Password Html Content",
+      "POST",
+      "unsupported"
+    ],
+    [
+      "Read Users",
+      "GET",
+      "unsupported"
+    ],
+    [
+      "Create User",
+      "POST",
+      "unsupported"
+    ],
+    [
+      "Read User Me",
+      "GET",
+      "unsupported"
+    ],
+    [
+      "Delete User Me",
+      "DELETE",
+      "unsupported"
+    ],
+    [
+      "Update User Me",
+      "PATCH",
+      "unsupported"
+    ],
+    [
+      "Update Password Me",
+      "PATCH",
+      "unsupported"
+    ],
+    [
+      "Register User",
+      "POST",
+      "supported"
+    ],
+    [
+      "Read User By Id",
+      "GET",
+      "unsupported"
+    ],
+    [
+      "Update User",
+      "PATCH",
+      "unsupported"
+    ],
+    [
+      "Delete User",
+      "DELETE",
+      "unsupported"
+    ],
+    [
+      "Test Email",
+      "POST",
+      "unsupported"
+    ],
+    [
+      "Health Check",
+      "GET",
+      "supported"
+    ],
+    [
+      "Read Items",
+      "GET",
+      "unsupported"
+    ],
+    [
+      "Create Item",
+      "POST",
+      "unsupported"
+    ],
+    [
+      "Read Item",
+      "GET",
+      "unsupported"
+    ],
+    [
+      "Update Item",
+      "PUT",
+      "unsupported"
+    ],
+    [
+      "Delete Item",
+      "DELETE",
+      "unsupported"
+    ],
+    [
+      "Create User",
+      "POST",
+      "supported"
+    ]
+  ]
+}

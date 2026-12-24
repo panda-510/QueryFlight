@@ -1,0 +1,36 @@
+{
+  "queryflight": "77d66a952f7d67cc7c9db5ab14f49ca9150a9a19",
+  "upstream": "https://github.com/fastapi/full-stack-fastapi-template",
+  "release": "0.12.0",
+  "commit": "84c5a9e11a9e58262599e3d772f5386924e02ca7",
+  "license": "MIT",
+  "platform": "macOS 27.0.1 arm64, Apple M4, 16 GiB RAM",
+  "docker": "29.5.3 arm64, Compose 5.1.4, 10 CPUs, 8321515520 bytes",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tests": {
+    "unsupported_source_delete": 422,
+    "invalid_password": 409,
+    "verified_tls": 200,
+    "incorrect_sandbox_delete": 404,
+    "correct_sandbox_deleted": true,
+    "removed_profile": true,
+    "revoked_target": true,
+    "write_preview_only": true
+  },
+  "gates": [
+    {
+      "policy": "pass",
+      "cli_exit": 0,
+      "browser": "passed",
+      "cli": "passed",
+      "identical_metrics": true
+    },
+    {
+      "policy": "fail",
+      "cli_exit": 5,
+      "browser": "failed",
+      "cli": "failed",
+      "identical_metrics": true
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "route": "/items/",
+  "status": 200,
+  "method": "GET",
+  "matched": true,
+  "queries": [
+    {
+      "order": 1,
+      "ms": 2.266084,
+      "fingerprint": "f0b49901fa30bad2815ed2b0c85e5babfe5ac735b87334950a2f50ac28207723"
+    },
+    {
+      "order": 2,
+      "ms": 0.691166,
+      "fingerprint": "e6ad32128db2dbe63b56f19775c92e7470f8b84eb3cd827ac3bee989a18064bd"
+    },
+    {
+      "order": 3,
+      "ms": 0.639167,
+      "fingerprint": "7d8b7331d6bc7ff5c6672f9683fbc5aa33f91c99802fb913202d7c5f024537c0"
+    }
+  ],
+  "versions": {
+    "fastapi": "0.141.1",
+    "psycopg": "3.3.4",
+    "sqlmodel": "0.0.39",
+    "sqlalchemy": "2.0.51",
+    "sqlglot": "30.40.0"
+  }
+}
