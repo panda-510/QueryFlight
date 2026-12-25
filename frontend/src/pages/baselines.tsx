@@ -1,3 +1,4 @@
+import { useUnloadWarning } from "@/lib/workspace";
 import { useState, useEffect } from "react";
 import { Download, GitCompareArrows, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -115,6 +116,7 @@ export function Baselines() {
     id: "policy-v1",
     rules: {},
   });
+  useUnloadWarning(Object.keys(budget.rules).length > 0);
   const [check, setCheck] = useState<Check>();
   const [report, setReport] = useState<Report>();
   const [error, setError] = useState("");
@@ -221,7 +223,7 @@ export function Baselines() {
           labels free of secrets. Export before leaving this page.
         </p>
       </header>
-      {!cap && !error && <p role="status">Loading measurements…</p>}
+      {!cap && !error && <p role="status" className="loading">Loading measurements…</p>}
       <fieldset disabled={busy || !cap} className="min-w-0 space-y-5">
         <section className={box}>
           <h2 className="text-lg font-semibold">01 · Choose measurements</h2>

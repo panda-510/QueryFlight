@@ -71,7 +71,20 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const result = (await response.json().catch(() => null)) as
     | (T & { message?: string })
     | null;
-  if (!response.ok) throw new Error(result?.message || `Sandbox request failed (${response.status}).`);
+  if (!response.ok || result == null) {
+    const area = url.startsWith("/api/setup/connections") || url === "/api/setup/resolve"
+      ? "Database setup"
+      : url.startsWith("/api/setup/targets") ? "API authorization"
+      : url.startsWith("/api/setup/import") ? "Collection import"
+      : url.startsWith("/api/benchmarks") ? "API benchmark"
+      : url.startsWith("/api/experiments") ? "Index experiment"
+      : url.startsWith("/api/simulations") ? "Scale simulation"
+      : "Sandbox";
+    const hint = response.status === 403 ? "Open QueryFlight on the local origin."
+      : response.status === 422 ? "Check the required fields and limits."
+      : "Check the local service and retry.";
+    throw new Error(result?.message || `${area} failed (HTTP ${response.status}). ${hint}`);
+  }
   return result as T;
 }
 

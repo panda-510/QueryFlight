@@ -25,5 +25,13 @@ export type Collection = {
 // Public templates only. Navigation retains them until refresh, no browser storage.
 export const library: {
   collections: Collection[];
+  selection?: {
+    index: number;
+    op?: Operation;
+    base: string;
+    id: string;
+    search: string;
+    method: string;
+  };
   pending?: { op: Operation; base: string; id: string };
 } = { collections: [] };

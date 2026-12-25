@@ -88,7 +88,7 @@ export function Overview() {
         </p>
         <Link
           to="/traces"
-          className="inline-flex items-center gap-2 text-sm font-medium text-primary underline"
+          className="inline-flex items-center gap-2 text-sm font-medium text-link underline"
         >
           Explore runtime demo
           <ArrowRight size={16} aria-hidden="true" />
@@ -379,13 +379,13 @@ export function Overview() {
               id="next-heading"
               className="text-xs font-semibold uppercase tracking-widest text-muted-foreground"
             >
-              Building the flight path
+              Suggested workflow
             </h2>
             <ol className="mt-5 space-y-5">
               {[
-                ["01", "Explore the demo", "Available now"],
-                ["02", "Trace a request", "Planned · Day 2"],
-                ["03", "Find repeated SQL", "Planned · Day 3"],
+                ["01", "Explore the demo", "Run the seeded shop request"],
+                ["02", "Trace a request", "Open Request Explorer"],
+                ["03", "Find repeated SQL", "Compare lazy and eager loading"],
               ].map(([step, title, detail]) => (
                 <li key={step} className="flex items-start gap-3">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-card font-mono text-xs text-muted-foreground">
@@ -406,8 +406,7 @@ export function Overview() {
                 className="mt-1 shrink-0"
                 aria-hidden="true"
               />
-              Performance results will appear only after measurement is
-              implemented.
+              Compare equivalent results before drawing conclusions from timings.
             </p>
           </section>
         </aside>

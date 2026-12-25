@@ -9,11 +9,38 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  color: #172033;
-  background: #f7f8fa;
+  color: var(--foreground);
+  background: var(--background);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+  --background: #0e1521;
+  --foreground: #edf2fc;
+  --card: #172235;
+  --card-foreground: var(--foreground);
+  --primary: #2563da;
+  --primary-foreground: #ffffff;
+  --link: #91bdff;
+  --secondary: #26364d;
+  --secondary-foreground: var(--foreground);
+  --muted: #233147;
+  --muted-foreground: #b2c1d7;
+  --accent: #203c65;
+  --accent-foreground: #cce1ff;
+  --destructive: #ffa6ae;
+  --danger-fill: #b42336;
+  --success: #71dfb0;
+  --warning: #ffd083;
+  --border: #34445c;
+  --input: #607694;
+  --ring: #92c0ff;
+  --radius: 0.5rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --link: #1d4ed8;
   --background: #f7f8fa;
   --foreground: #172033;
   --card: #ffffff;
@@ -23,14 +50,14 @@
   --secondary: #f1f5f9;
   --secondary-foreground: #172033;
   --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted-foreground: #516179;
   --accent: #eff6ff;
   --accent-foreground: #1d4ed8;
   --destructive: #b91c1c;
   --success: #15803d;
   --warning: #a16207;
   --border: #e2e8f0;
-  --input: #cbd5e1;
+  --input: #8291a6;
   --ring: #2563eb;
   --radius: 0.5rem;
 }
@@ -40,6 +67,8 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-link: var(--link);
+  --color-danger-fill: var(--danger-fill);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -80,7 +109,8 @@
     outline-offset: 4px;
   }
   ::selection {
-    background: #dbeafe;
+    background: var(--accent);
+    color: var(--accent-foreground);
   }
 }
 
@@ -97,22 +127,103 @@
   outline-offset: -2px;
 }
 
-@media (prefers-color-scheme: dark) {
-  .benchmark-theme {
-    color-scheme: dark;
-    --background: #101724;
-    --foreground: #edf2fc;
-    --card: #182235;
-    --card-foreground: #edf2fc;
-    --muted: #263448;
-    --muted-foreground: #b1c0d7;
-    --border: #384961;
-    --accent: #20385e;
-    --accent-foreground: #bdd7ff;
-    --primary: #2563eb;
-    --success: #67e8b2;
-    --warning: #fcd34d;
-    --destructive: #fca5a5;
-    --ring: #93c5fd;
+@layer base {
+  html {
+    scrollbar-gutter: stable;
   }
+  :where(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+    min-width: 0;
+    max-width: 100%;
+    border-color: var(--input);
+    border-radius: calc(var(--radius) - 2px);
+    color: var(--foreground);
+    background-color: var(--background);
+  }
+  option,
+  dialog {
+    background: var(--card);
+    color: var(--foreground);
+  }
+  input,
+  progress {
+    accent-color: var(--link);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted-foreground);
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  summary {
+    cursor: pointer;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  thead {
+    color: var(--muted-foreground);
+    background: var(--muted);
+  }
+  main {
+    overflow-wrap: anywhere;
+  }
+  [role="alert"]:not(:empty) {
+    color: var(--destructive);
+  }
+}
+#main h1 {
+  font-size: clamp(1.5rem, 3vw, 1.875rem);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+#main .cm-editor,
+#main .cm-gutters,
+#main .cm-tooltip,
+#main .cm-panels {
+  background: var(--background);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+#main .cm-gutters,
+#main .cm-placeholder {
+  color: var(--muted-foreground);
+}
+#main .cm-activeLineGutter,
+#main .cm-activeLine {
+  background: var(--muted);
+}
+#main .cm-selectionBackground {
+  background: var(--accent);
+}
+#main .cm-cursor {
+  border-color: var(--ring);
+}
+#main .cm-content {
+  caret-color: var(--ring);
+}
+@media (max-width: 639px) {
+  #main section.bg-card {
+    padding: 1rem;
+  }
+  #main [data-slot="button"] {
+    white-space: normal;
+    height: auto;
+    min-height: 2.5rem;
+    max-width: 100%;
+  }
+}
+
+.loading {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.loading::after {
+  content: "";
+  display: block;
+  margin-top: 0.625rem;
+  height: 0.625rem;
+  width: min(24rem, 80%);
+  background: var(--muted);
+  border-radius: var(--radius);
 }

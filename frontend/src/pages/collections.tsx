@@ -40,16 +40,19 @@ export function Collections() {
   const [pending, setPending] = useState<Collection>();
   const [chosen, setChosen] = useState<number[]>([]);
   const [collections, setCollections] = useState(library.collections);
-  const [index, setIndex] = useState(0);
-  const [op, setOp] = useState<Operation>();
-  const [base, setBase] = useState("");
-  const [id, setId] = useState("");
-  const [search, setSearch] = useState("");
-  const [method, setMethod] = useState("");
-  const [busy, setBusy] = useState("");
+  const [index, setIndex] = useState(() => library.selection?.index ?? 0);
+  const [op, setOp] = useState(() => library.selection?.op);
+  const [base, setBase] = useState(() => library.selection?.base ?? "");
+  const [id, setId] = useState(() => library.selection?.id ?? "");
+  const [search, setSearch] = useState(() => library.selection?.search ?? "");
+  const [method, setMethod] = useState(() => library.selection?.method ?? "");
+  const [busy, setBusy] = useState("Loading registrations");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const current = collections[index];
+  useEffect(() => {
+    library.selection = { index, op, base, id, search, method };
+  }, [index, op, base, id, search, method]);
   useEffect(() => {
     const ctrl = new AbortController();
     request<Targets>("/api/setup/targets", { signal: ctrl.signal })
@@ -58,12 +61,17 @@ export function Collections() {
       })
       .catch(() => {
         if (!ctrl.signal.aborted)
-          setError("Could not list authorized targets.");
+          setError("Could not list authorized targets. Reload to retry.");
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setBusy("");
       });
     return () => ctrl.abort();
   }, []);
   async function perform(label: string, work: () => Promise<void>) {
+    if (busy) return;
     setError("");
+    if (label === "Checking DNS") setResolved(undefined);
     setBusy(label);
     setMessage("");
     try {
@@ -80,6 +88,8 @@ export function Collections() {
   }
   function show(i: number) {
     setIndex(i);
+    setBase("");
+    setId("");
     setOp(undefined);
     setMethod("");
     setSearch("");
@@ -172,7 +182,7 @@ export function Collections() {
             </label>
             <Button
               variant="outline"
-              disabled={!origin}
+              disabled={!origin.trim()}
               onClick={() =>
                 perform("Checking DNS", async () =>
                   setResolved(
@@ -303,7 +313,11 @@ export function Collections() {
             {error}
           </p>
         )}
-        {message && <p role="status">{message}</p>}
+        {message && (
+          <p role="status" className="text-success">
+            {message}
+          </p>
+        )}
         {pending && (
           <section className={panel}>
             <h2 className="text-lg font-semibold">
@@ -453,11 +467,12 @@ export function Collections() {
                   )
                   .map((o, i) => (
                     <button
-                      className="flex w-full flex-wrap items-center gap-3 rounded p-3 text-left hover:bg-muted"
+                      aria-pressed={o === op}
+                      className="flex w-full flex-wrap items-center gap-3 rounded p-3 text-left hover:bg-muted aria-pressed:bg-accent"
                       key={i}
                       onClick={() => select(o)}
                     >
-                      <strong className="text-primary">{o.method}</strong>
+                      <strong className="text-link">{o.method}</strong>
                       <span>
                         {o.folder}
                         {o.name}

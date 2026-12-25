@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { drafts } from "@/lib/workspace";
+import { Link } from "react-router-dom";
 import { Play, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getSandboxStatus, request } from "@/lib/sandbox-api";
@@ -63,7 +64,7 @@ type Job = {
 };
 const field =
   "mt-2 w-full rounded-md border bg-background p-2 font-mono text-sm";
-const panel = "space-y-4 rounded-xl border bg-card p-5";
+const panel = "space-y-4 rounded-lg border bg-card p-5";
 const api = "/api/experiments";
 function Results({ result: r }: { result: Comparison }) {
   const peak = Math.max(r.baseline.execution, r.experimental.execution, 0.001);
@@ -144,10 +145,10 @@ function Results({ result: r }: { result: Comparison }) {
   );
 }
 export function Experiments() {
-  const location = useLocation();
-  const [query, setQuery] = useState<string>(
-    typeof location.state?.query === "string" ? location.state.query : "",
-  );
+  const [query, setQuery] = useState(() => drafts.experiment);
+  useEffect(() => {
+    drafts.experiment = query;
+  }, [query]);
   const [data, setData] = useState<Dataset>();
   const [busy, setBusy] = useState("Loading dataset");
   const [error, setError] = useState("");
@@ -266,14 +267,19 @@ export function Experiments() {
     }
   }
   return (
-    <main className="max-w-5xl space-y-5 text-sm [overflow-wrap:anywhere]">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        Index Experiments
-      </h1>
-      <p className="flex items-center gap-2 text-muted-foreground">
-        <ShieldCheck className="size-5 shrink-0" />
-        Synthetic data only. Temporary B-tree changes roll back automatically.
-      </p>
+    <div className="min-w-0 space-y-5 text-sm [overflow-wrap:anywhere]">
+      <header>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          Synthetic data · Index comparison
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          Index Experiments
+        </h1>
+        <p className="mt-3 flex items-center gap-2 text-sm leading-6 text-muted-foreground">
+          <ShieldCheck className="size-5 shrink-0" />
+          Synthetic data only. Temporary B-tree changes roll back automatically.
+        </p>
+      </header>
       <section className={panel}>
         <label className="block font-medium">
           1 · Sandbox SELECT
@@ -389,7 +395,11 @@ export function Experiments() {
           </Button>
         </section>
       )}
-      {busy && <p role="status">{busy}…</p>}
+      {busy && (
+        <p role="status" className="loading">
+          {busy}…
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -419,6 +429,6 @@ export function Experiments() {
         </div>
       )}
       {job?.result && <Results result={job.result} />}
-    </main>
+    </div>
   );
 }

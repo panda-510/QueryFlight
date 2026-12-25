@@ -1,3 +1,4 @@
+import { useUnloadWarning } from "@/lib/workspace";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -46,8 +47,12 @@ export function Connections({
   disabled: boolean;
 }) {
   const [list, setList] = useState<List>();
+  const [reload, setReload] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const ready = !!list && list.generation === generation && !loadFailed;
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(initial);
+  useUnloadWarning(open && form !== initial);
   const [editing, setEditing] = useState<string>();
   const [ip, setIp] = useState("");
   const [confirm, setConfirm] = useState(false);
@@ -55,16 +60,20 @@ export function Connections({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
+    if (generation === undefined) return;
     const c = new AbortController();
     request<List>("/api/setup/connections", { signal: c.signal })
       .then((r) => {
-        if (!c.signal.aborted) setList(r);
+        if (!c.signal.aborted) {
+          setList(r);
+          setLoadFailed(r.generation !== generation);
+        }
       })
       .catch(() => {
-        if (!c.signal.aborted) setError("Could not load connections.");
+        if (!c.signal.aborted) setLoadFailed(true);
       });
     return () => c.abort();
-  }, [generation]);
+  }, [generation, reload]);
   function edit(item?: Item) {
     setEditing(item?.key);
     setForm(
@@ -91,7 +100,7 @@ export function Connections({
     setOpen(true);
   }
   async function action(mode: string, key?: string) {
-    if (!list) return;
+    if (!list || !ready || busy) return;
     setBusy(mode);
     setError("");
     setMessage("");
@@ -152,7 +161,10 @@ export function Connections({
           <Database size={19} />
           PostgreSQL connections
         </h2>
-        <Button onClick={() => edit()} disabled={disabled || !!busy}>
+        <Button
+          onClick={() => edit()}
+          disabled={disabled || !!busy || !ready || open}
+        >
           <Plus />
           Connect database
         </Button>
@@ -164,43 +176,75 @@ export function Connections({
           Open Performance Lab
         </Link>
       </p>
-      <fieldset
-        disabled={!!busy || disabled || !list || generation !== list.generation}
-        className="min-w-0 space-y-3"
-      >
-        {list?.items.map((item) => (
-          <div
-            key={item.key}
-            className="flex flex-wrap items-center gap-2 rounded border p-3"
-          >
-            <span className="mr-auto">
-              {item.name} · {item.host}:{item.port}{" "}
-              {item.key === list.active ? "· Selected" : ""}
-            </span>
-            {item.key !== list.active && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => action("select", item.key)}
-              >
-                Select {item.name}
-              </Button>
-            )}
-            <Button variant="outline" size="sm" onClick={() => edit(item)}>
-              Edit {item.name}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => action("remove", item.key)}
-            >
-              Remove {item.name}
-            </Button>
-          </div>
-        ))}
-        {list?.operator && list.active !== "operator" && (
+      {loadFailed ? (
+        <div role="alert">
+          Connection list unavailable or out of date.{" "}
           <Button
             variant="outline"
+            disabled={disabled || !!busy}
+            onClick={() => {
+              setLoadFailed(false);
+              setList(undefined);
+              setReload((n) => n + 1);
+            }}
+          >
+            Retry connections
+          </Button>
+        </div>
+      ) : (
+        !ready &&
+        generation !== undefined && (
+          <p role="status" className="loading">
+            Loading connections…
+          </p>
+        )
+      )}
+      <fieldset
+        disabled={!!busy || disabled || !ready}
+        className="min-w-0 space-y-3"
+      >
+        {ready &&
+          list?.items.map((item) => (
+            <div
+              key={item.key}
+              className="flex flex-wrap items-center gap-2 rounded border p-3"
+            >
+              <span className="mr-auto">
+                {item.name} · {item.host}:{item.port}{" "}
+                {item.key === list.active ? "· Selected" : ""}
+              </span>
+              {item.key !== list.active && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={open}
+                  onClick={() => action("select", item.key)}
+                >
+                  Select {item.name}
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                disabled={open}
+                size="sm"
+                onClick={() => edit(item)}
+              >
+                Edit {item.name}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={open}
+                onClick={() => action("remove", item.key)}
+              >
+                Remove {item.name}
+              </Button>
+            </div>
+          ))}
+        {ready && list?.operator && list.active !== "operator" && (
+          <Button
+            variant="outline"
+            disabled={open}
             onClick={() => action("select", "operator")}
           >
             Select operator profile
@@ -208,7 +252,10 @@ export function Connections({
         )}
         {open && (
           <div className="space-y-4 border-t pt-4">
-            <p>Not tested · Enter credentials and inspect the destination before saving.</p>
+            <p>
+              Not tested · Enter credentials and inspect the destination before
+              saving.
+            </p>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {(
                 [
@@ -344,8 +391,18 @@ export function Connections({
           </div>
         )}
       </fieldset>
+      {open && !confirm && (
+        <p className="text-muted-foreground">
+          Complete the required fields, inspect the destination and confirm its
+          address to save.
+        </p>
+      )}
       {busy && <p role="status">{busy}…</p>}
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role="status" className="text-success">
+          {message}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-destructive">
           Failed · {error}

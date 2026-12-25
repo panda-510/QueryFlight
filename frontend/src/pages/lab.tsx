@@ -133,9 +133,9 @@ export function PerformanceLab() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 lg:px-12">
+    <div className="min-w-0 text-sm">
       <header className="mb-7">
-        <p className="text-sm font-medium text-primary">Day 9 · synthetic data lab</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Isolated PostgreSQL sandbox</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">Performance Lab</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
           Recreate a supported schema in a separate disposable PostgreSQL database. Only catalog structure is read from the source; source records are never copied.
@@ -152,7 +152,7 @@ export function PerformanceLab() {
           <select id="sandbox-source" className="mt-1 w-full rounded-md border bg-background p-2" value={source} onChange={(event) => { const next = sources.find((item) => item.id === event.target.value); setSource(event.target.value); if (next) setSchema(Array.isArray(next.schema) ? next.schema[0] : next.schema); setTables([]); setSelected([]); setReport(null); setTableLoading(true); setError(""); }} disabled={busy || loading}>
             {sources.map((item) => <option key={item.id} value={item.id} disabled={!item.ready}>{item.name}{item.ready ? "" : " · connect first"}</option>)}
           </select>
-          {source === "external" && !availableSource?.ready && <p className="mt-2 text-sm text-muted-foreground">Connect the configured read-only source in <Link className="text-primary underline" to="/database">Database Explorer</Link>.</p>}
+          {source === "external" && !availableSource?.ready && <p className="mt-2 text-sm text-muted-foreground">Connect the configured read-only source in <Link className="text-link underline" to="/database">Database Explorer</Link>.</p>}
           {availableSource?.ready && <>
             <label htmlFor="sandbox-schema" className="mt-4 block text-sm font-medium">Permitted schema</label>
             <select id="sandbox-schema" className="mt-1 w-full rounded-md border bg-background p-2" value={schema} onChange={(event) => { setSchema(event.target.value); setTables([]); setSelected([]); setReport(null); setTableLoading(true); setError(""); }} disabled={busy}>
@@ -162,7 +162,7 @@ export function PerformanceLab() {
               <h3 className="text-sm font-medium">Tables · choose at most 20</h3>
               {tableLoading && <span className="flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="animate-spin" size={14} />Reading catalog</span>}
             </div>
-            {loading ? <p className="mt-3 text-sm text-muted-foreground">Loading source contexts…</p> : (
+            {loading ? <p className="loading mt-3 text-sm text-muted-foreground">Loading source contexts…</p> : (
               <ul className="mt-2 max-h-64 space-y-1 overflow-auto rounded-md border p-2" aria-label="Source tables">
                 {tables.map((table) => <li key={table.name} className="flex items-start gap-2 rounded p-2 hover:bg-muted/50">
                   <input type="checkbox" id={`table-${table.name}`} checked={selected.includes(table.name)} disabled={!table.selectable || busy || (!selected.includes(table.name) && selected.length >= 20)} onChange={(event) => { setSelected((items) => event.target.checked ? [...items, table.name] : items.filter((item) => item !== table.name)); setReport(null); }} />
@@ -194,6 +194,7 @@ export function PerformanceLab() {
               <p className="flex items-center gap-2 text-xs text-success"><Check size={14} />Catalog structure verified · every recreated application table started with zero records.</p>
             </div>}
             <div className="mt-5 flex flex-wrap gap-2">
+              {!busy && !report && <p className="w-full text-xs text-muted-foreground">{selected.length ? "Preview compatibility before creating a sandbox." : "Select tables from a ready source to enable preview."}</p>}
               <Button variant="outline" onClick={() => void preview()} disabled={busy || tableLoading || !availableSource?.ready || selected.length === 0}>
                 {busy && !report ? "Checking…" : "Preview compatibility"}
               </Button>
@@ -213,6 +214,6 @@ export function PerformanceLab() {
       </section>}
 
       {detail && status?.state === "ready" && <Dataset key={detail.sandbox_id} detail={detail} />}
-    </main>
+    </div>
   );
 }

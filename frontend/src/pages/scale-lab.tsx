@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { Download, Play, ShieldCheck } from "lucide-react";
+import { drafts } from "@/lib/workspace";
+import { Link } from "react-router-dom";
+import { EmptyState } from "@/components/empty-state";
+import { Download, Play, ShieldCheck, ChartNoAxesCombined } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   getSandboxStatus,
@@ -91,7 +93,7 @@ type Report = {
 };
 const api = "/api/simulations";
 const field = "mt-1 block w-full rounded-md border bg-background px-3 py-2";
-const panel = "min-w-0 space-y-4 rounded-xl border bg-card p-5";
+const panel = "min-w-0 space-y-4 rounded-lg border bg-card p-5";
 const fmt = (n: number) => n.toLocaleString("en-US");
 const mib = (n: number) => (n / 1048576).toFixed(1) + " MiB";
 const describe = (counts: Counts) =>
@@ -346,12 +348,12 @@ function Results({ report: r }: { report: Report }) {
   );
 }
 export function ScaleLab() {
-  const imported = useLocation().state?.query;
   const [detail, setDetail] = useState<SandboxDetail>();
   const [primary, setPrimary] = useState("");
-  const [query, setQuery] = useState<string>(
-    typeof imported === "string" ? imported : "",
-  );
+  const [query, setQuery] = useState(() => drafts.scale);
+  useEffect(() => {
+    drafts.scale = query;
+  }, [query]);
   const [presets, setPresets] = useState<number[]>([]);
   const [selected, setSelected] = useState([1000, 10000]);
   const [others, setOthers] = useState<Counts>({});
@@ -501,14 +503,19 @@ export function ScaleLab() {
     }
   }
   return (
-    <div className="max-w-5xl space-y-5 text-sm [overflow-wrap:anywhere]">
-      <h1 className="text-3xl font-semibold tracking-tight">Scale Lab</h1>
-      <p className="flex items-center gap-2 text-muted-foreground">
-        <ShieldCheck className="size-5 shrink-0" />
-        Compare one SELECT across verified synthetic datasets. Each scale
-        replaces the previous rows. Keep this page open to follow or cancel the
-        run.
-      </p>
+    <div className="min-w-0 space-y-5 text-sm [overflow-wrap:anywhere]">
+      <header>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          Synthetic data · Workload simulation
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">Scale Lab</h1>
+        <p className="mt-3 flex items-center gap-2 text-sm leading-6 text-muted-foreground">
+          <ShieldCheck className="size-5 shrink-0" />
+          Compare one SELECT across verified synthetic datasets. Each scale
+          replaces the previous rows. Keep this page open to follow or cancel
+          the run.
+        </p>
+      </header>
       {detail ? (
         <>
           <fieldset disabled={disabled} onChange={reset} className={panel}>
@@ -752,13 +759,29 @@ export function ScaleLab() {
           )}
         </>
       ) : (
-        !busy && (
-          <Link to="/lab" className="underline">
-            Create or recover a sandbox in Performance Lab
-          </Link>
+        !busy &&
+        !error && (
+          <section className={panel}>
+            <EmptyState
+              icon={ChartNoAxesCombined}
+              title="A sandbox is required"
+            >
+              <p className="mb-4">
+                Choose which tables to recreate before comparing a query at
+                different row counts.
+              </p>
+              <Button asChild variant="outline">
+                <Link to="/lab">Open Performance Lab</Link>
+              </Button>
+            </EmptyState>
+          </section>
         )
       )}
-      {busy && <p role="status">{busy}…</p>}
+      {busy && (
+        <p role="status" className="loading">
+          {busy}…
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
