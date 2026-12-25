@@ -15,6 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
+from app import grants
 from app.http_target import LIMITS, METHODS, WRITES, Input, Invalid, Workload, authorize, check
 
 
@@ -121,6 +122,10 @@ class Counts:
         )
 
 
+def requires_confirmation(body):
+    return body.endpoint.method in WRITES or body.requests + body.warmup >= 1000
+
+
 def public_plan(body):
     e = body.endpoint
     return dict(
@@ -132,7 +137,7 @@ def public_plan(body):
         content_type=e.content_type,
         auth=e.auth.kind,
         endpoint_version=e.version,
-        confirmation_required=e.method in WRITES,
+        confirmation_required=requires_confirmation(body),
         private_inputs="Re-enter URL, parameters, headers, body and credentials privately.",
     )
 
@@ -292,22 +297,52 @@ class Confirm(Input):
 class Benchmarks:
     def __init__(self, manager):
         self.manager = manager
+        self.engine = None
+        self.saved: dict[str, str] = {}
+        self.stale: set[str] = set()
+        self.damaged: set[str] = set()
         self.targets = {}
+        self.target_answers: dict[str, frozenset[str]] = {}
         self.pending = None
         self.job = None
         self.expiry = None
         self.validating = False
 
+    async def validate_saved(self, origin, host, port, addresses):
+        if origin not in self.saved:
+            return
+        from app.onboarding import checked_addresses
+
+        check(
+            origin not in self.stale, "Saved approval expired. Revoke and inspect the origin again."
+        )
+        try:
+            check(
+                addresses == self.target_answers[origin],
+                "DNS answers changed. Revoke and inspect the origin again.",
+            )
+            await checked_addresses(host, port, resolved=addresses)
+        except Invalid:
+            grants.expire(self, origin)
+            raise
+
     async def validate(self, e):
         check(not self.validating, "Target validation busy.")
         self.validating = True
         try:
-            target = await authorize(e, self.targets)
-            if target.origin in self.targets:
-                from app.onboarding import destination
+            target = await authorize(e, self.targets, self.validate_saved)
+            if target.origin not in self.saved and (
+                target.origin in self.targets or len(target.addresses) > 1
+            ):
+                from app.onboarding import checked_addresses
 
                 port = target.url.port or (443 if target.url.scheme == "https" else 80)
-                check(target.ip == await destination(target.host, port), "Target address changed.")
+                await checked_addresses(target.host, port, resolved=target.addresses)
+            if target.origin in self.targets:
+                check(
+                    target.addresses == self.target_answers.get(target.origin),
+                    "DNS answers changed. Revoke and inspect the origin again.",
+                )
             return target
         finally:
             self.validating = False
@@ -315,7 +350,7 @@ class Benchmarks:
     async def preview(self, body):
         target = await self.validate(body.endpoint)
         key = str(uuid4())
-        self.pending = (key, body, target.ip, time.monotonic() + 120)
+        self.pending = (key, body, target.ip, target.addresses, time.monotonic() + 120)
         if self.expiry:
             self.expiry.cancel()
         self.expiry = asyncio.get_running_loop().call_later(120, setattr, self, "pending", None)
@@ -324,14 +359,17 @@ class Benchmarks:
     async def start(self, key, confirm):
         check(self.pending and self.pending[0] == key, "Preview again. Plan expired or replaced.")
         pending = self.pending
-        _, body, ip, expiry = pending
+        _, body, ip, addresses, expiry = pending
         check(
-            body.endpoint.method not in WRITES or confirm.confirm,
-            "Confirm possible changes to the target application.",
+            not requires_confirmation(body) or confirm.confirm,
+            "Confirm possible changes or high request volume on the target application.",
         )
         target = await self.validate(body.endpoint)
         check(
-            self.pending is pending and expiry > time.monotonic() and target.ip == ip,
+            self.pending is pending
+            and expiry > time.monotonic()
+            and target.ip == ip
+            and target.addresses == addresses,
             "Target or plan changed. Preview again.",
         )
         check(

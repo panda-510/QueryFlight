@@ -86,6 +86,10 @@ test("manual HTTP benchmark against the uninstrumented fixture", async ({
       fullPage: true,
     });
   }
+  await page.reload();
+  await button("Check last benchmark").click();
+  await expect(page.getByText(/Benchmark · completed/)).toBeVisible();
+  await expect(page.getByText(/201 × 30/)).toBeVisible();
   await label("Chart metric").selectOption("p50");
   await page.getByText("Interval data").click();
   await expect(page.getByRole("table")).toBeVisible();
@@ -246,6 +250,9 @@ test("authorize, import, benchmark and gate an independent service", async ({
   const baseline = await save("Export baseline");
   async function repeat() {
     await page.getByRole("link", { name: "API Collections" }).click();
+    await expect(label("Search endpoints")).toHaveValue("Create");
+    await expect(label("Public workload ID")).toHaveValue("item-v1");
+    await expect(label("Application base URL")).toHaveValue(origin);
     await open();
     await label("Application base URL").fill(origin);
     await label("Public workload ID").fill("item-v1");
@@ -254,6 +261,7 @@ test("authorize, import, benchmark and gate an independent service", async ({
   await benchmark();
   await button("Use current").click();
   await expect(button("Export current")).toBeVisible();
+  page.once("dialog", (d) => d.accept());
   await label("Import baseline").setInputFiles(baseline);
   await page.getByRole("checkbox", { name: /Error rate/ }).check();
   await label("Error rate absolute").fill("0");

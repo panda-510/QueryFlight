@@ -1,3 +1,4 @@
+import {Guide} from "./guide";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -72,23 +73,14 @@ export function Overview() {
         </Button>
       </div>
 
-      <section className="mt-6 space-y-3 rounded-lg border bg-card p-5">
-        <h2 className="text-lg font-semibold">Connect your application</h2>
-        <p className="text-sm text-muted-foreground">Inspect PostgreSQL or benchmark an API independently. Only supported instrumentation connects HTTP requests to SQL. API requests use the application’s own database.</p>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild><Link to="/database">Connect database</Link></Button>
-          <Button asChild variant="outline"><Link to="/collections">Import APIs</Link></Button>
-          <Button asChild variant="outline"><Link to="/benchmarks">Benchmark endpoint</Link></Button>
-          <Button asChild variant="ghost"><Link to="/traces">Explore demo</Link></Button>
-        </div>
-      </section>
+      <Guide/>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-5 py-4">
         <p className="text-sm">
           See how a real HTTP request becomes SQL activity.
         </p>
         <Link
           to="/traces"
-          className="inline-flex items-center gap-2 text-sm font-medium text-primary underline"
+          className="inline-flex items-center gap-2 text-sm font-medium text-link underline"
         >
           Explore runtime demo
           <ArrowRight size={16} aria-hidden="true" />
@@ -379,13 +371,13 @@ export function Overview() {
               id="next-heading"
               className="text-xs font-semibold uppercase tracking-widest text-muted-foreground"
             >
-              Building the flight path
+              Suggested workflow
             </h2>
             <ol className="mt-5 space-y-5">
               {[
-                ["01", "Explore the demo", "Available now"],
-                ["02", "Trace a request", "Planned · Day 2"],
-                ["03", "Find repeated SQL", "Planned · Day 3"],
+                ["01", "Explore the demo", "Run the seeded shop request"],
+                ["02", "Trace a request", "Open Request Explorer"],
+                ["03", "Find repeated SQL", "Compare lazy and eager loading"],
               ].map(([step, title, detail]) => (
                 <li key={step} className="flex items-start gap-3">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-card font-mono text-xs text-muted-foreground">
@@ -406,8 +398,7 @@ export function Overview() {
                 className="mt-1 shrink-0"
                 aria-hidden="true"
               />
-              Performance results will appear only after measurement is
-              implemented.
+              Compare equivalent results before drawing conclusions from timings.
             </p>
           </section>
         </aside>

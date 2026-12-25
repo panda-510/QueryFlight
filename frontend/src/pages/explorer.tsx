@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { drafts, readSetting, saveSetting } from "@/lib/workspace";
+import { Theme } from "@/lib/theme";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { PostgreSQL, sql } from "@codemirror/lang-sql";
@@ -28,6 +30,7 @@ const ms = (value: number) => `${value.toFixed(3)} ms`;
 const inputClass = "mt-1 w-full rounded-md border bg-card px-3 py-2 text-sm";
 
 function QueryRow({ query, maximum }: { query: SQLTrace; maximum: number }) {
+  const theme = useContext(Theme);
   const [open, setOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
   const navigate = useNavigate();
@@ -83,6 +86,7 @@ function QueryRow({ query, maximum }: { query: SQLTrace; maximum: number }) {
                 aria-label={`Sanitized SQL for query ${query.order}`}
               >
                 <CodeMirror
+                  theme={theme}
                   value={query.statement}
                   extensions={sqlExtensions}
                   editable={false}
@@ -225,15 +229,21 @@ function Detail({ trace }: { trace: TraceDetail }) {
 export function Explorer() {
   const [params, setParams] = useSearchParams();
   const selected = params.get("trace");
-  const [endpoint, setEndpoint] = useState("");
-  const [method, setMethod] = useState("");
-  const [status, setStatus] = useState("");
-  const [query, setQuery] = useState({
-    endpoint: "",
-    method: "",
-    status: "",
-    offset: 0,
-  });
+  const [query, setQuery] = useState(() => ({
+    endpoint: drafts.traces.endpoint,
+    method: readSetting("method", /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|CONNECT|TRACE|OTHER)$/, drafts.traces.method),
+    status: readSetting("status", /^(unknown|[1-5][0-9]{2})$/, drafts.traces.status),
+    offset: drafts.traces.endpoint ? drafts.traces.offset : Number(readSetting("offset", /^\d{1,6}$/, "0")),
+  }));
+  const [endpoint, setEndpoint] = useState(query.endpoint);
+  const [method, setMethod] = useState(query.method);
+  const [status, setStatus] = useState(query.status);
+  useEffect(() => {
+    drafts.traces = query;
+    saveSetting("method", query.method);
+    saveSetting("status", query.status);
+    saveSetting("offset", query.endpoint ? "" : String(query.offset));
+  }, [query]);
   const [revision, setRevision] = useState(0);
   const pageKey = JSON.stringify([query, revision]);
   const detailKey = `${selected}/${revision}`;
@@ -365,7 +375,7 @@ export function Explorer() {
           <RefreshCw size={16} aria-hidden="true" />
           Refresh traces
         </Button>
-        <Link to="/" className="self-center text-sm text-primary underline">
+        <Link to="/" className="self-center text-sm text-link underline">
           Back to overview
         </Link>
       </div>
@@ -520,7 +530,7 @@ export function Explorer() {
                       <td className="px-4 py-3">
                         <button
                           aria-pressed={selected === t.trace_id}
-                          className="text-left font-mono text-xs text-primary underline"
+                          className="text-left font-mono text-xs text-link underline"
                           onClick={() => setParams({ trace: t.trace_id })}
                         >
                           {t.method}{" "}

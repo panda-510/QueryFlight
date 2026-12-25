@@ -87,3 +87,7 @@ The strict timeline is **20 days total**, with five release milestones after Day
 Prefer complete, tested functionality over feature count. Simplify ambitious work without sacrificing security, correctness or usability; report schedule risk immediately and seek approval for a smaller working P0 implementation or explicit scope reduction when needed. Never expose incomplete functionality. No speculative abstractions or unnecessary dependencies.
 
 Acceptance requires runnable documented setup, real measurements with conditions/units/errors, explicit implementation status and verified evidence. The five-minute integration experience remains an unverified usability target. Days 1–8 were merged with owner approval. Day 9 generation is authorized for draft publication. Merge requires separate approval.
+
+## Day 16 authorized onboarding exception
+
+Start in Overview and choose database-only catalog inspection, API-only testing or in-process FastAPI and SQLAlchemy capture. Only the last path requires application code changes. Explore demo requires no external setup. Connections shows the local server and browser context. Settings supports cleanup. The [storage policy](SECURITY.md) defines what can resume after restart. The Day 15 freeze otherwise remains in force. Day 20 remains the deadline.

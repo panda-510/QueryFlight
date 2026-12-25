@@ -1,3 +1,23 @@
+# QueryFlight UI
+
+## Day 16 workspace standard
+
+This section supersedes the historical theme and navigation notes below. The shared shell has twelve routes grouped by workflow. Overview resumes or skips a three-path guide. Connections links live status to the existing editors. Settings includes local cleanup. Budgets remain part of Baselines. Dark is the initial palette. Use the header sun or moon button to change it. Both palettes set native color-scheme and the CodeMirror theme. Use semantic surfaces, foreground, input, link, focus, status and action tokens in frontend/src/index.css. Use the shared button, visible keyboard focus, native confirmation prompts and labeled controls. Avoid raw colors, nested main landmarks and page-specific shell padding. Use scrollable regions for wide data and the compact mobile navigation.
+
+## State and privacy
+
+| Lifetime | Data |
+| --- | --- |
+| Browser preferences | Theme, integration guide choice and visibility |
+| Local settings | Numeric workload settings, built-in SQL example index, applied trace method and status, page offset without free text, latest benchmark UUID |
+| Encrypted IndexedDB | Public templates and selected operation, profile details, request defaults, explicitly saved public SQL, recent measurements, comparison, budget and report |
+| Document memory | Unsaved SQL, endpoint URL, manual overrides, free-text filters and schema selection scoped to the observed profile generation |
+| Current form only | Credentials, request headers, parameter values and bodies. Re-enter private inputs after leaving the editor. |
+
+On refresh, re-enter private values. See [workspace storage and recovery](SECURITY.md). Use **Check last benchmark** to retrieve a retained run. A stale UUID cannot authorize a request. Profile selection and connection state come from the server. Refresh after another tab changes the active profile. Storage denial must leave the app usable. Browser-native dialogs and chart title tooltips follow the operating system.
+
+## Historical design notes
+
 # UI design system
 Professional developer console: light neutral canvas #F7F8FA, white surfaces, ink #172033, muted #64748B, accent #2563EB, semantic success #15803D, warning #A16207, error #B91C1C. Use accessible contrast, semantic CSS tokens and consistent 4/8px spacing. Typography: system sans with clear hierarchy, monospace for SQL and metrics. 8px radius, subtle borders, minimal shadows. No gradients, glass, excessive cards or decorative charts.
 Use shadcn/ui or existing component system, Tailwind if already suitable, Lucide icons, Recharts for meaningful charts. Do not introduce competing component libraries.

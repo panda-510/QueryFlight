@@ -109,7 +109,7 @@ One latest in-memory simulation, no automatic resume. Keep the page open to foll
 
 ## Day 12
 
-One local process, one pending preview, one latest HTTP result. Register a single IPv4 per exact origin. No automatic redirects, compressed response decoding or credential acquisition. The trusted local boundary does not authenticate other local processes. Query keys may be logged by the target. Dedicated HTTPS target interoperability and other application frameworks have not been independently verified. Vite's existing bundle advisory remains.
+One local process, one pending preview, one latest HTTP result. One IP is pinned per exact origin. Rotating IPv4 answer sets can require reauthorization. IPv6 and automatic failover remain unsupported. No automatic redirects, compressed response decoding or credential acquisition. The trusted local boundary does not authenticate other local processes. Query keys may be logged by the target. Loopback HTTPS trust and hostname checks passed with a temporary test certificate. Remote HTTPS interoperability and other application frameworks remain unverified. Vite's existing bundle advisory remains.
 
 ## Day 13 performance gates
 
@@ -118,3 +118,7 @@ Public labels require operator verification. Timing varies on shared runners. Tr
 ## Day 15 freeze
 
 The unconstrained varchar compatibility failure is resolved by 77d66a9. No open material acceptance defect remains in the tested environment. Use a 022 source checkout and private 0600 secrets. A 077 checkout can prevent the non-root container reading copied Python files. Keep ports free or use the documented overrides. Native Linux host-gateway, remote installations and human five-minute onboarding remain unverified. The Vite chunk and Starlette TestClient advisories remain non-blocking. There is no project license file. Do not advertise redistribution rights without an owner decision. See [acceptance](../evidence/day-15/README.md).
+
+## Day 16 UI boundaries
+
+The Vite Host mismatch was reproduced and corrected. The connection manager now waits for the server generation and offers retry on list failure. Unsaved SQL and manual endpoint URLs clear on reload. Only the server’s latest job can be retrieved by reference. Browser history includes completed runs observed by the UI. Browser storage can be denied, cleared or evicted. Different origins and profiles have separate caches. Avoid concurrent workspace editing in multiple tabs. The browser cannot recover a removed profile, expired authorization or credentials. Native confirmation dialogs use browser styling. No cross-browser or screen-reader certification is claimed.

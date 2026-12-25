@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import {read,save} from "@/lib/vault";
+import { drafts, readSetting, saveSetting, useUnloadWarning } from "@/lib/workspace";
+import { Theme } from "@/lib/theme";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { sql, PostgreSQL } from "@codemirror/lang-sql";
@@ -78,12 +81,20 @@ function FindingRow({ finding }: { finding: Finding }) {
   );
 }
 export function Analyzer() {
+  const theme = useContext(Theme);
   const location = useLocation();
   const candidate: unknown = location.state?.runtimeSql;
   const runtimeSql =
     typeof candidate === "string" && candidate.length <= 4096 ? candidate : "";
-  const [source, setSource] = useState(runtimeSql);
-  const [example, setExample] = useState("0");
+  const [source, setSource] = useState(() =>
+    runtimeSql || drafts.sql || examples[Number(readSetting("example", /^[1-4]$/))]?.sql || read<string>("publicSQL","")
+  );
+  const example = Math.max(0, examples.findIndex(item => item.sql === source)).toString();
+  useUnloadWarning(!!source && example === "0" && source !== runtimeSql);
+  useEffect(() => {
+    drafts.sql = source;
+    saveSetting("example", example === "0" ? "" : example);
+  }, [source, example]);
   const [showPlan, setShowPlan] = useState(false);
   const [databaseContext, setDatabaseContext] = useState<"managed_demo" | "external">("managed_demo");
   const [profile, setProfile] = useState<ProfileStatus | null>(null);
@@ -163,8 +174,8 @@ export function Analyzer() {
         PostgreSQL · Static analysis
       </p>
       <h1 className="text-3xl font-semibold tracking-tight">SQL Analyzer</h1>
-      {source.trim() && <Link className="text-sm underline" to="/experiments" state={{ query: source }}>Test this query on synthetic data</Link>}
-      {source.trim() && <Link className="ml-3 text-sm underline" to="/scale-lab" state={{ query: source }}>Compare scales</Link>}
+      {source.trim() && <Link className="text-sm underline" to="/experiments" onClick={() => { drafts.experiment = source; }}>Test this query on synthetic data</Link>}
+      {source.trim() && <Link className="ml-3 text-sm underline" to="/scale-lab" onClick={() => { drafts.scale = source; }}>Compare scales</Link>}
       {runtimeSql && (
         <p className="mt-4 rounded-md border bg-accent p-4 text-sm" role="note">
           Captured sanitized SQL · Runtime duration is an observation; findings
@@ -212,7 +223,7 @@ export function Analyzer() {
           </span>
         )}
         {databaseContext === "external" && !profile?.connected && (
-          <a className="text-sm text-primary underline" href="/database">Open Database Explorer</a>
+          <Link className="text-sm text-link underline" to="/database">Open Database Explorer</Link>
         )}
       </div>
       <section
@@ -234,7 +245,6 @@ export function Analyzer() {
               id="sql-example"
               value={example}
               onChange={(e) => {
-                setExample(e.target.value);
                 edit(examples[Number(e.target.value)].sql);
               }}
               className="max-w-full rounded-md border bg-card p-2 text-sm"
@@ -247,15 +257,17 @@ export function Analyzer() {
             </select>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2 px-5 py-2 text-xs text-muted-foreground">Custom edits stay in memory. Save only synthetic SQL without secrets.
+        <Button size="sm" variant="outline" disabled={!source} onClick={()=>{if(window.confirm("Save this public SQL in this browser, replacing any saved draft?"))void save("publicSQL",source)}}>Save public SQL</Button>
+        <Button size="sm" variant="ghost" onClick={()=>{if(window.confirm("Remove the saved SQL draft?"))void save("publicSQL",undefined)}}>Forget saved SQL</Button></div>
         <CodeMirror
           value={source}
           onChange={(value) => {
-            setExample("0");
             edit(value);
           }}
           extensions={editorExtensions}
           height="260px"
-          theme="light"
+          theme={theme}
           placeholder="Enter one PostgreSQL statement…"
           basicSetup={{
             lineNumbers: true,
@@ -374,7 +386,7 @@ export function Analyzer() {
             </div>
             <div className="rounded-lg border bg-card p-5">
               <h3 className="mb-3 text-sm font-semibold">Query fingerprint</h3>
-              <code className="block break-all text-xs text-primary">
+              <code className="block break-all text-xs text-link">
                 {result.fingerprint}
               </code>
               <p className="my-3 text-xs text-muted-foreground">

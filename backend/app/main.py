@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
+from app import grants
 from app.analysis.router import router as analysis_router
 from app.benchmarks import Benchmarks
 from app.benchmarks import router as benchmark_router
@@ -44,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.metadata_engine = metadata_engine(config)
         app.state.plan_engine = plan_engine(config)
         try:
+            grants.restore(app.state.benchmarks, app.state.metadata_engine)
             # Mounted ASGI apps do not receive lifespan automatically.
             async with runtime_demo.router.lifespan_context(runtime_demo):
                 yield
@@ -125,6 +127,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "/scale-lab",
             "/benchmarks",
             "/collections",
+            "/connections",
+            "/settings",
             "/experiments",
             "/baselines",
         ):

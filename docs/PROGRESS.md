@@ -138,3 +138,9 @@ Day 12 merged at 8b3747d. Day 13 adds offline budgets, browser comparison, runti
 ## Day 15 — feature freeze
 
 [Day 14 merged](https://github.com/panda-510/QueryFlight/pull/15) at c3a3450. [Independent acceptance](../evidence/day-15/README.md) verified database, HTTP, in-process tracing, sandbox and regression workflows with a pinned upstream application. The only runtime change was PostgreSQL varchar handling. Public contracts and MVP scope are frozen. Days 16–20 are reserved for release work.
+
+## Day 16 — UI consistency and compatibility
+
+Day 15 merged at 4790e4a. The owner authorized a narrow freeze exception. The Day 16 branch includes the HTTP DNS correction at 31b917b, a dark-first shared shell, scoped state retention, connection-loading recovery, same-origin Vite proxy correction and [browser evidence](../evidence/day-16/README.md). Day 20 remains the deadline. Merge requires separate approval. Day 17 has not started.
+
+The additional authorized Day 16 work extends [draft PR #17](https://github.com/panda-510/QueryFlight/pull/17) with three setup paths, grouped navigation, Connections, Settings, durable browser-approved origins and local workspace recovery. See the [restart checks and screenshots](../evidence/day-16/README.md) and [security model](SECURITY.md). Automated acceptance only. Await owner review before merge.

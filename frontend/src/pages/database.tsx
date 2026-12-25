@@ -1,4 +1,5 @@
 import { Connections } from "./connections";
+import { drafts } from "@/lib/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Database, RefreshCw, ShieldCheck, Unplug } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -99,10 +100,15 @@ export function DatabaseExplorer() {
           return;
         }
         setSchemas(result.items);
-        const firstSchema = result.items[0]?.name ?? "";
+        const saved = drafts.database;
+        const restore = saved.generation === next.generation && result.items.some(item => item.name === saved.schema);
+        const firstSchema = restore ? saved.schema : result.items[0]?.name ?? "";
+        const start = restore ? saved.offset : 0;
+        setOffset(start);
+        setSearch(restore ? saved.search : "");
         setSchema(firstSchema);
         if (firstSchema) {
-          const page = await getTables(firstSchema, next.generation, 0, controller.signal);
+          const page = await getTables(firstSchema, next.generation, start, controller.signal);
           if (controller.signal.aborted) return;
           if (page.generation !== result.generation) {
             setError("The active database changed. Refresh the explorer.");
@@ -125,6 +131,11 @@ export function DatabaseExplorer() {
       requestGeneration.current += 1;
     };
   }, []);
+
+  useEffect(() => {
+    if (!busy && status?.connected && schema)
+      drafts.database = {generation: status.generation, schema, offset, search};
+  }, [busy, status, schema, offset, search]);
 
   const visibleTables = useMemo(
     () => tables.filter((item) => item.name.toLowerCase().includes(search.toLowerCase())),
@@ -164,6 +175,8 @@ export function DatabaseExplorer() {
     if (!status?.connected) return;
     const current = ++detailGeneration.current;
     setSchema(value);
+    setTables([]);
+    setTotal(0);
     setOffset(0);
     setListingTruncated(false);
     setSelected(null);
@@ -188,7 +201,6 @@ export function DatabaseExplorer() {
   async function pageTo(next: number) {
     if (!status?.connected) return;
     const current = ++detailGeneration.current;
-    setOffset(next);
     setListingTruncated(false);
     setSelected(null);
     try {
@@ -198,6 +210,7 @@ export function DatabaseExplorer() {
         setError("The active database changed. Refresh the explorer.");
         return;
       }
+      setOffset(next);
       setTables(page.items);
       setTotal(page.total);
       setListingTruncated(page.truncated);
@@ -252,11 +265,11 @@ export function DatabaseExplorer() {
                 <div><dt className="text-xs text-muted-foreground">Database</dt><dd className="break-all font-mono">{status.database}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">PostgreSQL</dt><dd>{status.postgres_version ?? "Not verified"}</dd></div>
               </dl>
-            ) : (
+            ) : status ? (
               <p className="mt-2 text-sm text-muted-foreground">
                 Credentials required. Add a development connection above.
               </p>
-            )}
+            ) : null}
             {status?.configured && !status.connected && <p className="mt-2 text-sm">Disconnected</p>}
             {status?.connected && (
               <p className="mt-3 flex items-center gap-2 text-sm text-success" role="status">
@@ -282,7 +295,7 @@ export function DatabaseExplorer() {
             </Button>
           </div>
         </div>
-        {busy === "load" && <p role="status" className="mt-4 text-sm text-muted-foreground">Loading configured database status…</p>}
+        {busy === "load" && <p role="status" className="loading mt-4 text-sm text-muted-foreground">Loading configured database status…</p>}
         {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
         {notice && <p role="status" className="mt-4 text-sm text-success">{notice}</p>}
         <p className="mt-4 border-t pt-4 text-xs leading-5 text-muted-foreground">

@@ -96,7 +96,7 @@ The first command exits 0. The second deliberately exits 5 because the same p95 
 
 ## Security and limits
 
-- Keep the unauthenticated dashboard on loopback and isolate container networks. One process shares up to five temporary profiles, one active external pool and eight dynamic HTTP origins. Registration requires one verified IPv4 destination.
+- Keep the unauthenticated dashboard on loopback and isolate container networks. One process shares up to five temporary profiles, one active external pool and eight dynamic HTTP origins. HTTP origins can resolve to [multiple IPv4 addresses](docs/API_BENCHMARKING.md), with one verified destination per run. PostgreSQL still requires one stable IPv4 answer.
 - PostgreSQL is the only supported target database. SQLite stores local application metadata. Database-only workflows read catalogs and optional estimated plans. Only the private sandbox runs measured SQL experiments.
 - Secrets are supplied at runtime. Do not put credentials in URLs, public IDs, descriptions, screenshots or issue reports. Browser collections disappear on reload. Temporary server registrations disappear on restart. The operator environment is separate.
 - No automatic OAuth login, Postman script execution, universal SDK or cross-process trace collection. See [networking and limitations](docs/EXTERNAL_INTEGRATION.md). Linux host-gateway and remote installations remain unverified.

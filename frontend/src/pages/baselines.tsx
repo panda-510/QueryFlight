@@ -1,3 +1,5 @@
+import { read, save } from "@/lib/vault";
+
 import { useState, useEffect } from "react";
 import { Download, GitCompareArrows, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -98,8 +100,19 @@ function limits(r: Rule) {
     .join(" · ");
 }
 export function Baselines() {
+  const runs = read<{ id: string; plan: { endpoint_id: string } }[]>(
+    "runs",
+    [],
+  );
+  const [history, setHistory] = useState(runs);
+  const [scale, setScale] = useState(() => read<unknown>("scale", null));
+  const [experiment, setExperiment] = useState(() =>
+    read<unknown>("experiment", null),
+  );
   const [cap, setCap] = useState<Cap>();
-  const [sources, setSources] = useState<Partial<Record<Slot, Sample>>>({});
+  const [sources, setSources] = useState<Partial<Record<Slot, Sample>>>(() =>
+    read("comparison", {}),
+  );
   const [context, setContext] = useState<Context>({
     workload: "",
     dataset: "",
@@ -110,13 +123,18 @@ export function Baselines() {
   const [traces, setTraces] = useState<{ trace_id: string; route: string }[]>(
     [],
   );
-  const [budget, setBudget] = useState<Budget>({
-    version: "qf-budget-1",
-    id: "policy-v1",
-    rules: {},
-  });
+  const [budget, setBudget] = useState<Budget>(() =>
+    read<Budget>("budget", {
+      version: "qf-budget-1",
+      id: "policy-v1",
+      rules: {},
+    }),
+  );
+
   const [check, setCheck] = useState<Check>();
-  const [report, setReport] = useState<Report>();
+  const [report, setReport] = useState<Report | undefined>(() =>
+    read("gate", undefined),
+  );
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -144,6 +162,7 @@ export function Baselines() {
     setNote("");
     setCheck(undefined);
     setReport(undefined);
+    void save("gate", undefined);
     setError("");
   }
   async function run(fn: () => Promise<void>) {
@@ -164,7 +183,7 @@ export function Baselines() {
       setBusy(false);
     }
   }
-  function select(slot: Slot, value?: Sample) {
+  async function select(slot: Slot, value?: Sample) {
     if (
       slot === "baseline" &&
       sources.baseline &&
@@ -174,7 +193,9 @@ export function Baselines() {
     )
       return;
     reset();
-    setSources({ ...sources, [slot]: value });
+    const next = { ...sources, [slot]: value };
+    await save("comparison", next);
+    setSources(next);
   }
   function file(label: string, load: (text: string) => Promise<void>) {
     return (
@@ -201,6 +222,7 @@ export function Baselines() {
   function update(next: Budget) {
     reset();
     setBudget(next);
+    void save("budget", next);
   }
   function change(k: string, r?: Rule) {
     const rules = { ...budget.rules };
@@ -218,12 +240,89 @@ export function Baselines() {
         <h1 className="text-3xl font-semibold tracking-tight">Baselines</h1>
         <p className="mt-2 text-muted-foreground">
           Compare completed runs against a reviewed reference. Keep public
-          labels free of secrets. Export before leaving this page.
+          labels free of secrets. Selections and policy resume in this browser.
+          Export to share or archive.
         </p>
       </header>
-      {!cap && !error && <p role="status">Loading measurements…</p>}
+      {(history.length > 0 || !!scale || !!experiment) && (
+        <details className={box}>
+          <summary className="cursor-pointer font-semibold">
+            Saved results · this browser
+          </summary>
+          <p className="my-3 text-muted-foreground">
+            The last ten completed HTTP runs can be selected under Measurement.
+            Export the latest scale result to import it below. The latest
+            experiment summary is for reference only.
+          </p>
+          {history.map((r) => (
+            <div key={r.id} className="flex flex-wrap items-center gap-2 py-1">
+              <span className="mr-auto">
+                {r.plan.endpoint_id} · {r.id.slice(0, 8)}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => download("http-" + r.id, r)}
+              >
+                Export run
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Remove this saved run? Existing comparisons stay unchanged.",
+                    )
+                  ) {
+                    const next = history.filter((item) => item !== r);
+                    setHistory(next);
+                    void save("runs", next);
+                    if (trace === "saved-" + r.id) setTrace("");
+                  }
+                }}
+              >
+                Remove run
+              </Button>
+            </div>
+          ))}
+          {!!scale && (
+            <Button variant="outline" onClick={() => download("scale", scale)}>
+              Export last scale result
+            </Button>
+          )}
+          {!!experiment && (
+            <Button
+              variant="outline"
+              onClick={() => download("experiment", experiment)}
+            >
+              Export last index comparison
+            </Button>
+          )}
+          {(!!experiment || !!scale) && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                if (window.confirm("Clear saved sandbox results?")) {
+                  setExperiment(null);
+                  setScale(null);
+                  void save("experiment", undefined);
+                  void save("scale", undefined);
+                }
+              }}
+            >
+              Clear sandbox results
+            </Button>
+          )}
+        </details>
+      )}
+      {!cap && !error && (
+        <p role="status" className="loading">
+          Loading measurements…
+        </p>
+      )}
       <fieldset disabled={busy || !cap} className="min-w-0 space-y-5">
-        <section className={box}>
+        <section id="measurements" className={box}>
           <h2 className="text-lg font-semibold">01 · Choose measurements</h2>
           <details open={!ready} className="my-4">
             <summary className="cursor-pointer font-medium">
@@ -260,6 +359,11 @@ export function Baselines() {
                     ? "Latest completed HTTP benchmark"
                     : "No completed HTTP benchmark available"}
                 </option>
+                {history.map((r) => (
+                  <option key={r.id} value={"saved-" + r.id}>
+                    Saved · {r.plan.endpoint_id} · {r.id.slice(0, 8)}
+                  </option>
+                ))}
                 {traces.map((t) => (
                   <option value={t.trace_id} key={t.trace_id}>
                     {t.route} · {t.trace_id.slice(0, 8)}
@@ -313,7 +417,15 @@ export function Baselines() {
                             slot,
                             await api<Sample>("create", {
                               context,
-                              ...(trace ? { trace } : { job: cap?.latest }),
+                              ...(trace.startsWith("saved-")
+                                ? {
+                                    result: history.find(
+                                      (r) => r.id === trace.slice(6),
+                                    ),
+                                  }
+                                : trace
+                                  ? { trace }
+                                  : { job: cap?.latest }),
                             }),
                           ),
                         )
@@ -343,7 +455,7 @@ export function Baselines() {
                   </div>
                   {file("Import " + slot, async (text) => {
                     const raw = JSON.parse(text);
-                    select(
+                    await select(
                       slot,
                       ["qf-http-1", "qf-scale-1"].includes(raw?.version)
                         ? await api<Sample>(
@@ -362,7 +474,7 @@ export function Baselines() {
             })}
           </div>
         </section>
-        <section className={box}>
+        <section id="budget" className={box}>
           <h2 className="text-lg font-semibold">
             02 · Set performance budgets
           </h2>
@@ -510,8 +622,10 @@ export function Baselines() {
             onClick={() =>
               run(async () => {
                 setReport(undefined);
+                void save("gate", undefined);
                 const r = await api<Report>("evaluate", { ...sources, budget });
                 setCheck(r.compatibility);
+                await save("gate", r);
                 setReport(r);
               })
             }

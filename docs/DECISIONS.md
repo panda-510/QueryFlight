@@ -119,3 +119,9 @@ Promote the already locked HTTPX dependency to runtime. Use the direct asynchron
 ## Day 13 performance gates
 
 Use explicit public workload, dataset, environment and revision labels because qf-http-1 deliberately omits private request configuration. Preserve one report in service memory. Baselines are reviewed portable snapshots, never automatically promoted.
+
+## Day 16 · Local workspace and approval boundary
+
+The owner extended the freeze exception to onboarding and persistence. Keep authority in the existing server and SQLite volume. Compare all IPv4 answers before use and expire changed registrations. Persist only after explicit inspection and confirmation. Require separate confirmation for writes and for 1,000 or more requests counting warm-ups. This conservative threshold leaves the existing 10,000 measured request cap unchanged.
+
+Use browser-native IndexedDB and Web Crypto for reduced workspace artifacts. Do not introduce a password manager or an account service. Reuse the database and collection editors from Connections. Keep explicit exports for portable review and CI. See [security](SECURITY.md).

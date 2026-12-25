@@ -21,7 +21,7 @@ Authoritative owner-approved schedule as of 2026-12-25. Day 15 closes feature de
 | 13 | Performance budgets and CI/CD regression gates | Completed via [PR #14](https://github.com/panda-510/QueryFlight/pull/14) — compatible saved baselines, configurable budgets and a verified GitHub Actions gate; complete CLI regression flow. Cross-branch comparison and GitLab integration are optional P1. |
 | 14 | Integration workflows and developer onboarding | [Merged via PR #15](https://github.com/panda-510/QueryFlight/pull/15) — dynamic PostgreSQL UI with host, port, database, credentials and TLS, Swagger/OpenAPI and Postman imports, external onboarding |
 | 15 | Product integration, UI polish and feature freeze | [Independent application acceptance and feature freeze](../evidence/day-15/README.md) — PostgreSQL, authenticated API, tracing, synthetic experiments and budget controls |
-| 16 | Comprehensive functional and integration testing | Planned — verify completed workflows and regressions; fix defects only |
+| 16 | Comprehensive functional and integration testing | Owner-approved UI consistency, guided setup, grouped navigation, connection management, persistent workspace and API approvals, integration compatibility and regression verification. See [Day 16](../evidence/day-16/README.md) |
 | 17 | Security review and performance verification | Planned — verify masking, authorization, isolation, bounds and reproducible measurements; fix defects only |
 | 18 | Docker packaging and installation verification | Planned — verify release artifacts, fresh installation and prepared offline runtime; no new features |
 | 19 | Documentation, demonstration and Codex evidence pack | Planned — reconcile supported capabilities, limitations, actual runs and submission links |
@@ -37,7 +37,7 @@ Authoritative owner-approved schedule as of 2026-12-25. Day 15 closes feature de
 - If a mandatory capability becomes infeasible, propose a smaller complete implementation or explicit scope reduction for owner approval. Do not silently drop P0, move it after the freeze or extend the deadline.
 - Masking, authorization, least privilege, bounded execution and cleanup apply throughout, not just on Day 17. Day 8 supplies an isolated schema-only PostgreSQL sandbox; Day 9 adds bounded synthetic data. Day 6 plans remain estimates, not measured results.
 - Index/scale experiments need a minimal internal benchmark executor and matching workload metadata by Days 10–11. Day 12 adds the user-facing CLI and basic API-only workflow; avoid duplicating benchmark logic. Day 13 adds budget/regression evaluation to that CLI.
-- Publication and release still follow repository approval rules. Day 15 permits merging after all acceptance and CI gates pass. Stop before Day 16.
+- Publication and release still follow repository approval rules. The Day 16 exception covers UI consistency, UX, frontend state, confirmed compatibility defects, guided integration paths, connection management, persistent workspace, saved origins and security regression coverage. Preserve the previously authorized HTTP DNS exception. Stop at the Day 16 draft PR for review and merge approval. Do not begin Day 17.
 
 ## Feasibility and evidence
 

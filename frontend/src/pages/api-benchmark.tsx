@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  drafts,
+  readSetting,
+  saveSetting,
+  useUnloadWarning,
+} from "@/lib/workspace";
 import { library } from "@/lib/imported";
 import { Activity, Download, Play, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -57,6 +63,7 @@ type Plan = {
   confirmation_required: boolean;
 };
 type Report = {
+  plan: Omit<Plan, "id" | "origin"> & { endpoint_id: string };
   id: string;
   state: string;
   reason?: string;
@@ -73,7 +80,7 @@ const post = <T,>(path: string, body: unknown) =>
     headers: { "X-QueryFlight": "1" },
     body: JSON.stringify(body),
   });
-const panel = "min-w-0 rounded-xl border bg-card p-5 space-y-4";
+const panel = "min-w-0 rounded-lg border bg-card p-5 space-y-4";
 const input =
   "mt-1.5 block w-full min-w-0 rounded-md border bg-background px-3 py-2 font-normal";
 const number = (n?: number | null) => (n == null ? "—" : n.toFixed(2));
@@ -288,13 +295,41 @@ const defaults = {
   rate: "",
   expected: "200",
 };
+const workloadFields = [
+  "requests",
+  "concurrency",
+  "warmup",
+  "timeout",
+  "seconds",
+  "rate",
+] as const;
+const numeric = /^\d{1,5}(?:\.\d{1,5})?$/;
+function workload(form?: typeof defaults) {
+  const values = { ...defaults };
+  for (const key of workloadFields) {
+    values[key] = form ? form[key] : readSetting(key, numeric, defaults[key]);
+  }
+  return values;
+}
+import { read, save } from "@/lib/vault";
+async function rememberRun(job: Report) {
+  if (job.state !== "completed") return;
+  const history = read<Report[]>("runs", []);
+  if (!history.some((r) => r.id === job.id))
+    await save("runs", [job, ...history].slice(0, 10));
+}
 export function ApiBenchmark() {
   const [form, setForm] = useState(() => {
     const pending = library.pending;
-    if (!pending) return defaults;
+    if (!pending)
+      return {
+        ...workload(),
+        ...drafts.endpoint,
+        ...read("requestDefaults", {}),
+      };
     const { op, base, id } = pending;
     return {
-      ...defaults,
+      ...workload(),
       id,
       name: op.name,
       method: op.method,
@@ -312,6 +347,35 @@ export function ApiBenchmark() {
   useEffect(() => {
     library.pending = undefined;
   }, []);
+  useEffect(() => {
+    const { id, name, url, method, kind, environment, content_type, expected } =
+      form;
+    drafts.endpoint = {
+      id,
+      name,
+      url,
+      method,
+      kind,
+      environment,
+      content_type,
+      expected,
+    };
+    void save("requestDefaults", {
+      method,
+      environment,
+      content_type,
+      kind,
+      expected: /^\d{3}(, *\d{3})*$/.test(expected) ? expected : "200",
+    });
+    for (const key of workloadFields)
+      saveSetting(key, numeric.test(form[key]) ? form[key] : "");
+  }, [form]);
+  useUnloadWarning(
+    !!(form.value || form.body || form.headers || form.query || form.username),
+  );
+  const [previous, setPrevious] = useState(() =>
+    readSetting("run", /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/),
+  );
   const unresolved = [
     ...new Set(
       [form.url, form.path, form.headers, form.query, form.body].flatMap(
@@ -358,7 +422,8 @@ export function ApiBenchmark() {
     const timer = setTimeout(
       () =>
         request<Report>(base + "/" + job.id, { signal: ctrl.signal })
-          .then((next) => {
+          .then(async (next) => {
+            await rememberRun(next);
             if (!ctrl.signal.aborted) {
               setJob(next);
               setError("");
@@ -370,6 +435,8 @@ export function ApiBenchmark() {
               if (e.message.includes("unavailable")) {
                 setJob(undefined);
                 setPlan(undefined);
+                setPrevious("");
+                saveSetting("run", "");
               } else setJob({ ...job });
             }
           }),
@@ -380,13 +447,59 @@ export function ApiBenchmark() {
       ctrl.abort();
     };
   }, [active, job, busy, error]);
+  async function resume() {
+    if (busy || !previous) return;
+    setBusy("Checking retained result");
+    setError("");
+    try {
+      const data = await request<Report>(base + "/" + previous);
+      if (data.id !== previous || !data.plan)
+        throw Error("Result unavailable.");
+      setPlan({ ...data.plan, id: data.id, origin: "" });
+      await rememberRun(data);
+      setJob(data);
+      setConfirm(false);
+    } catch (cause) {
+      const message =
+        cause instanceof Error ? cause.message : "Could not load this run.";
+      if (message.includes("unavailable")) {
+        setPrevious("");
+        saveSetting("run", "");
+      }
+      setError(message);
+    } finally {
+      setBusy("");
+    }
+  }
   async function action(mode: "Checking" | "Starting" | "Cancelling") {
+    if (busy) return;
     setError("");
     setBusy(mode);
     try {
       if (mode === "Checking") {
         setPlan(undefined);
         setConfirm(false);
+        if (
+          !Number.isInteger(Number(form.requests)) ||
+          Number(form.requests) < 1 ||
+          Number(form.requests) > 10000
+        )
+          throw Error("Request count must be a whole number from 1 to 10,000.");
+        if (
+          !Number.isInteger(Number(form.concurrency)) ||
+          Number(form.concurrency) < 1 ||
+          Number(form.concurrency) > 50
+        )
+          throw Error("Concurrency must be a whole number from 1 to 50.");
+        const codes = form.expected.split(",").map((value) => value.trim());
+        if (
+          codes.length > 32 ||
+          new Set(codes).size !== codes.length ||
+          !codes.every((value) => /^[2-5]\d{2}$/.test(value))
+        )
+          throw Error(
+            "Use up to 32 unique HTTP status codes from 200 to 599, separated by commas.",
+          );
         const {
           id,
           name,
@@ -420,7 +533,7 @@ export function ApiBenchmark() {
           body: write ? form.body : "",
           content_type,
           timeout: Number(form.timeout),
-          expected: form.expected.split(",").map(Number),
+          expected: codes.map(Number),
         };
         setPlan(
           await post<Plan>("/preview", {
@@ -441,13 +554,16 @@ export function ApiBenchmark() {
             start ? { confirm } : {},
           ),
         );
-        if (start)
+        if (start) {
+          saveSetting("run", plan.id);
+          setPrevious(plan.id);
           setForm({
-            ...defaults,
+            ...workload(form),
             id: form.id,
             name: form.name,
             method: form.method,
           });
+        }
       }
     } catch (e) {
       setError((e as Error).message);
@@ -456,17 +572,31 @@ export function ApiBenchmark() {
     }
   }
   return (
-    <div className="max-w-5xl space-y-5 text-sm [overflow-wrap:anywhere]">
-      <h1 className="text-3xl font-semibold tracking-tight">API Benchmark</h1>
-      <p className="flex items-center gap-2 text-muted-foreground">
-        <Activity size={18} className="shrink-0" />
-        HTTP only · No SQL attribution. The target uses its own database. Even
-        GET requests may have side effects.
-      </p>
+    <div className="min-w-0 space-y-5 text-sm [overflow-wrap:anywhere]">
+      <header>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          API-only mode
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">API Benchmark</h1>
+        <p className="mt-3 flex items-center gap-2 text-sm leading-6 text-muted-foreground">
+          <Activity size={18} className="shrink-0" />
+          HTTP only · No SQL attribution. The target uses its own database. Even
+          GET requests may have side effects.
+        </p>
+      </header>
+      {!job && previous && !plan && (
+        <Button variant="outline" disabled={!!busy} onClick={resume}>
+          Check last benchmark
+        </Button>
+      )}
       {!job && (
         <fieldset disabled={!!busy} className="min-w-0 space-y-5">
           <section className={panel}>
             <h2 className="text-lg font-semibold">Endpoint</h2>
+            <p className="text-muted-foreground">
+              Workload limits resume in this browser. Re-enter private inputs
+              after navigation. Validate the endpoint before each run.
+            </p>
             <div className="grid gap-3 sm:grid-cols-3">
               <label>
                 Display name
@@ -628,7 +758,11 @@ export function ApiBenchmark() {
                     {...bind(k)}
                     min={min}
                     max={max}
-                    step="any"
+                    step={
+                      ["requests", "concurrency", "warmup"].includes(k)
+                        ? 1
+                        : "any"
+                    }
                     placeholder="Unpaced"
                   />
                 </label>
@@ -642,6 +776,11 @@ export function ApiBenchmark() {
               Up to 10,000 measured requests · 50 concurrent · 300 s · 16 KiB
               request · 1 MiB response. Use only approved test applications.
             </p>
+            {!form.url.trim() && (
+              <p className="text-muted-foreground">
+                Enter an endpoint URL to enable preview.
+              </p>
+            )}
             {unresolved.length > 0 && (
               <p role="status" className="text-warning">
                 Replace unresolved variables in the fields above ·{" "}
@@ -667,11 +806,13 @@ export function ApiBenchmark() {
       {plan && (
         <section className={panel}>
           <h2 className="font-semibold text-success">
-            Registered origin · {plan.method} {plan.origin}
+            {job ? "Benchmark result" : "Registered origin"} · {plan.method}{" "}
+            {plan.origin}
           </h2>
           <p>
-            {form.name} · {plan.requests} requests · concurrency{" "}
-            {plan.concurrency} · {plan.warmup} warm-up · {plan.seconds} s limit
+            {job?.plan?.endpoint_id ?? form.name} · {plan.requests} requests ·
+            concurrency {plan.concurrency} · {plan.warmup} warm-up ·{" "}
+            {plan.seconds} s limit
           </p>
           {!job ? (
             <>
@@ -682,8 +823,8 @@ export function ApiBenchmark() {
                     checked={confirm}
                     onChange={(e) => setConfirm(e.target.checked)}
                   />{" "}
-                  I authorize repeated requests that may change target data,
-                  including warm-ups.
+                  I authorize this volume of repeated requests that may change
+                  target data, including warm-ups.
                 </label>
               )}
               <Button
@@ -698,6 +839,11 @@ export function ApiBenchmark() {
             <>
               <p role="status">
                 Benchmark · {job.state} · {number(job.elapsed)} s {job.reason}
+              </p>
+              <p className="tabular-nums text-muted-foreground">
+                {job.measured.completed} / {plan.requests} measured ·{" "}
+                {job.measured.in_flight} in flight · {job.measured.failed}{" "}
+                failed
               </p>
               <progress
                 className="w-full accent-primary"
@@ -732,9 +878,17 @@ export function ApiBenchmark() {
       )}
       {job && <Results report={job} />}
       {job?.state === "completed" && (
-        <Button asChild>
-          <Link to="/baselines">Compare in Baselines</Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild>
+            <Link to="/baselines">Compare in Baselines</Link>
+          </Button>
+          <Link className="text-link" to="/baselines#measurements">
+            Save a baseline
+          </Link>
+          <Link className="text-link" to="/baselines#budget">
+            Configure a regression budget
+          </Link>
+        </div>
       )}
     </div>
   );
