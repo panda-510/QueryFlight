@@ -94,3 +94,9 @@ Run the complete Compose backend suite. The HTTP tests start an independent loop
 ## Day 13 performance gates
 
 Run the regular Compose test and browser suites plus [the isolated gate controls](CI_INTEGRATION.md). The example requires the api-demo fixture. Never run the harness on a shared application. The browser checks use live completed traces and a real downloaded report.
+
+## Day 16 UI and integration
+
+Use the disposable database-demo and api-demo profiles described above. Run the packaged application on port 8000. In frontend run npm ci, npm run lint, npm run typecheck, npm run build and PLAYWRIGHT_BASE_URL=http://localhost:8000 npm run test:e2e. Set QF_CAPTURE_UI=1 only to regenerate the ten desktop and ten mobile route screenshots. Older tests also write their original evidence paths, so use a disposable checkout for capture.
+
+For development run npm run dev -- --port 5196 --strictPort in frontend. In a second terminal there run PLAYWRIGHT_BASE_URL=http://127.0.0.1:5196 npx playwright test tests/workspace.spec.ts. Vite preserves the incoming Host for /api. Use the same local origin for the page and its relative API requests. Never rewrite an arbitrary Origin to satisfy the backend.

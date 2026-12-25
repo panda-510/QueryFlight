@@ -1,3 +1,22 @@
+# QueryFlight UI
+
+## Day 16 workspace standard
+
+This section supersedes the historical theme and navigation notes below. The shared shell has ten routes. Budgets are part of Baselines. There is no separate Settings page. Dark is the initial palette. Use the header sun or moon button to change it. Both palettes set native color-scheme and the CodeMirror theme. Use semantic surfaces, foreground, input, link, focus, status and action tokens in frontend/src/index.css. Use the shared button, visible keyboard focus, native confirmation prompts and labeled controls. Avoid raw colors, nested main landmarks and page-specific shell padding. Use scrollable regions for wide data and the compact mobile navigation.
+
+## State and privacy
+
+| Lifetime | Data |
+| --- | --- |
+| Local preference | Dark or light only |
+| Tab session | Numeric workload settings, built-in SQL example index, applied trace method and status, page offset without free text, latest benchmark UUID |
+| Document memory | Custom SQL, selected collection and operation, public endpoint configuration, free-text filters and schema selection scoped to the observed profile generation |
+| Current form only | Credentials, request headers, parameter values and bodies. Re-enter private inputs after leaving the editor. Export a reviewed budget before leaving Baselines. |
+
+On refresh, reload private collection templates from their source. Use **Check last benchmark** to retrieve a retained run. A stale UUID cannot authorize a request. Profile selection and connection state come from the server. Refresh after another tab changes the active profile. Storage denial must leave the app usable. Browser-native dialogs and chart title tooltips follow the operating system.
+
+## Historical design notes
+
 # UI design system
 Professional developer console: light neutral canvas #F7F8FA, white surfaces, ink #172033, muted #64748B, accent #2563EB, semantic success #15803D, warning #A16207, error #B91C1C. Use accessible contrast, semantic CSS tokens and consistent 4/8px spacing. Typography: system sans with clear hierarchy, monospace for SQL and metrics. 8px radius, subtle borders, minimal shadows. No gradients, glass, excessive cards or decorative charts.
 Use shadcn/ui or existing component system, Tailwind if already suitable, Lucide icons, Recharts for meaningful charts. Do not introduce competing component libraries.
