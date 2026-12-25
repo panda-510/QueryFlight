@@ -53,7 +53,7 @@ The qf-http-1 result includes the public endpoint ID, method, environment label,
 | Response | Accept up to 8 KiB headers and 1 MiB raw body. Stream without decompression, reject unsupported encodings and oversized or incomplete responses. Observed bytes can include the final chunk crossing the limit |
 | Isolation | One job shares the mutation permit with sandbox generation, simulation, deletion and index trials. No queue or distributed workers |
 
-A fixed asynchronous worker pool issues closed-loop requests. Each worker waits for completion before taking another request. Concurrency is a ceiling on outstanding operations, not simulated user count. A shared monotonic rate gate spaces starts. Warm-ups and measured requests use the same pool and separate counters. No host cache flush or forced connection reset.
+A fixed asynchronous worker pool issues closed-loop requests. Each worker waits for completion before taking another request. Concurrency is a ceiling on outstanding operations, not simulated user count. A shared monotonic rate gate spaces starts. Each worker keeps its own one-connection transport across warm-up and measurement. The two phases have separate counters. No host cache flush or forced connection reset.
 
 Latency starts after rate admission and includes pool wait, connection and TLS establishment when needed, transfer and bounded consumption. All finished attempts including timeouts, network failures and unexpected statuses contribute. Cancelled and never-started work is excluded. Nearest rank takes sorted sample number ceil(p × n / 100), counting from one. Empty samples give null. Fewer than 100 samples warrant particular caution for p95 and p99. Measured counts through 10,000 retain exact samples. Larger plans estimate ranks with bounded histograms as described below. The export contains summaries only.
 
@@ -76,6 +76,7 @@ First get permission for the service, total, concurrency, rate and side effects.
 
 | Preset | Measured requests | Workers | Max starts/s | Deadline |
 | --- | ---: | ---: | ---: | ---: |
+| Single request | 1 | 1 | 1 | 60 s |
 | Quick test | 100 | 2 | 10 | 60 s |
 | Light load | 1,000 | 4 | 25 | 120 s |
 | Moderate load | 10,000 | 6 | 50 | 600 s |
@@ -94,3 +95,9 @@ These are configurable ceilings. Confirm capacity with the operator. A cap space
 ### Navigation and recovery
 
 The server owns one live job. The initiating browser stores a UUID and retrieves its status on return without submitting a new start. Refresh or closing a tab does not cancel work. Return on the same origin before another job replaces it. Storage denial or eviction can remove the reference. Use the CLI with the job ID for independent status or cancellation. A server restart ends work and loses the live job. Completed results observed by the UI can be selected in Baselines even after restart. Use Export JSON before starting another job for a portable copy. See [browser storage](SECURITY.md).
+
+## Validate one request
+
+Use **Single request** for a live status check. The preset sets one request, one worker, zero warm-ups and a 60-second deadline. Select expected statuses first. Preview validates locally and checks destination policy and DNS. Start sends the call and reports status, bytes, outcome and timing. QueryFlight discards the response content. One observation cannot characterize tail latency. Confirm every write even for this preset.
+
+For a disposable service use JSON `{"label":"trial-{{qf:sequence}}"}`, text `trial-{{qf:sequence}}` or URL-encoded form `label=trial-{{qf:sequence}}`. Use the literal token inside a JSON string. The body-only counter starts at 1 and includes warm-ups. Each occurrence in a request gets the same decimal ordinal. Arrival and completion order can differ. Values restart for each run. Use a fresh prefix or reset the disposable dataset before repeating a write. Assign a new public workload ID for changed payload semantics. Enter path and query parameters and custom headers separately as JSON maps. No scripts or random generator run.

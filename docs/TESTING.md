@@ -127,3 +127,7 @@ output=$(mktemp -d)
 ```
 
 Repeat in another empty directory with `--workers 1 --timeout 30` for the single-worker control. The verifier writes both files before asserting that the fixture received every request and that all succeeded. Preserve failed trials too. See [recorded measurements](../evidence/day-17/README.md).
+
+### HTTP method and configuration verification
+
+Run `docker compose --profile test run --build --rm test uv run --frozen pytest -q tests/test_crud_http.py tests/test_http_benchmark.py` in the configured disposable project. The CRUD test requires RUN_POSTGRES_TESTS=1 and queryflight_test. It starts an independent HTTP receiver and a separate loopback management listener, executes the CLI in subprocesses, checks actual inserts and mutations and closes the PostgreSQL session to discard its temporary table. It uses no persistent application tables. The packaged Playwright suite covers the single-request preset and private-field clearing.

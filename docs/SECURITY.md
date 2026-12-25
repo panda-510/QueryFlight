@@ -19,3 +19,7 @@ Browser data is scoped to the exact site and browser profile. localhost, 127.0.0
 ## Day 17 workload limits
 
 Explicit confirmation covers writes at every size and any workload of at least 1,000 attempts counting warm-ups. One million combined attempts, 50 workers, four hours overall and 30 seconds per request are hard bounds. A rate cap is optional. No preset is safe for every endpoint. Use controlled local fixtures for large verification. Authorization, full-set DNS validation and TLS checks still apply before each trial. A live trial never resolves a replacement destination. The workspace retains job references and public results only. Raw Retry-After values, response content and sensitive target inputs stay out of exports.
+
+### Day 17 HTTP configuration review
+
+Single-request validation goes through the same preview, pin revalidation, explicit write confirmation and limits as larger trials. Workers share the verified TLS context and each owns a reusable one-connection transport. Retries, redirects and destination failover remain disabled. The only generated value is a decimal request ordinal substituted for `{{qf:sequence}}` in the bounded body. The token is longer than the largest replacement. It cannot interpolate environment variables or change the destination, headers or credentials. Never use predictable ordinals as secrets. A write can take effect even if the client times out or cancels. Verify effects independently before any repeat. See [local CRUD and privacy checks](../evidence/day-17/HTTP.md).

@@ -1,5 +1,7 @@
 # Day 17 HTTP verification
 
+See the [HTTP completion review](HTTP.md) for independent PostgreSQL CRUD, timeout diagnostics and the successful ten-worker million-request rerun. The following original trials predate the transport correction.
+
 [Reproduce the trials](../../docs/TESTING.md) with the [loopback verifier](../../backend/scripts/verify_http_scale.py). Each fresh client used the QueryFlight engine and a separate asyncio HTTP/1.1 receiver on an ephemeral loopback port. The harness supplied the lifecycle semaphore directly. No browser or Docker overhead is included in these engine trials. Apple Silicon, 16 GB RAM, macOS 27.0.1, Python 3.12.16 and HTTPX 0.29.0. No warm-ups, pacing, retry or TLS. GET /ok returns two bytes. Deadline 3,600 seconds. Other development activity shared this machine.
 
 ## Outcomes

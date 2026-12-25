@@ -148,3 +148,7 @@ The additional authorized Day 16 work extends [draft PR #17](https://github.com/
 ## Day 16 complete and Day 17 verification
 
 [PR #17](https://github.com/panda-510/QueryFlight/pull/17) merged into develop at 1e699b5 with seven successful checks on c6cd5ea. Day 17 adds bounded HTTP aggregation, paced workload presets, explicit workload approval, outcome-specific reporting and recovery of an active benchmark across navigation. See [measured workloads and browser evidence](../evidence/day-17/README.md). Day 17 requires separate merge approval. Day 18 has not started.
+
+## Day 17 HTTP completion review
+
+[PR #18](https://github.com/panda-510/QueryFlight/pull/18) includes a live single-request preset and body-only request ordinals. All seven CLI methods reached a disposable independent PostgreSQL application. Isolated worker transports resolved reproduced client-side lock contention in the ten-worker million-call control. See [method evidence and original timeout diagnostics](../evidence/day-17/HTTP.md). Owner approval remains pending. Stop before Day 18.

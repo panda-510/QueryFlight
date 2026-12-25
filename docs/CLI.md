@@ -75,3 +75,7 @@ The first command drives actual CLI subprocesses, including interruption. The se
 ## Day 13 performance gates
 
 Use [baseline create, validation, compare and gate](CI_INTEGRATION.md) offline with reviewed files. Exit 5 means required failure and 6 means incompatible or insufficient evidence.
+
+### Single requests and write methods
+
+The URL shortcut uses GET. For GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS set `endpoint.method` in a workload JSON file. Set `warmup` to zero and run `./queryflight benchmark workload.json --requests 1 --concurrency 1`. Add `--confirm` only after checking the target and write effects. Preview alone sends no endpoint request. The CLI uses the [same request fields and body sequence](API_BENCHMARKING.md#validate-one-request). For secrets use runtime references such as `"value":{"env":"QF_INPUT_CREDENTIAL"}` inside `endpoint.auth`. Keep secret values out of files, shell arguments and public identifiers.

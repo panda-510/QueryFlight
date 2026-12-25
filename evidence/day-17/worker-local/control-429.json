@@ -1,0 +1,129 @@
+{
+  "version": "qf-http-1",
+  "id": "79b98dab-b620-4d8a-9c91-7b750014180c",
+  "state": "completed",
+  "reason": null,
+  "plan": {
+    "requests": 20,
+    "concurrency": 2,
+    "warmup": 0,
+    "seconds": 60,
+    "rate": null,
+    "environment": "local",
+    "endpoint_id": "local-control",
+    "method": "GET",
+    "expected": [
+      200
+    ],
+    "timeout": 5.0,
+    "content_type": "application/json",
+    "auth": "none",
+    "endpoint_version": "qf-endpoint-1",
+    "confirmation_required": false,
+    "private_inputs": "Re-enter URL, parameters, headers, body and credentials privately."
+  },
+  "elapsed": 0.4231628750003438,
+  "measured": {
+    "scheduled": 20,
+    "started": 20,
+    "completed": 20,
+    "never_started": 0,
+    "successful": 0,
+    "failed": 20,
+    "cancelled": 0,
+    "in_flight": 0,
+    "peak": 2,
+    "bytes_received": 40,
+    "statuses": {
+      "429": 20
+    },
+    "errors": {
+      "http": 20
+    },
+    "timeouts": 0,
+    "network_errors": 0,
+    "elapsed": 0.398766041998897,
+    "latency_ms": {
+      "min": 3.8549590008187806,
+      "max": 44.594708999284194,
+      "mean": 39.83399600028861,
+      "p50": 43.83912500088627,
+      "p90": 44.53887500130804,
+      "p95": 44.54595799870731,
+      "p99": 44.594708999284194
+    },
+    "successful_latency_ms": null,
+    "failed_latency_ms": {
+      "min": 3.8549590008187806,
+      "max": 44.594708999284194,
+      "mean": 39.83399600028861,
+      "p50": 43.83912500088627,
+      "p90": 44.53887500130804,
+      "p95": 44.54595799870731,
+      "p99": 44.594708999284194
+    },
+    "approximate_percentiles": false,
+    "rate_limited": 20,
+    "retry_after_responses": 20,
+    "goodput": 0.0,
+    "failed_rps": 50.154722051421125,
+    "rps": 50.154722051421125,
+    "error_rate": 1.0,
+    "series": [
+      {
+        "second": 0,
+        "duration": 0.398766041998897,
+        "rps": 50.154722051421125,
+        "success_rps": 0.0,
+        "failed_rps": 50.154722051421125,
+        "peak": 2,
+        "count": 20,
+        "latency_ms": {
+          "min": 3.8549590008187806,
+          "max": 44.594708999284194,
+          "mean": 39.83399600028861,
+          "p50": 43.83912500088627,
+          "p90": 44.53887500130804,
+          "p95": 44.54595799870731,
+          "p99": 44.594708999284194
+        }
+      }
+    ],
+    "small_sample": true
+  },
+  "warmup": {
+    "scheduled": 0,
+    "started": 0,
+    "completed": 0,
+    "never_started": 0,
+    "successful": 0,
+    "failed": 0,
+    "cancelled": 0,
+    "in_flight": 0,
+    "peak": 0,
+    "bytes_received": 0,
+    "statuses": {},
+    "errors": {},
+    "timeouts": 0,
+    "network_errors": 0,
+    "elapsed": 0,
+    "latency_ms": null,
+    "successful_latency_ms": null,
+    "failed_latency_ms": null,
+    "approximate_percentiles": false,
+    "rate_limited": 0,
+    "retry_after_responses": 0,
+    "goodput": null,
+    "failed_rps": null,
+    "rps": null,
+    "error_rate": null,
+    "series": [],
+    "small_sample": true
+  },
+  "runtime": {
+    "python": "3.12.16",
+    "httpx": "0.29.0"
+  },
+  "methodology": "Closed loop. Nearest rank in ms, including failures and timeouts. Excludes cancellations, rate waits and warm-ups. Windows use completion time.",
+  "limitations": "Small samples make tail percentiles unstable. No SQL attribution or database isolation. Cancellation cannot undo requests."
+}
