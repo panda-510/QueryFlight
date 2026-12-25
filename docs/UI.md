@@ -2,18 +2,19 @@
 
 ## Day 16 workspace standard
 
-This section supersedes the historical theme and navigation notes below. The shared shell has ten routes. Budgets are part of Baselines. There is no separate Settings page. Dark is the initial palette. Use the header sun or moon button to change it. Both palettes set native color-scheme and the CodeMirror theme. Use semantic surfaces, foreground, input, link, focus, status and action tokens in frontend/src/index.css. Use the shared button, visible keyboard focus, native confirmation prompts and labeled controls. Avoid raw colors, nested main landmarks and page-specific shell padding. Use scrollable regions for wide data and the compact mobile navigation.
+This section supersedes the historical theme and navigation notes below. The shared shell has twelve routes grouped by workflow. Overview resumes or skips a three-path guide. Connections links live status to the existing editors. Settings includes local cleanup. Budgets remain part of Baselines. Dark is the initial palette. Use the header sun or moon button to change it. Both palettes set native color-scheme and the CodeMirror theme. Use semantic surfaces, foreground, input, link, focus, status and action tokens in frontend/src/index.css. Use the shared button, visible keyboard focus, native confirmation prompts and labeled controls. Avoid raw colors, nested main landmarks and page-specific shell padding. Use scrollable regions for wide data and the compact mobile navigation.
 
 ## State and privacy
 
 | Lifetime | Data |
 | --- | --- |
-| Local preference | Dark or light only |
-| Tab session | Numeric workload settings, built-in SQL example index, applied trace method and status, page offset without free text, latest benchmark UUID |
-| Document memory | Custom SQL, selected collection and operation, public endpoint configuration, free-text filters and schema selection scoped to the observed profile generation |
-| Current form only | Credentials, request headers, parameter values and bodies. Re-enter private inputs after leaving the editor. Export a reviewed budget before leaving Baselines. |
+| Browser preferences | Theme, integration guide choice and visibility |
+| Local settings | Numeric workload settings, built-in SQL example index, applied trace method and status, page offset without free text, latest benchmark UUID |
+| Encrypted IndexedDB | Public templates and selected operation, profile details, request defaults, explicitly saved public SQL, recent measurements, comparison, budget and report |
+| Document memory | Unsaved SQL, endpoint URL, manual overrides, free-text filters and schema selection scoped to the observed profile generation |
+| Current form only | Credentials, request headers, parameter values and bodies. Re-enter private inputs after leaving the editor. |
 
-On refresh, reload private collection templates from their source. Use **Check last benchmark** to retrieve a retained run. A stale UUID cannot authorize a request. Profile selection and connection state come from the server. Refresh after another tab changes the active profile. Storage denial must leave the app usable. Browser-native dialogs and chart title tooltips follow the operating system.
+On refresh, re-enter private values. See [workspace storage and recovery](SECURITY.md). Use **Check last benchmark** to retrieve a retained run. A stale UUID cannot authorize a request. Profile selection and connection state come from the server. Refresh after another tab changes the active profile. Storage denial must leave the app usable. Browser-native dialogs and chart title tooltips follow the operating system.
 
 ## Historical design notes
 

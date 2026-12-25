@@ -5,7 +5,7 @@ Start with [Connect database](EXTERNAL_INTEGRATION.md#connect-postgresql) for br
 ## Supported profile
 
 - PostgreSQL 12 or newer.
-- Up to five temporary development profiles and one optional operator profile. One active selection per process, labelled `development` or `test`.
+- Up to five in-process development profiles with credential-free browser reconnect details and one optional operator profile. One active selection per process, labelled `development` or `test`.
 - One to eight explicitly permitted lowercase schema names.
 - A standalone, dedicated login with no role memberships and no superuser, database creation, role creation, replication or row-security bypass privilege.
 - `USAGE` on each permitted schema and `SELECT` on each visible table, partitioned table, view and materialized view in those schemas. The login must have no write, truncate, trigger or schema-create privilege there.

@@ -631,3 +631,17 @@ Full corrected Compose backend 410 passed and three opt-in large-data skips. Bro
 **Understand and plan.** Owner excerpt — “Never persist passwords, bearer tokens, database credentials, authorization headers or sensitive request bodies in browser storage.” Preserved the approved DNS commit 31b917b on top of develop 4790e4a and kept the separate release draft out of this branch. Inspected the shell, ten routes, nested workflows, prompts, shared controls and local authorization checks. Applied the repository ui-review skill. Codex used Git, shell, Docker Desktop, Playwright Chromium and visual screenshot inspection. Model selection and effort were not recorded.
 
 **Build, test and review.** Preserved backend policy. Reproduced the Vite 403, verified the Host correction, corrected duplicate landmarks and addressed the connection setup race observed during retry testing. The [route audit and actual results](day-16/README.md) include 20 screenshots, browser storage checks and controlled failure cases. No new framework or dependency. Remote CI and any external review outcome are tracked on the draft PR. No approval or merge is implied.
+
+## 2026-12-25 — Day 16 onboarding and durable workspace
+
+**Understand.** The owner reported difficulty choosing the first integration, finding the right laboratory and retaining approvals. Reviewed the existing setup routes, DNS safeguards, SQLite volume, in-memory browser library and regression file formats. The owner authorized a scoped extension of the Day 15 freeze.
+
+**Plan and build.** Kept authority on the backend. Commit 6ecb14b persists explicitly inspected origins and checks policy and DNS at reuse. Commit 5de9264 adds the guided workspace, reuse of the original management editors and browser recovery. Used the repository UI review and performance verification workflows with Git, Compose, real Chromium, temporary service fixtures and controlled DNS tests. No runtime AI or third-party load.
+
+**Verification.** [Detailed checks and 24 screenshots](day-16/README.md) record independent in-process capture, TLS PostgreSQL, imported HTTP testing, restart and revocation, immediate-reload repair and sandbox test isolation. Inspected decrypted browser records for synthetic private values. Automated evidence only. No external review or human acceptance is claimed.
+
+- Isolated Compose backend suite passed 427 tests with three opt-in skips for storage, million-row indexing and four-scale PostgreSQL measurements.
+- Packaged Chromium at localhost:8000 passed 61 tests with one skipped duplicate mobile database lifecycle. The shared database run also exercises mobile layout.
+- Vite on 127.0.0.1:5196 passed 14 desktop and mobile checks. Ruff lint and format, ESLint, TypeScript and the production build passed.
+
+[Draft PR #17](https://github.com/panda-510/QueryFlight/pull/17) remains subject to separate merge approval. CI results are attached to the corresponding GitHub commits. Day 17 has not started.

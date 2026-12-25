@@ -97,6 +97,8 @@ Run the regular Compose test and browser suites plus [the isolated gate controls
 
 ## Day 16 UI and integration
 
-Use the disposable database-demo and api-demo profiles described above. Run the packaged application on port 8000. In frontend run npm ci, npm run lint, npm run typecheck, npm run build and PLAYWRIGHT_BASE_URL=http://localhost:8000 npm run test:e2e. Set QF_CAPTURE_UI=1 only to regenerate the ten desktop and ten mobile route screenshots. Older tests also write their original evidence paths, so use a disposable checkout for capture.
+Use the disposable database-demo and api-demo profiles described above. Run the packaged application on port 8000. In frontend run npm ci, npm run lint, npm run typecheck, npm run build and PLAYWRIGHT_BASE_URL=http://localhost:8000 npm run test:e2e. Set QF_CAPTURE_UI=1 only to regenerate the twelve desktop and twelve mobile route screenshots. Older tests also write their original evidence paths, so use a disposable checkout for capture.
 
 For development run npm run dev -- --port 5196 --strictPort in frontend. In a second terminal there run PLAYWRIGHT_BASE_URL=http://127.0.0.1:5196 npx playwright test tests/workspace.spec.ts. Vite preserves the incoming Host for /api. Use the same local origin for the page and its relative API requests. Never rewrite an arbitrary Origin to satisfy the backend.
+
+Run the backend suite separately from browser sandbox tests or assign different Compose projects. Use a fresh persistent Chromium profile with disposable credentials. Approve the independent API alias, import a GET, complete a small run and create a baseline. Reopen the browser, restart app, then recreate only app with the original metadata volume. Verify preview, saved measurements and disconnected database reconnection after each boundary. Revoke, restart and expect HTTP 409 on preview. Use controlled resolver fixtures for changed answers. Never point these checks at a public service.
