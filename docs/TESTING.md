@@ -102,3 +102,28 @@ Use the disposable database-demo and api-demo profiles described above. Run the 
 For development run npm run dev -- --port 5196 --strictPort in frontend. In a second terminal there run PLAYWRIGHT_BASE_URL=http://127.0.0.1:5196 npx playwright test tests/workspace.spec.ts. Vite preserves the incoming Host for /api. Use the same local origin for the page and its relative API requests. Never rewrite an arbitrary Origin to satisfy the backend.
 
 Run the backend suite separately from browser sandbox tests or assign different Compose projects. Use a fresh persistent Chromium profile with disposable credentials. Approve the independent API alias, import a GET, complete a small run and create a baseline. Reopen the browser, restart app, then recreate only app with the original metadata volume. Verify preview, saved measurements and disconnected database reconnection after each boundary. Revoke, restart and expect HTTP 409 on preview. Use controlled resolver fixtures for changed answers. Never point these checks at a public service.
+
+## Day 17 scalable HTTP verification
+
+Use separate Compose projects for backend and browser verification as above. Recreate the synthetic api-fixture if updating an older running service. Run scripts/check_cli.py and scripts/check_regression.py as documented for the isolated local project. Run Playwright with QF_CAPTURE_17=1 for the rate-limit screenshots. The large browser test starts the million-request preset, navigates, reloads and cancels early. It checks that only one start was submitted. The completed volume trials below are separate.
+
+From backend with the locked virtual environment, point the following loop at a fresh output directory. The verification tool creates an ephemeral HTTP/1.1 service on 127.0.0.1. It has no configurable destination. Each invocation runs the real preview, confirmation, scheduler, pinned transport, counters and cleanup. An independent process counts received requests and open connections. No public service is involved.
+
+```sh
+output=$(mktemp -d)
+for n in 1000 10000 100000 1000000
+do
+  .venv/bin/python -m scripts.verify_http_scale --requests "$n" --output "$output" || break
+done
+```
+
+Review both JSON files per size. Check that independently received counts match successful calls, live connections and workers return to zero, the permit is released and memory and snapshot growth stabilize. CPU percentages use one logical CPU as 100%. Do not compare timings across machines without controlling load, runtime and network conditions.
+
+For the second million-request configuration, use a fresh directory from the same backend environment.
+
+```sh
+output=$(mktemp -d)
+.venv/bin/python -m scripts.verify_http_scale --requests 1000000 --workers 4 --timeout 30 --output "$output"
+```
+
+Repeat in another empty directory with `--workers 1 --timeout 30` for the single-worker control. The verifier writes both files before asserting that the fixture received every request and that all succeeded. Preserve failed trials too. See [recorded measurements](../evidence/day-17/README.md).

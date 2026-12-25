@@ -70,8 +70,10 @@ The default service is `http://127.0.0.1:8000`. Set `QF_SERVICE` if using anothe
 1. Run a dedicated test instance with isolated data, payments, mail and webhooks. Open **Import APIs**, enter its exact HTTP(S) origin, inspect the address and confirm. The grant covers all supported routes and methods on that origin. Revoke it when finished.
 2. Preview a direct Swagger/OpenAPI document or upload JSON, YAML or a Postman collection. Review unsupported operations, select endpoints, set a base URL and assign a public workload ID. [Supported subsets and examples](docs/API_IMPORT.md) cover Swagger 2.0, OpenAPI 3.0/3.1 and Postman v2 collections.
 3. Alternatively, choose **Benchmark endpoint** and enter the method and URL manually. Supply runtime variables, headers, expected statuses and any body. Choose no auth, Basic, bearer or an API key. Prefer verified HTTPS and header-based keys. Obtain tokens separately.
-4. Set requests, concurrency, warm-ups and timeouts. Validate the preview. Confirm any write explicitly. Start one endpoint at a time and export the result. Cancellation cannot undo completed writes.
+4. Choose a preset or set requests, concurrency, rate, warm-ups and timeouts. Validate the preview. Confirm writes and any workload totaling at least 1,000 calls explicitly. Start one endpoint at a time and export the result. Cancellation cannot undo completed writes.
 5. Read p95 and p99 alongside failures and sample count. With 50 requests, nearest-rank p99 is the slowest observation. A small local run cannot establish production reliability.
+
+The [HTTP benchmark](docs/API_BENCHMARKING.md#choosing-a-workload) accepts up to **1,000,000 total requests including warm-ups** with up to 50 workers. Start with Quick test and use only a service approved for that volume. Check goodput alongside total throughput. HTTP 429 responses count as failures even when they arrive quickly. Large trials use approximate percentiles. A single worker completed 1,000,000 loopback calls in 378.355 seconds with all receipts independently counted. Two concurrent trials included timeouts. These results apply only to the local two-byte fixture. See the [controlled loopback measurements and resource limits](evidence/day-17/README.md).
 
 ![Authenticated inventory list benchmark](evidence/day-15/benchmark-1440.png)
 

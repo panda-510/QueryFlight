@@ -144,3 +144,7 @@ Day 12 merged at 8b3747d. Day 13 adds offline budgets, browser comparison, runti
 Day 15 merged at 4790e4a. The owner authorized a narrow freeze exception. The Day 16 branch includes the HTTP DNS correction at 31b917b, a dark-first shared shell, scoped state retention, connection-loading recovery, same-origin Vite proxy correction and [browser evidence](../evidence/day-16/README.md). Day 20 remains the deadline. Merge requires separate approval. Day 17 has not started.
 
 The additional authorized Day 16 work extends [draft PR #17](https://github.com/panda-510/QueryFlight/pull/17) with three setup paths, grouped navigation, Connections, Settings, durable browser-approved origins and local workspace recovery. See the [restart checks and screenshots](../evidence/day-16/README.md) and [security model](SECURITY.md). Automated acceptance only. Await owner review before merge.
+
+## Day 16 complete and Day 17 verification
+
+[PR #17](https://github.com/panda-510/QueryFlight/pull/17) merged into develop at 1e699b5 with seven successful checks on c6cd5ea. Day 17 adds bounded HTTP aggregation, paced workload presets, explicit workload approval, outcome-specific reporting and recovery of an active benchmark across navigation. See [measured workloads and browser evidence](../evidence/day-17/README.md). Day 17 requires separate merge approval. Day 18 has not started.

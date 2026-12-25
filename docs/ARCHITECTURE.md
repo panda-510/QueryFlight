@@ -140,3 +140,9 @@ HTTP authorization binds the exact origin and IP. Resolution and policy are chec
 FastAPI serves the new /connections and /settings entry points alongside all existing routes. The hub queries database status, registration metadata and the local trace list. It links to the original editors. No separate connection service or remote collector is involved.
 
 The single process restores validated OriginGrant rows through app/grants.py during lifespan startup. Setup serializes grant mutations. Browser approval adds save=true to registration after inspection. Existing callers omitting save retain session semantics. Benchmark validation and remote specification retrieval reuse the same destination checks. The local cache in frontend/src/lib/vault.ts opens before React and hydrates the template library. Saved results flow back through the existing regression validator. See [security and recovery](SECURITY.md).
+
+## Day 17 bounded HTTP measurements
+
+Reuse the process-local benchmark manager, mutation permit, pinned HTTPX transport and structured task group. At most one request per worker provides backpressure. No per-request task list or response archive is created. The rate gate spans both phases. The request timeout covers pool wait and streamed transfer. The overall deadline covers both phases. Cancellation signals the worker group, unwinds response and pool contexts and releases the permit.
+
+Counts maintains full-phase counters, outcome-specific latency summaries and a rolling 120-second series per phase. Large trials replace sorted raw samples with sparse, bounded logarithmic bins. Job snapshots preserve qf-http-1 and add outcome rates, latency summaries, approximation metadata and 429 observations. The regression validator accepts both old and new methods with counts appropriate to each. See [measurement rules](API_BENCHMARKING.md#reading-a-report).

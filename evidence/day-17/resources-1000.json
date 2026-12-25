@@ -1,0 +1,37 @@
+{
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "cpu_seconds": 0.47836199999999995,
+  "cpu_percent_one_core": 77.17730819370179,
+  "peak_before_bytes": 78807040,
+  "peak_bytes": 81068032,
+  "fixture": {
+    "received": 1000,
+    "connections": 10,
+    "peak": 10,
+    "live_after": 0,
+    "cpu_seconds": 0.033698000000000006,
+    "peak_bytes": 78266368
+  },
+  "worker_tasks_after": 0,
+  "lifecycle_released": true,
+  "polls": 1,
+  "max_poll_ms": 0.245,
+  "max_timer_delay_ms": 0,
+  "max_snapshot_bytes": 2723,
+  "samples": [
+    {
+      "completed": 1000,
+      "bytes": 2723,
+      "peak_bytes": 81068032,
+      "poll_ms": 0.245,
+      "delay_ms": 0
+    },
+    {
+      "completed": 1000,
+      "bytes": 2723,
+      "peak_bytes": 81068032,
+      "poll_ms": 0.245,
+      "delay_ms": 0
+    }
+  ]
+}

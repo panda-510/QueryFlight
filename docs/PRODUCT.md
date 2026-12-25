@@ -91,3 +91,7 @@ Acceptance requires runnable documented setup, real measurements with conditions
 ## Day 16 authorized onboarding exception
 
 Start in Overview and choose database-only catalog inspection, API-only testing or in-process FastAPI and SQLAlchemy capture. Only the last path requires application code changes. Explore demo requires no external setup. Connections shows the local server and browser context. Settings supports cleanup. The [storage policy](SECURITY.md) defines what can resume after restart. The Day 15 freeze otherwise remains in force. Day 20 remains the deadline.
+
+## Day 17 authorized measurement exception
+
+Extend the existing API-only workflow to bounded single-machine workloads of up to one million total attempts, including warm-ups. Make success, throughput, rejected traffic and measurement uncertainty visible. Preserve the Day 16 setup and authorization boundary. No distributed generator or changes to the other integration modes. Stop before Day 18.

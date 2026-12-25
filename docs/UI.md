@@ -40,3 +40,7 @@ Day 8 adds Performance Lab at `/lab`. Label source and sandbox sides explicitly.
 ## Day 9 update
 
 Show per-table counts, first-table presets, seed and distribution. Separate estimates from observations and label uncommitted progress. Confirm dataset identity before clear. See [generation details](SYNTHETIC_DATA.md).
+
+## Day 17 benchmark feedback
+
+A preset fills editable workload settings. Numeric changes return the selector to custom. Keep the workload preview separate from start confirmation. Display throughput beside goodput, failures, HTTP 429s and the observed success rate. Label large-plan approximations. Present recent intervals and lifetime counts separately. On return, query the server using the stored run ID and never submit a new start automatically. A status error must leave cancellation accessible for a previously observed live job. Keep authentication fields, body, URL and per-run confirmation out of saved settings.

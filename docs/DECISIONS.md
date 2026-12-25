@@ -125,3 +125,7 @@ Use explicit public workload, dataset, environment and revision labels because q
 The owner extended the freeze exception to onboarding and persistence. Keep authority in the existing server and SQLite volume. Compare all IPv4 answers before use and expire changed registrations. Persist only after explicit inspection and confirmation. Require separate confirmation for writes and for 1,000 or more requests counting warm-ups. This conservative threshold leaves the existing 10,000 measured request cap unchanged.
 
 Use browser-native IndexedDB and Web Crypto for reduced workspace artifacts. Do not introduce a password manager or an account service. Reuse the database and collection editors from Connections. Keep explicit exports for portable review and CI. See [security](SECURITY.md).
+
+## Day 17 · Scalable HTTP measurement
+
+Keep the existing one-process job and fixed pool. One million limits attempts including warm-ups. Retain the established 50-worker ceiling and extend the overall deadline to four hours so paced trials can finish. No distributed queue. Exact latency summaries remain available for existing measured counts through 10,000. Use a fixed logarithmic histogram for larger plans and bound interval history to two minutes. Include the aggregation method in regression compatibility. Highlight 429 responses at 5% and count Retry-After presence only. Preserve HTTP and CLI artifact names.
