@@ -15,6 +15,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 METHODS = ("GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE")
+SEQUENCE = "{{qf:sequence}}"
 WRITES = frozenset(METHODS[3:])
 LIMITS = dict(
     requests=1_000_000,
@@ -207,7 +208,7 @@ def inputs(e):
                 *e.path.values(),
                 *e.query.values(),
                 *e.headers.values(),
-                e.body,
+                e.body.replace(SEQUENCE, ""),
                 e.auth.value,
                 e.auth.username,
             ]

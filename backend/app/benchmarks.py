@@ -6,6 +6,7 @@ import platform
 import re
 import time
 from collections import Counter
+from contextlib import AsyncExitStack
 from statistics import fmean
 from uuid import UUID, uuid4
 
@@ -16,8 +17,20 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
 from app import grants
-from app.http_target import LIMITS, METHODS, WRITES, Input, Invalid, Workload, authorize, check
+from app.http_target import (
+    LIMITS,
+    METHODS,
+    SEQUENCE,
+    WRITES,
+    Input,
+    Invalid,
+    Workload,
+    authorize,
+    check,
+)
 from app.regression import HTTP_METHOD, LARGE_METHOD
+
+SEQUENCE_BYTES = SEQUENCE.encode("ascii")
 
 
 def latency(samples):
@@ -246,11 +259,16 @@ class Job:
         size = 0
         try:
             async with asyncio.timeout(e.timeout):
+                # Both counters are updated synchronously before the first await.
+                content = target.content
+                if content and SEQUENCE_BYTES in content:
+                    ordinal = self.warmup.started + self.measured.started
+                    content = content.replace(SEQUENCE_BYTES, str(ordinal).encode("ascii"))
                 request = httpx.Request(
                     e.method,
                     target.url,
                     headers=target.headers,
-                    content=target.content,
+                    content=content,
                     extensions={
                         "sni_hostname": target.host,
                         "timeout": dict.fromkeys(("connect", "read", "write", "pool"), e.timeout),
@@ -291,11 +309,11 @@ class Job:
         finally:
             counts.finish(started, error, status, size)
 
-    async def phase(self, pool, target, body, counts):
+    async def phase(self, pools, target, body, counts):
         counts.begin = time.monotonic()
         gate = asyncio.Lock()
 
-        async def worker():
+        async def worker(pool):
             while not self.reason and counts.started < counts.total:
                 async with gate:
                     if self.reason or counts.started >= counts.total:
@@ -310,9 +328,7 @@ class Job:
 
         try:
             async with asyncio.TaskGroup() as group:
-                self.workers = [
-                    group.create_task(worker()) for _ in range(min(body.concurrency, counts.total))
-                ]
+                self.workers = [group.create_task(worker(pool)) for pool in pools[: counts.total]]
         finally:
             self.workers = []
             counts.end = time.monotonic()
@@ -320,19 +336,26 @@ class Job:
     async def run(self, manager, body, target):
         try:
             async with asyncio.timeout(body.seconds):
-                limits = httpx.Limits(
-                    max_connections=body.concurrency, max_keepalive_connections=body.concurrency
-                )
-                async with httpx.AsyncHTTPTransport(
-                    limits=limits, trust_env=False, retries=0
-                ) as pool:
+                # Shared HTTP/1.1 pool assignments can contend for the same
+                # connection lock. Keep one reusable transport per worker.
+                tls = httpx.create_ssl_context(trust_env=False)
+                limits = httpx.Limits(max_connections=1, max_keepalive_connections=1)
+                async with AsyncExitStack() as stack:
+                    pools = [
+                        await stack.enter_async_context(
+                            httpx.AsyncHTTPTransport(
+                                verify=tls, limits=limits, trust_env=False, retries=0
+                            )
+                        )
+                        for _ in range(min(body.concurrency, max(body.requests, body.warmup)))
+                    ]
                     self.next_start = time.monotonic()
                     if body.warmup and not self.reason:
                         self.state = "warming up"
-                        await self.phase(pool, target, body, self.warmup)
+                        await self.phase(pools, target, body, self.warmup)
                     if not self.reason:
                         self.state = "running"
-                        await self.phase(pool, target, body, self.measured)
+                        await self.phase(pools, target, body, self.measured)
         except TimeoutError:
             self.reason = "deadline"
         except asyncio.CancelledError:

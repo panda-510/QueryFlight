@@ -377,3 +377,50 @@ def test_large_confirmation_cancel_and_cleanup(client, origin):
     assert m["started"] == m["completed"] + m["cancelled"] < 1000000
     assert m["in_flight"] == 0 and m["approximate_percentiles"]
     assert wait(client, launch(client, config(origin)))["state"] == "completed"
+
+
+def test_worker_transport_isolation(client, origin, monkeypatch):
+    transports = []
+    original = b.httpx.AsyncHTTPTransport
+
+    class CheckedTransport(original):
+        def __init__(self, **options):
+            assert options["limits"].max_connections == 1
+            assert options["verify"].check_hostname
+            assert options["retries"] == 0 and not options["trust_env"]
+            super().__init__(**options)
+            transports.append(self)
+            self.closed = False
+            self.calls = 0
+
+        async def handle_async_request(self, request):
+            self.calls += 1
+            return await super().handle_async_request(request)
+
+        async def __aexit__(self, *args):
+            await super().__aexit__(*args)
+            self.closed = True
+
+    monkeypatch.setattr(b.httpx, "AsyncHTTPTransport", CheckedTransport)
+    workload = config(origin, query={"ms": "5"}) | dict(concurrency=4, requests=40, warmup=4)
+    result = wait(client, launch(client, workload))
+    assert result["measured"]["successful"] == 40
+    assert len(transports) == 4 and sum(t.calls for t in transports) == 44
+    assert all(t.closed and t.calls >= 2 for t in transports)
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"headers": {"X-Counter": "{{qf:sequence}}"}},
+        {"query": {"counter": "{{qf:sequence}}"}},
+        {"body": '"{{qf:unknown}}"'},
+        {"body": '{"invalid":{{qf:sequence}}}'},
+        {"body": '"{{qf:sequence}}"', "method": "GET"},
+    ],
+)
+def test_sequence_is_body_only(client, origin, override):
+    before = stats["started"]
+    body = config(origin, **({"method": "POST"} | override))
+    assert client.post(API + "/preview", json=body).status_code >= 400
+    assert stats["started"] == before

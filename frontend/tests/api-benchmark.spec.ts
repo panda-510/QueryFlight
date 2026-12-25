@@ -369,3 +369,80 @@ test("large workload reattaches without restarting and 429s never inflate goodpu
       });
   }
 });
+
+test("single request clears warm-ups and requires a separate write confirmation", async ({
+  page,
+}) => {
+  await page.goto("/benchmarks");
+  const label = (name: string) => page.getByLabel(name, { exact: true });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page
+    .getByRole("combobox", { name: "Method", exact: true })
+    .selectOption("POST");
+  await label("Endpoint URL").fill("http://api-fixture:9090/ok");
+  await label("Warm-up requests").fill("3");
+  await page
+    .getByRole("combobox", { name: "Workload preset", exact: true })
+    .selectOption("5");
+  await expect(label("Requests")).toHaveValue("1");
+  await expect(label("Warm-up requests")).toHaveValue("0");
+  await expect(label("Concurrency")).toHaveValue("1");
+  await page
+    .getByRole("textbox", { name: "Request body", exact: true })
+    .fill('{"label":"{{unknown}}"}');
+  await expect(button("Validate and preview")).toBeDisabled();
+  await page
+    .getByRole("textbox", { name: "Request body", exact: true })
+    .fill('{"label":"test-{{qf:sequence}}"}');
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 960 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    if (process.env.QF_CAPTURE_17)
+      await page.screenshot({
+        path: `../evidence/day-17/single-${width}.png`,
+        fullPage: true,
+      });
+  }
+  await page
+    .getByRole("combobox", { name: "Authentication", exact: true })
+    .selectOption("bearer");
+  await label("Runtime secret").fill("private-marker");
+  await page
+    .getByRole("textbox", { name: "Request body", exact: true })
+    .fill('{"label":"private-marker-{{qf:sequence}}"}');
+  await button("Validate and preview").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("checkbox")).toBeVisible();
+  await expect(button("Start benchmark")).toBeDisabled();
+  await page.getByRole("checkbox").check();
+  await button("Start benchmark").click();
+  await expect(page.getByText(/Benchmark · completed/)).toBeVisible();
+  const event = page.waitForEvent("download");
+  await page.getByText("Export JSON").click();
+  const data = await readFile(await (await event).path(), "utf8");
+  expect(data).not.toContain("private-marker");
+  const report = JSON.parse(data);
+  expect(report.measured.successful).toBe(1);
+  expect(report.warmup.started).toBe(0);
+  await page.reload();
+  await expect(
+    page.getByRole("textbox", { name: "Request body", exact: true }),
+  ).toHaveValue("");
+  const auth = page.getByRole("combobox", {
+    name: "Authentication",
+    exact: true,
+  });
+  await expect(auth).toHaveValue("none");
+  await auth.selectOption("bearer");
+  await expect(label("Runtime secret")).toHaveValue("");
+  expect(
+    await page.evaluate(() =>
+      JSON.stringify([localStorage, sessionStorage, history.state]),
+    ),
+  ).not.toContain("private-marker");
+});

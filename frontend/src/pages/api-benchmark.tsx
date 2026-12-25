@@ -383,6 +383,7 @@ const presets = [
   ["Moderate load", 10000, 6, 50, 600],
   ["Heavy load", 100000, 8, 100, 3600],
   ["Large-scale test", 1000000, 10, 200, 14400],
+  ["Single request", 1, 1, 1, 60],
 ] as const;
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 function duration(seconds: number) {
@@ -448,9 +449,13 @@ export function ApiBenchmark() {
   const [previous, setPrevious] = useState(() => readSetting("run", uuid));
   const unresolved = [
     ...new Set(
-      [form.url, form.path, form.headers, form.query, form.body].flatMap(
-        (v) => v.match(/\{\{[^{}]+\}\}/g) ?? [],
-      ),
+      [
+        form.url,
+        form.path,
+        form.headers,
+        form.query,
+        form.body.replaceAll("{{qf:sequence}}", ""),
+      ].flatMap((v) => v.match(/\{\{[^{}]+\}\}/g) ?? []),
     ),
   ];
   const [plan, setPlan] = useState<Plan>();
@@ -461,7 +466,7 @@ export function ApiBenchmark() {
   const total = Number(form.requests) + Number(form.warmup);
   const minimum =
     Number(form.rate) > 0 ? Math.max(0, total - 1) / Number(form.rate) : null;
-  const [preset, setPreset] = useState(() => readSetting("preset", /^[0-4]$/));
+  const [preset, setPreset] = useState(() => readSetting("preset", /^[0-5]$/));
   useEffect(() => {
     saveSetting("preset", preset);
   }, [preset]);
@@ -858,6 +863,11 @@ export function ApiBenchmark() {
                     spellCheck={false}
                   />
                 </label>
+                <p className="text-muted-foreground">
+                  Use <code>{"{{qf:sequence}}"}</code> in a JSON string, text or
+                  form value for a counter starting at 1. Warm-ups count too. It
+                  resets on each run.
+                </p>
               </>
             )}
           </section>
@@ -890,15 +900,18 @@ export function ApiBenchmark() {
                 <option value="">Custom configuration</option>
                 {presets.map(([label, n], i) => (
                   <option key={label} value={i}>
-                    {label} · {n.toLocaleString("en-US")} requests
+                    {label} · {n.toLocaleString("en-US")}{" "}
+                    {n === 1 ? "request" : "requests"}
                   </option>
                 ))}
               </select>
             </label>
             <p className="text-muted-foreground">
-              Requests sets the measured count. Concurrency limits simultaneous
-              requests. The rate cap limits starts per second across all
-              workers. Leave it blank only for an approved unpaced run.
+              Single request sends one real call after preview and start.
+              Preview alone sends none. Requests sets the measured count.
+              Concurrency limits simultaneous requests. The rate cap limits
+              starts per second across all workers. Leave it blank only for an
+              approved unpaced run.
             </p>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               {(
