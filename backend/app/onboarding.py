@@ -19,6 +19,7 @@ from fastapi import APIRouter, Request
 from pydantic import Field, SecretStr
 from starlette.concurrency import run_in_threadpool
 
+from app import grants
 from app import http_target as policy
 from app.benchmarks import LocalRoute
 from app.config import ExternalDatabaseProfile
@@ -321,6 +322,7 @@ async def change(request: Request, action: Literal["select", "remove"], body: Ch
 
 
 class Origin(Input):
+    save: bool = False
     origin: str = Field(max_length=320)
     ip: str = ""
     confirm: bool = False
@@ -328,7 +330,25 @@ class Origin(Input):
 
 @router.get("/targets")
 async def targets(request: Request):
-    return dict(targets=request.app.state.benchmarks.targets)
+    service = request.app.state.benchmarks
+    data = dict(targets=service.targets)
+    if service.saved:
+        data.update(saved=service.saved, stale=sorted(service.stale))
+    if service.damaged:
+        data["damaged"] = True
+    return data
+
+
+@router.post("/targets/recover")
+async def recover(request: Request, body: Origin):
+    check(body.confirm and body.origin == "", "Confirm removal of invalid grants.")
+    service = request.app.state.benchmarks
+    with idle(request):
+        check(not service.validating, "Target validation in progress.")
+        for key in tuple(service.damaged):
+            grants.change(service, key)
+            service.damaged.remove(key)
+    return await targets(request)
 
 
 @router.post("/targets/{action}")
@@ -345,6 +365,10 @@ async def target(action: Literal["inspect", "register", "revoke"], body: Origin,
             )
             with idle(request):
                 check(not service.validating, "Target validation in progress.")
+                if body.origin in service.saved:
+                    grants.change(service, body.origin)
+                    del service.saved[body.origin]
+                    service.stale.discard(body.origin)
                 del service.targets[body.origin]
                 del service.target_answers[body.origin]
                 setup.inspections.pop(body.origin, None)
@@ -356,7 +380,13 @@ async def target(action: Literal["inspect", "register", "revoke"], body: Origin,
         except Exception:
             raise Invalid("Enter an exact HTTP(S) origin without paths or credentials.") from None
         check(origin == body.origin, "Enter the exact origin without a path or trailing slash.")
-        addresses = await checked_addresses(host, port)
+        try:
+            addresses = await checked_addresses(host, port)
+        except Invalid:
+            grants.expire(service, origin)
+            raise
+        if origin in service.saved and service.target_answers[origin] != addresses:
+            grants.expire(service, origin)
         entries = policy.operator_targets()
         if origin in entries:
             check(action == "inspect", "This origin is managed by the operator environment.")
@@ -370,16 +400,18 @@ async def target(action: Literal["inspect", "register", "revoke"], body: Origin,
             return dict(origin=origin, ip=ip, configured=False)
         inspected = setup.inspections.get(origin)
         check(
-            inspected == addresses or (inspected is None and len(addresses) == 1),
+            inspected == addresses or (not body.save and inspected is None and len(addresses) == 1),
             "DNS answers changed or inspection expired. Inspect the origin again.",
         )
         check(body.confirm and body.ip == ip, "Confirm the current verified IP address.")
         check(
-            len(service.targets) < 8 and origin not in service.targets,
+            len(service.targets) + len(service.damaged) < 8 and origin not in service.targets,
             "Revoke an existing registration first.",
         )
         with idle(request):
             check(not service.validating, "Validation busy.")
+            if body.save:
+                service.saved[origin] = grants.change(service, origin, ip, addresses)
             service.targets[origin] = ip
             service.target_answers[origin] = addresses
             setup.inspections.pop(origin, None)

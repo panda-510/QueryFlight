@@ -377,3 +377,79 @@ def test_inspection_preserves_operator_pin(client, monkeypatch):
     assert client.post("targets/register", json=body).status_code == 409
     monkeypatch.setenv("QF_API_TARGETS", origin + "=10.42.0.3")
     assert client.post("targets/inspect", json=body).status_code == 409
+
+
+def test_grant_restart_revalidation_and_revoke(client, monkeypatch, tmp_path):
+    from sqlalchemy import create_engine
+
+    from app import grants
+    from app.http_target import Endpoint, Invalid
+
+    engine = create_engine("sqlite:///" + str(tmp_path / "workspace.db"))
+    state = client.app.state
+
+    def restart():
+        state.benchmarks = Benchmarks(state.sandbox_manager)
+        grants.restore(state.benchmarks, engine)
+
+    answers = {"10.42.0.2", "10.42.0.10"}
+
+    async def resolve(host, port):
+        return answers
+
+    monkeypatch.setattr(setup.policy, "resolve", resolve)
+    origin = "https://api.test"
+    body = dict(origin=origin, ip="10.42.0.2", confirm=True, save=True)
+    endpoint = Endpoint(id="test", name="Test", url=origin + "/ok")
+
+    def validate():
+        return client.portal.call(state.benchmarks.validate, endpoint)
+
+    def register():
+        assert client.post("targets/inspect", json={"origin": origin}).is_success
+        assert client.post("targets/register", json=body).is_success
+
+    restart()
+    assert client.post("targets/register", json=body).status_code == 409
+    register()
+    restart()
+    assert validate().ip == body["ip"]
+    from app.benchmarks import Confirm, Workload
+
+    plan = client.portal.call(
+        state.benchmarks.preview, Workload(endpoint=endpoint, requests=999, warmup=1)
+    )
+    assert plan["confirmation_required"]
+    with pytest.raises(Invalid, match="Confirm"):
+        client.portal.call(state.benchmarks.start, plan["id"], Confirm(confirm=False))
+    answers = {"10.42.0.2", "10.42.0.11"}
+    with pytest.raises(Invalid, match="DNS answers changed"):
+        validate()
+    answers = {"10.42.0.2", "10.42.0.10"}
+    restart()
+    with pytest.raises(Invalid, match="expired"):
+        validate()
+    assert client.post("targets/revoke", json=body).is_success
+    restart()
+    with pytest.raises(Invalid, match="not registered"):
+        validate()
+    register()
+    monkeypatch.setenv("QF_DEMO_PORT", "5499")
+    restart()
+    with pytest.raises(Invalid, match="expired"):
+        validate()
+    assert client.post("targets/revoke", json=body).is_success
+    register()
+    answers = {"10.42.0.2", "169.254.169.254"}
+    with pytest.raises(Invalid):
+        validate()
+    assert origin in client.get("targets").json()["stale"]
+    with engine.begin() as conn:
+        conn.exec_driver_sql("UPDATE origin_grants_v1 SET pin='invalid'")
+    restart()
+    assert client.get("targets").json() == {"targets": {}, "damaged": True}
+    assert client.post("targets/recover", json={"origin": ""}).status_code == 409
+    assert client.post("targets/recover", json={"origin": "", "confirm": True}).is_success
+    restart()
+    assert client.get("targets").json() == {"targets": {}}
+    engine.dispose()

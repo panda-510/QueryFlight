@@ -25,3 +25,14 @@ def initialize_metadata(engine: Engine) -> None:
                     id=1, name="Local workspace", initialized_at=datetime.now(UTC).isoformat()
                 )
             )
+
+
+class OriginGrant(MetadataBase):
+    """No endpoint paths, headers, auth material or payloads."""
+
+    __tablename__ = "origin_grants_v1"
+    origin: Mapped[str] = mapped_column(String(320), primary_key=True)
+    pin: Mapped[str] = mapped_column(String(15))
+    answers: Mapped[str] = mapped_column(String(1024))
+    policy: Mapped[str] = mapped_column(String(128))
+    verified: Mapped[str] = mapped_column(String(40))

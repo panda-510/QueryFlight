@@ -283,7 +283,7 @@ def verified_pin(origin: str, pin: str, addresses: frozenset[str]) -> str:
     return pin
 
 
-async def authorize(e, dynamic=None):
+async def authorize(e, dynamic=None, validate_saved=None):
     try:
         origin, host, port, url, headers, content = inputs(e)
         entries = operator_targets()
@@ -293,7 +293,14 @@ async def authorize(e, dynamic=None):
             origin in entries,
             "Origin not registered. Authorize it in API Collections or configure QF_API_TARGETS.",
         )
-        addresses = validated_addresses(await resolve(host, port))
+        answers = frozenset(await resolve(host, port))
+        if validate_saved and dynamic and origin in dynamic:
+            check(
+                entries[origin] == dynamic[origin],
+                "Operator pin changed. Revoke the browser grant.",
+            )
+            await validate_saved(origin, host, port, answers)
+        addresses = validated_addresses(answers)
         pin = verified_pin(origin, entries[origin], addresses)
         return Target(origin, pin, host, url.copy_with(host=pin), headers, content, addresses)
     except Invalid:

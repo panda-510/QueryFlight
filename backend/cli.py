@@ -39,7 +39,7 @@ def parse():
     b.add_argument("--requests", type=int)
     b.add_argument("--concurrency", type=int)
     b.add_argument(
-        "--confirm", action="store_true", help="Accept side effects of POST, PUT, PATCH or DELETE"
+        "--confirm", action="store_true", help="Accept writes or 1,000+ requests including warm-ups"
     )
     b.add_argument("--detach", action="store_true", help="Return a job ID immediately")
     b.add_argument("--preview", action="store_true", help="Validate without starting")
@@ -134,7 +134,7 @@ def run(a, c):
         return plan
     if plan["confirmation_required"] and not a.confirm:
         print(
-            "State-changing method requires --confirm. Target changes cannot be undone.",
+            "Writes or high volume require --confirm. Target changes cannot be undone.",
             file=sys.stderr,
         )
         raise ValueError
