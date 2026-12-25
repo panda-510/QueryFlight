@@ -38,6 +38,8 @@ def parse():
     b.add_argument("--base-url", help="Override the registered origin of the chosen definition")
     b.add_argument("--requests", type=int)
     b.add_argument("--concurrency", type=int)
+    b.add_argument("--seconds", type=float, help="Overall deadline including warm-up (max 14400)")
+    b.add_argument("--rate", type=float, help="Maximum starts per second (0.1 to 500)")
     b.add_argument(
         "--confirm", action="store_true", help="Accept writes or 1,000+ requests including warm-ups"
     )
@@ -129,6 +131,9 @@ def run(a, c):
             requests=a.requests if a.requests is not None else 100,
             concurrency=a.concurrency if a.concurrency is not None else 5,
         )
+    for field in ("rate", "seconds"):
+        if getattr(a, field) is not None:
+            config[field] = getattr(a, field)
     plan = call(c, API + "/preview", config)
     if a.preview:
         return plan
@@ -152,7 +157,7 @@ def run(a, c):
                     "completed",
                     file=sys.stderr,
                 )
-            time.sleep(0.25)
+            time.sleep(1 if result["plan"]["requests"] > 10000 else 0.25)
             result = call(c, path)
         return result
     except KeyboardInterrupt:
@@ -180,7 +185,15 @@ def main():
             print(
                 result["id"], result["state"], m["completed"], "completed,", m["failed"], "failed"
             )
-            print("Requests/s", m["rps"], "Latency (ms)", m["latency_ms"])
+            print(
+                "Requests/s",
+                m["rps"],
+                "Goodput/s",
+                m.get("goodput"),
+                "HTTP 429",
+                m["statuses"].get("429", 0),
+            )
+            print("Latency (ms)", m["latency_ms"], result["methodology"])
         else:
             print(data)
         if a.command != "cancel" and result.get("state") in ("cancelled", "cancelling"):

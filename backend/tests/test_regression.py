@@ -323,3 +323,20 @@ def test_throughput_uses_counts_before_display_rounding():
 def test_lossy_import_fails_closed(raw_number):
     with pytest.raises(ValueError):
         g.decode(raw_number)
+
+
+def test_large_artifact_and_method_identity():
+    r = raw()
+    r["plan"].update(requests=1000000, seconds=14400)
+    r["measured"].update(
+        scheduled=1000000,
+        completed=1000000,
+        successful=1000000,
+        started=1000000,
+        rps=1000000,
+        statuses={"200": 1000000},
+    )
+    with pytest.raises(ValueError):
+        g.from_result(r, CTX)
+    r["methodology"] = g.LARGE_METHOD
+    assert g.from_result(r, CTX).data.samples == 1000000
