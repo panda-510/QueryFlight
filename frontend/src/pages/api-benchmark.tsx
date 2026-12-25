@@ -311,10 +311,22 @@ function workload(form?: typeof defaults) {
   }
   return values;
 }
+import { read, save } from "@/lib/vault";
+async function rememberRun(job: Report) {
+  if (job.state !== "completed") return;
+  const history = read<Report[]>("runs", []);
+  if (!history.some((r) => r.id === job.id))
+    await save("runs", [job, ...history].slice(0, 10));
+}
 export function ApiBenchmark() {
   const [form, setForm] = useState(() => {
     const pending = library.pending;
-    if (!pending) return { ...workload(), ...drafts.endpoint };
+    if (!pending)
+      return {
+        ...workload(),
+        ...drafts.endpoint,
+        ...read("requestDefaults", {}),
+      };
     const { op, base, id } = pending;
     return {
       ...workload(),
@@ -348,6 +360,13 @@ export function ApiBenchmark() {
       content_type,
       expected,
     };
+    void save("requestDefaults", {
+      method,
+      environment,
+      content_type,
+      kind,
+      expected: /^\d{3}(, *\d{3})*$/.test(expected) ? expected : "200",
+    });
     for (const key of workloadFields)
       saveSetting(key, numeric.test(form[key]) ? form[key] : "");
   }, [form]);
@@ -403,7 +422,8 @@ export function ApiBenchmark() {
     const timer = setTimeout(
       () =>
         request<Report>(base + "/" + job.id, { signal: ctrl.signal })
-          .then((next) => {
+          .then(async (next) => {
+            await rememberRun(next);
             if (!ctrl.signal.aborted) {
               setJob(next);
               setError("");
@@ -436,6 +456,7 @@ export function ApiBenchmark() {
       if (data.id !== previous || !data.plan)
         throw Error("Result unavailable.");
       setPlan({ ...data.plan, id: data.id, origin: "" });
+      await rememberRun(data);
       setJob(data);
       setConfirm(false);
     } catch (cause) {
@@ -573,8 +594,8 @@ export function ApiBenchmark() {
           <section className={panel}>
             <h2 className="text-lg font-semibold">Endpoint</h2>
             <p className="text-muted-foreground">
-              Workload limits resume in this tab. Re-enter private inputs after
-              navigation. Validate the endpoint before each run.
+              Workload limits resume in this browser. Re-enter private inputs
+              after navigation. Validate the endpoint before each run.
             </p>
             <div className="grid gap-3 sm:grid-cols-3">
               <label>
@@ -802,8 +823,8 @@ export function ApiBenchmark() {
                     checked={confirm}
                     onChange={(e) => setConfirm(e.target.checked)}
                   />{" "}
-                  I authorize repeated requests that may change target data,
-                  including warm-ups.
+                  I authorize this volume of repeated requests that may change
+                  target data, including warm-ups.
                 </label>
               )}
               <Button
@@ -857,9 +878,17 @@ export function ApiBenchmark() {
       )}
       {job && <Results report={job} />}
       {job?.state === "completed" && (
-        <Button asChild>
-          <Link to="/baselines">Compare in Baselines</Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild>
+            <Link to="/baselines">Compare in Baselines</Link>
+          </Button>
+          <Link className="text-link" to="/baselines#measurements">
+            Save a baseline
+          </Link>
+          <Link className="text-link" to="/baselines#budget">
+            Configure a regression budget
+          </Link>
+        </div>
       )}
     </div>
   );

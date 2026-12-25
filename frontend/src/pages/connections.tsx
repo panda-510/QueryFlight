@@ -5,6 +5,11 @@ import { Button } from "@/components/ui/button";
 import { request } from "@/lib/sandbox-api";
 import { Database, Plus } from "lucide-react";
 
+import { read, save } from "@/lib/vault";
+export type SavedProfile = Omit<
+  typeof initial,
+  "username" | "password" | "ca"
+> & { verified: string };
 const initial = {
   name: "",
   host: "",
@@ -46,6 +51,13 @@ export function Connections({
   refresh: () => Promise<void>;
   disabled: boolean;
 }) {
+  const [profiles, setProfiles] = useState(() =>
+    read<SavedProfile[]>("profiles", []),
+  );
+  async function remember(items: SavedProfile[]) {
+    await save("profiles", items);
+    setProfiles(items);
+  }
   const [list, setList] = useState<List>();
   const [reload, setReload] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -133,6 +145,38 @@ export function Connections({
               generation: list.generation,
               confirm: true,
             });
+      const previous = list.items.find((i) => i.key === (editing ?? key));
+      if (mode === "Testing") {
+        const {
+          name,
+          host,
+          port,
+          database,
+          schemas,
+          sslmode,
+          connect_timeout,
+          allow_estimated_plans,
+        } = form;
+        await remember(
+          [
+            {
+              name,
+              host,
+              port,
+              database,
+              schemas,
+              sslmode,
+              connect_timeout,
+              allow_estimated_plans,
+              verified: new Date().toISOString(),
+            },
+            ...profiles.filter(
+              (p) => p.name !== name && p.name !== previous?.name,
+            ),
+          ].slice(0, 5),
+        );
+      } else if (mode === "remove")
+        await remember(profiles.filter((p) => p.name !== previous?.name));
       setList(updated);
       setOpen(false);
       setForm(initial);
@@ -171,7 +215,9 @@ export function Connections({
       </div>
       <p className="text-muted-foreground">
         Up to five profiles per local process. Credentials stay in server memory
-        until replacement, removal or shutdown. Disconnect closes the pool.{" "}
+        until replacement, removal or shutdown. Disconnect closes the pool. Only
+        connection details without credentials or certificates resume in this
+        browser.{" "}
         <Link to="/lab" className="underline">
           Open Performance Lab
         </Link>
@@ -203,6 +249,42 @@ export function Connections({
         disabled={!!busy || disabled || !ready}
         className="min-w-0 space-y-3"
       >
+        {ready &&
+          profiles
+            .filter((p) => !list?.items.some((i) => i.name === p.name))
+            .map(({ verified, ...profile }) => (
+              <div
+                key={profile.name}
+                className="flex flex-wrap items-center gap-2 rounded border p-3"
+              >
+                <span className="mr-auto">
+                  {profile.name} · Disconnected · Verified{" "}
+                  {new Date(verified).toLocaleString()} · Re-enter credentials
+                  and any custom CA
+                </span>
+                <Button
+                  disabled={open}
+                  size="sm"
+                  onClick={() => {
+                    edit();
+                    setForm({ ...initial, ...profile });
+                  }}
+                >
+                  Reconnect {profile.name}
+                </Button>
+                <Button
+                  disabled={open}
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    if (window.confirm("Forget this saved profile?"))
+                      remember(profiles.filter((p) => p.name !== profile.name));
+                  }}
+                >
+                  Forget {profile.name}
+                </Button>
+              </div>
+            ))}
         {ready &&
           list?.items.map((item) => (
             <div

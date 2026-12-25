@@ -261,6 +261,7 @@ test("authorize, import, benchmark and gate an independent service", async ({
   await benchmark();
   await button("Use current").click();
   await expect(button("Export current")).toBeVisible();
+  page.once("dialog", (d) => d.accept());
   await label("Import baseline").setInputFiles(baseline);
   await page.getByRole("checkbox", { name: /Error rate/ }).check();
   await label("Error rate absolute").fill("0");

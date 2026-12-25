@@ -2,6 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const routes = [
   "",
+  "connections",
+  "settings",
   "analyzer",
   "database",
   "collections",
@@ -139,6 +141,38 @@ test("workload resumes while secrets, headers and bodies are discarded", async (
   await expect(field("Requests")).toHaveValue("321");
   await expect(field("Concurrency")).toHaveValue("7");
   await expect(field("Endpoint URL")).toHaveValue("");
+  await expect(page.getByRole("combobox", { name: "Method" })).toHaveValue(
+    "POST",
+  );
+  const privateData = await page.evaluate(async () => {
+    const get = <T>(r: IDBRequest<T>) =>
+      new Promise<T>((resolve, reject) => {
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+    const db = await get(indexedDB.open("queryflight"));
+    const records = () => db.transaction("records").objectStore("records");
+    const key = await get(records().get("key"));
+    if (key.extractable) return true;
+    for (const name of await get(records().getAllKeys())) {
+      if (name === "key") continue;
+      const { iv, data } = await get(records().get(name));
+      const contents = await crypto.subtle.decrypt(
+        {
+          name: "AES-GCM",
+          iv,
+          additionalData: new TextEncoder().encode(String(name)),
+        },
+        key,
+        data,
+      );
+      if (new TextDecoder().decode(contents).includes("private-marker"))
+        return true;
+    }
+    db.close();
+    return false;
+  });
+  expect(privateData).toBe(false);
   expect(await storage(page)).not.toContain("private-marker");
 });
 
@@ -188,4 +222,72 @@ test("management actions reject a foreign origin before target inspection", asyn
   });
   expect(response.status()).toBe(403);
   expect(await response.text()).toContain("local QueryFlight origin");
+});
+
+test("resume setup, manage saved templates and clear browser data", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Full instrumentation/ }).click();
+  await expect(page.getByText(/collector.snapshot/)).toBeVisible();
+  await page.getByRole("button", { name: "Skip setup" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Resume setup" }).click();
+  await expect(
+    page.getByRole("button", { name: /Full instrumentation/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: /API only/ }).click();
+  await page.getByRole("link", { name: /Set up an API/ }).click();
+  await expect(page.getByLabel(/OpenAPI JSON, YAML/)).toBeEnabled();
+  await page
+    .getByLabel(/OpenAPI JSON, YAML/)
+    .setInputFiles("../examples/integration/openapi.json");
+  await page.getByRole("checkbox", { name: /GET/ }).check();
+  await page.getByRole("button", { name: "Import selected (1)" }).click();
+  await expect(page.getByLabel("Search endpoints")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Search endpoints")).toBeVisible();
+  await nav(page, "Connections");
+  await page.reload();
+  await expect(page.getByText(/1 operation/)).toBeVisible();
+  await nav(page, "Settings");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Clear browser workspace" }).click();
+  await page.waitForURL("**/settings", { waitUntil: "load" });
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("qf.guide")))
+    .toBeNull();
+  await nav(page, "Connections");
+  await expect(page.getByText(/No templates saved/)).toBeVisible();
+});
+
+test("reject a damaged cache record and keep the app usable", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await expect(page.locator("h1")).toBeVisible();
+  await page.evaluate(async () => {
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open("queryflight");
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction("records", "readwrite");
+        tx.objectStore("records").put(
+          { iv: new Uint8Array(12), data: new Uint8Array(16) },
+          "collections",
+        );
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onabort = () => reject(tx.error);
+      };
+    });
+  });
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText(
+    "storage unavailable or damaged",
+  );
+  await nav(page, "Connections");
+  await expect(page.getByText(/No templates saved/)).toBeVisible();
 });

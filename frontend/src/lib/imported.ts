@@ -1,3 +1,4 @@
+import { read, save } from "./vault";
 export type Operation = {
   name: string;
   folder: string;
@@ -22,7 +23,7 @@ export type Collection = {
   warnings: string[];
   items: Operation[];
 };
-// Public templates only. Navigation retains them until refresh, no browser storage.
+// Runtime overrides stay in this document. Only reviewed templates are saved.
 export const library: {
   collections: Collection[];
   selection?: {
@@ -35,3 +36,35 @@ export const library: {
   };
   pending?: { op: Operation; base: string; id: string };
 } = { collections: [] };
+
+export function restoreLibrary() {
+  library.collections = read("collections", []);
+  const { index, position } = read("selection", { index: 0, position: -1 });
+  const collection = library.collections[index];
+  if (collection) {
+    const op = collection.items[position];
+    library.selection = {
+      index,
+      op,
+      base: op?.base ?? "",
+      id: "",
+      search: "",
+      method: "",
+    };
+  }
+}
+export function saveLibrary(items: Collection[]) {
+  library.collections = items;
+  // Runtime overrides and original documents never enter this projection.
+  return save(
+    "collections",
+    items.map((c) => ({
+      ...c,
+      items: c.items.map((o) => ({
+        ...o,
+        headers: {},
+        body: o.body ? "{{body}}" : "",
+      })),
+    })),
+  );
+}

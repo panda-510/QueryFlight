@@ -21,8 +21,12 @@ export const drafts = {
 
 export function readSetting(key: string, pattern: RegExp, fallback = "") {
   try {
-    const value = sessionStorage.getItem("qf." + key);
-    if (value !== null && pattern.test(value)) return value;
+    const value =
+      localStorage.getItem("qf." + key) ?? sessionStorage.getItem("qf." + key);
+    if (value !== null && pattern.test(value)) {
+      if (localStorage.getItem("qf." + key) === null) saveSetting(key, value);
+      return value;
+    }
   } catch {
     /* Storage can be unavailable in private windows. */
   }
@@ -31,8 +35,9 @@ export function readSetting(key: string, pattern: RegExp, fallback = "") {
 
 export function saveSetting(key: string, value: string) {
   try {
-    if (value) sessionStorage.setItem("qf." + key, value);
-    else sessionStorage.removeItem("qf." + key);
+    if (value) localStorage.setItem("qf." + key, value);
+    else localStorage.removeItem("qf." + key);
+    sessionStorage.removeItem("qf." + key);
   } catch {
     /* Navigation still works in memory. */
   }

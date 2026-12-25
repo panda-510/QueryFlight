@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import {save} from "@/lib/vault";
 import { drafts } from "@/lib/workspace";
 import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/empty-state";
@@ -368,6 +369,7 @@ export function ScaleLab() {
   const [report, setReport] = useState<Report>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("Loading sandbox");
+  useEffect(()=>{if(report?.state==="completed")void save("scale",report)},[report]);
   const active = !!report && !terminal.includes(report.state);
   const disabled = active || !!busy;
   useEffect(() => {

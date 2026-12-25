@@ -1,3 +1,4 @@
+import {read,save} from "@/lib/vault";
 import { drafts, readSetting, saveSetting, useUnloadWarning } from "@/lib/workspace";
 import { Theme } from "@/lib/theme";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -86,7 +87,7 @@ export function Analyzer() {
   const runtimeSql =
     typeof candidate === "string" && candidate.length <= 4096 ? candidate : "";
   const [source, setSource] = useState(() =>
-    runtimeSql || drafts.sql || examples[Number(readSetting("example", /^[1-4]$/))]?.sql || ""
+    runtimeSql || drafts.sql || examples[Number(readSetting("example", /^[1-4]$/))]?.sql || read<string>("publicSQL","")
   );
   const example = Math.max(0, examples.findIndex(item => item.sql === source)).toString();
   useUnloadWarning(!!source && example === "0" && source !== runtimeSql);
@@ -256,7 +257,9 @@ export function Analyzer() {
             </select>
           </div>
         </div>
-        <p className="px-5 py-2 text-xs text-muted-foreground">Custom SQL stays in memory while navigating. Reloading clears it. Only built-in examples resume after reload.</p>
+        <div className="flex flex-wrap items-center gap-2 px-5 py-2 text-xs text-muted-foreground">Custom edits stay in memory. Save only synthetic SQL without secrets.
+        <Button size="sm" variant="outline" disabled={!source} onClick={()=>{if(window.confirm("Save this public SQL in this browser, replacing any saved draft?"))void save("publicSQL",source)}}>Save public SQL</Button>
+        <Button size="sm" variant="ghost" onClick={()=>{if(window.confirm("Remove the saved SQL draft?"))void save("publicSQL",undefined)}}>Forget saved SQL</Button></div>
         <CodeMirror
           value={source}
           onChange={(value) => {

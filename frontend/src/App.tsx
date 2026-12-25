@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { Hub, Settings, Guidance, StorageNotice } from "./pages/guide";
 import {
   Activity,
   Library,
@@ -32,42 +34,42 @@ import { PerformanceLab } from "@/pages/lab";
 import { cn } from "@/lib/utils";
 
 const navigation = [
-  { path: "/", title: "Overview", icon: House },
+  { path: "/", title: "Overview", icon: House, group: "Get Started" },
+  { path: "/connections", title: "Connections", icon: Network },
+  {
+    path: "/collections",
+    title: "API Collections",
+    icon: Library,
+    group: "API Performance",
+  },
+  { path: "/benchmarks", title: "API Benchmark", icon: Gauge },
+  {
+    path: "/database",
+    title: "Database",
+    icon: Database,
+    group: "Database Performance",
+  },
   { path: "/analyzer", title: "SQL Analyzer", icon: Braces },
-  { path: "/database", title: "Database", icon: Database },
-  { path: "/collections", title: "API Collections", icon: Library },
-  { path: "/benchmarks", title: "API Benchmark", icon: Network },
+  { path: "/traces", title: "Traces", icon: Activity },
   {
     path: "/lab",
     title: "Performance Lab",
     icon: FlaskConical,
-    description:
-      "Recreate supported schema in an isolated disposable database.",
+    group: "Optimization",
   },
-  {
-    path: "/traces",
-    title: "Traces",
-    icon: Activity,
-    description: "Inspect individual requests and their SQL queries.",
-  },
-  {
-    path: "/scale-lab",
-    title: "Scale Lab",
-    icon: ChartNoAxesCombined,
-    description: "Generate bounded datasets and measure a repeatable workload.",
-  },
-  {
-    path: "/experiments",
-    title: "Experiments",
-    icon: FlaskConical,
-    description:
-      "Compare controlled changes using the same workload and dataset.",
-  },
+  { path: "/scale-lab", title: "Scale Lab", icon: ChartNoAxesCombined },
+  { path: "/experiments", title: "Experiments", icon: FlaskConical },
   {
     path: "/baselines",
     title: "Baselines",
     icon: GitCompareArrows,
-    description: "Save compatible runs and review performance changes.",
+    group: "Regression Testing",
+  },
+  {
+    path: "/settings",
+    title: "Settings",
+    icon: ShieldCheck,
+    group: "Documentation and Settings",
   },
 ];
 
@@ -117,30 +119,34 @@ export function App() {
               QueryFlight
             </span>
           </Link>
-          <div className="hidden px-6 pb-4 pt-5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground lg:block">
-            Workspace
-          </div>
           <nav
             aria-label="Main navigation"
             className="flex gap-1 overflow-x-auto px-3 pb-2 lg:flex-col lg:overflow-visible lg:px-4"
           >
-            {navigation.map(({ path, title, icon: Icon }) => (
-              <NavLink
-                key={path}
-                to={path}
-                end
-                className={({ isActive }) =>
-                  cn(
-                    "flex shrink-0 items-center justify-center gap-2 rounded-md px-3 py-2.5 text-xs font-medium transition-colors hover:bg-muted lg:justify-start lg:px-3 lg:text-sm",
-                    isActive
-                      ? "bg-accent text-accent-foreground"
-                      : "text-muted-foreground",
-                  )
-                }
-              >
-                <Icon size={17} aria-hidden="true" />
-                {title}
-              </NavLink>
+            {navigation.map(({ path, title, icon: Icon, group }) => (
+              <Fragment key={path}>
+                {group && (
+                  <span className="sr-only lg:not-sr-only lg:px-3 lg:pt-3 lg:text-[10px] lg:font-semibold lg:uppercase lg:tracking-wide lg:text-muted-foreground">
+                    {group}
+                  </span>
+                )}
+                <NavLink
+                  key={path}
+                  to={path}
+                  end
+                  className={({ isActive }) =>
+                    cn(
+                      "flex shrink-0 items-center justify-center gap-2 rounded-md px-3 py-2.5 text-xs font-medium transition-colors hover:bg-muted lg:justify-start lg:px-3 lg:text-sm",
+                      isActive
+                        ? "bg-accent text-accent-foreground"
+                        : "text-muted-foreground",
+                    )
+                  }
+                >
+                  <Icon size={17} aria-hidden="true" />
+                  {title}
+                </NavLink>
+              </Fragment>
             ))}
           </nav>
           <div className="mt-auto hidden p-5 lg:block">
@@ -197,7 +203,11 @@ export function App() {
             tabIndex={-1}
             className="mx-auto max-w-[1320px] px-5 py-8 outline-none sm:px-10 sm:py-10"
           >
+            <StorageNotice />
+            <Guidance />
             <Routes>
+              <Route path="/connections" element={<Hub />} />
+              <Route path="/settings" element={<Settings />} />
               <Route path="/" element={<Overview />} />
               <Route path="/analyzer" element={<Analyzer />} />
               <Route path="/database" element={<DatabaseExplorer />} />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import {save} from "@/lib/vault";
 import { drafts } from "@/lib/workspace";
 import { Link } from "react-router-dom";
 import { Play, ShieldCheck } from "lucide-react";
@@ -156,6 +157,7 @@ export function Experiments() {
   const [table, setTable] = useState("");
   const [keys, setKeys] = useState("");
   const [job, setJob] = useState<Job>();
+  useEffect(()=>{if(job?.result && job.cleanup)void save("experiment",{id:job.id,result:job.result,cleanup:job.cleanup})},[job]);
   const active = job?.state === "running" || job?.state === "cancelling";
   const disabled = !!busy || active;
   const columns = keys.split(",").map((k) => k.trim());
