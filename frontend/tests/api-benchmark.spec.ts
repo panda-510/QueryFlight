@@ -37,7 +37,7 @@ test("manual HTTP benchmark against the uninstrumented fixture", async ({
   await label("Runtime secret").fill("synthetic");
   await label("Request body").fill('{"item":7}');
   await label("Expected status codes").fill("201");
-  await label("Requests").fill("10001");
+  await label("Requests").fill("1000001");
   await preview.click();
   await expect(page.getByRole("alert")).toContainText("count");
   await label("Requests").fill("30");
@@ -282,7 +282,90 @@ test("authorize, import, benchmark and gate an independent service", async ({
   await benchmark(true);
   await page.getByRole("link", { name: "API Collections" }).click();
   page.once("dialog", (d) => d.accept());
-  await button("Revoke").click();
+  await page
+    .getByText(origin + " →", { exact: false })
+    .locator("..")
+    .getByRole("button", { name: "Revoke", exact: true })
+    .click();
   await expect(page.getByText("Authorization revoked.")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("large workload reattaches without restarting and 429s never inflate goodput", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  let starts = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/start")) starts++;
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const label = (name: string) => page.getByLabel(name, { exact: true });
+  const run = async () => {
+    await button("Validate and preview").click();
+    await expect(button("Start benchmark")).toBeDisabled();
+    await page.getByRole("checkbox").check();
+    await button("Start benchmark").click();
+    await expect(page.getByText(/Benchmark · running/)).toBeVisible();
+  };
+  await page.goto("/benchmarks");
+  await page
+    .getByRole("combobox", { name: "Workload preset", exact: true })
+    .selectOption("4");
+  await expect(label("Requests")).toHaveValue("1000000");
+  await page.reload();
+  await expect(label("Requests")).toHaveValue("1000000");
+  await expect(label("Rate cap (req/s)")).toHaveValue("200");
+  await label("Endpoint URL").fill("http://api-fixture:9090/ok");
+  await run();
+  await page
+    .getByRole("navigation")
+    .getByText("Connections", { exact: true })
+    .click();
+  await page
+    .getByRole("navigation")
+    .getByText("API Benchmark", { exact: true })
+    .click();
+  await expect(button("Cancel benchmark")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Estimated time left/)).toBeVisible();
+  await expect(label("Chart metric")).toBeVisible();
+  await label("Chart metric").selectOption("failed_rps");
+  expect(starts).toBe(1);
+  await button("Cancel benchmark").click();
+  await expect(page.getByText(/Benchmark · cancelled/)).toBeVisible();
+  await button("New benchmark").click();
+  await page
+    .getByRole("combobox", { name: "Workload preset", exact: true })
+    .selectOption("0");
+  await label("Requests").fill("20");
+  await label("Endpoint URL").fill("http://api-fixture:9090/limited");
+  await button("Validate and preview").click();
+  await button("Start benchmark").click();
+  await expect(page.getByText(/Benchmark · completed/)).toBeVisible({
+    timeout: 10000,
+  });
+  expect(starts).toBe(2);
+  await expect(page.getByText("High rate limiting")).toBeVisible();
+  await expect(page.getByText(/Retry-After present on 20/)).toBeVisible();
+  await expect(
+    page.getByText("Goodput · successful/s").locator(".."),
+  ).toContainText("0.00");
+  for (const [name, width] of [
+    ["desktop", 1440],
+    ["mobile", 390],
+  ] as const) {
+    await page.setViewportSize({ width, height: 960 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+    if (process.env.QF_CAPTURE_17)
+      await page.screenshot({
+        path: "../evidence/day-17/rate-limit-" + name + ".png",
+        fullPage: true,
+      });
+  }
 });
