@@ -51,6 +51,8 @@ class Fixture(BaseHTTPRequestHandler):
             body = self.rfile.read(length)
             time.sleep(min(2, max(0, int(params.get("ms", ["0"])[0]) / 1000)))
             path = parts.path
+            if path == "/limited":
+                return self.reply(429, headers={"Retry-After": "30"})
             if path == "/gate":
                 return self.reply(503 if os.getenv("FIXTURE_REGRESSED") == "1" else 200)
             if path == "/disconnect":

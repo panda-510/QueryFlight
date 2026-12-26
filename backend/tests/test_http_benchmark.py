@@ -143,10 +143,11 @@ def test_resource_bounds(client, origin):
     for update in [
         dict(concurrency=51),
         dict(requests=0),
-        dict(requests=10001),
+        dict(requests=1000001),
+        dict(requests=1000000, warmup=1),
+        dict(seconds=14401),
         dict(warmup=101),
         dict(rate=0),
-        dict(seconds=301),
         dict(secret="private"),
     ]:
         r = client.post(API + "/preview", json=config(origin) | update)
@@ -328,3 +329,98 @@ def test_operator_multi_address_pin_and_set_change(client, monkeypatch):
     assert client.post(API + "/" + key + "/start", json={}).status_code == 409
     answers = {"10.42.0.2", "10.42.0.3"}
     assert client.post(API + "/preview", json=data).status_code == 409
+
+
+def test_rate_limit_is_never_goodput(client, origin):
+    before = stats["started"]
+    cfg = config(origin, "/limited", expected=[200, 429])
+    result = wait(client, launch(client, cfg))
+    m = result["measured"]
+    assert m["rate_limited"] == m["failed"] == m["retry_after_responses"] == 3
+    assert m["failed_rps"] == m["rps"] > 0
+    assert m["goodput"] == 0 and not m["successful_latency_ms"]
+    assert m["failed_latency_ms"] == m["latency_ms"]
+    assert stats["started"] == before + 3
+    assert "Retry-After" not in json.dumps(result)
+
+
+def test_streaming_latency_and_bounded_history():
+    d = b.Distribution(True)
+    values = [0.000001, 0.05, 1, 5, 10, 100, 999.9, 30000] * 2000
+    for ms in values:
+        d.record(ms)
+    assert d.exact is None and len(d.bins) <= 8
+    result = d.snapshot()
+    for key, value in b.latency(values).items():
+        if key.startswith("p"):
+            assert value <= result[key] <= value * 1.020001
+        else:
+            assert result[key] == pytest.approx(value)
+    c = b.Counts(1000000)
+    c.begin = 1
+    c.window(1)
+    c.window(14401)
+    assert len(c.windows) == 120 and min(c.windows) == 14281
+
+
+def test_large_confirmation_cancel_and_cleanup(client, origin):
+    data = config(origin, query={"ms": "50"}) | dict(requests=1000000, seconds=14400, rate=20)
+    preview = client.post(API + "/preview", json=data).json()
+    assert preview["confirmation_required"]
+    path = API + "/" + preview["id"]
+    assert client.post(path + "/start", json={}).status_code == 409
+    assert client.post(path + "/start", json={"confirm": True}).status_code == 202
+    assert client.post(path + "/start", json={"confirm": True}).status_code == 409
+    wait(client, path, lambda r: r["measured"]["started"] >= 2)
+    client.post(path + "/cancel", json={})
+    m = wait(client, path)["measured"]
+    assert m["started"] == m["completed"] + m["cancelled"] < 1000000
+    assert m["in_flight"] == 0 and m["approximate_percentiles"]
+    assert wait(client, launch(client, config(origin)))["state"] == "completed"
+
+
+def test_worker_transport_isolation(client, origin, monkeypatch):
+    transports = []
+    original = b.httpx.AsyncHTTPTransport
+
+    class CheckedTransport(original):
+        def __init__(self, **options):
+            assert options["limits"].max_connections == 1
+            assert options["verify"].check_hostname
+            assert options["retries"] == 0 and not options["trust_env"]
+            super().__init__(**options)
+            transports.append(self)
+            self.closed = False
+            self.calls = 0
+
+        async def handle_async_request(self, request):
+            self.calls += 1
+            return await super().handle_async_request(request)
+
+        async def __aexit__(self, *args):
+            await super().__aexit__(*args)
+            self.closed = True
+
+    monkeypatch.setattr(b.httpx, "AsyncHTTPTransport", CheckedTransport)
+    workload = config(origin, query={"ms": "5"}) | dict(concurrency=4, requests=40, warmup=4)
+    result = wait(client, launch(client, workload))
+    assert result["measured"]["successful"] == 40
+    assert len(transports) == 4 and sum(t.calls for t in transports) == 44
+    assert all(t.closed and t.calls >= 2 for t in transports)
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"headers": {"X-Counter": "{{qf:sequence}}"}},
+        {"query": {"counter": "{{qf:sequence}}"}},
+        {"body": '"{{qf:unknown}}"'},
+        {"body": '{"invalid":{{qf:sequence}}}'},
+        {"body": '"{{qf:sequence}}"', "method": "GET"},
+    ],
+)
+def test_sequence_is_body_only(client, origin, override):
+    before = stats["started"]
+    body = config(origin, **({"method": "POST"} | override))
+    assert client.post(API + "/preview", json=body).status_code >= 400
+    assert stats["started"] == before

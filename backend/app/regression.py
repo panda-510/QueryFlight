@@ -19,10 +19,15 @@ MAX_FILE = 262144
 Label = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")]
 Number = Annotated[float, Field(ge=0, le=1e15)]
 Count = Annotated[int, Field(ge=0, le=10000)]
+HttpCount = Annotated[int, Field(ge=0, le=1_000_000)]
 Status = Annotated[str, Field(pattern="^[2-5][0-9]{2}$")]
 HTTP_METHOD = (
     "Closed loop. Nearest rank in ms, including failures and timeouts. "
     "Excludes cancellations, rate waits and warm-ups. Windows use completion time."
+)
+LARGE_METHOD = (
+    "Closed loop. Approximate nearest ranks in 2% logarithmic bins (1 ns floor). "
+    "Includes failures and timeouts. Excludes cancellations, rate waits and warm-ups."
 )
 TIMES = ("p50", "p90", "p95", "p99", "mean")
 METRICS = {
@@ -74,10 +79,10 @@ class Plan(Strict):
     endpoint_id: Label
     method: Literal["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"]
     environment: Literal["local", "development", "test"]
-    requests: int = Field(ge=1, le=10000)
+    requests: int = Field(ge=1, le=1_000_000)
     concurrency: int = Field(ge=1, le=50)
     warmup: int = Field(ge=0, le=100)
-    seconds: float = Field(ge=0.1, le=300)
+    seconds: float = Field(ge=0.1, le=14400)
     rate: Annotated[float, Field(ge=0.1, le=500)] | None
     expected: list[Annotated[int, Field(ge=200, le=599)]] = Field(min_length=1, max_length=32)
     timeout: float = Field(ge=0.05, le=30)
@@ -88,18 +93,20 @@ class Plan(Strict):
 
 class HTTP(Strict):
     source: Literal["qf-http-1"]
-    methodology: Literal[HTTP_METHOD]
+    methodology: Literal[HTTP_METHOD, LARGE_METHOD]
     plan: Plan
-    samples: Count
-    failed: Count
-    timeouts: Count
-    statuses: dict[Status, Count]
+    samples: HttpCount
+    failed: HttpCount
+    timeouts: HttpCount
+    statuses: dict[Status, HttpCount]
     elapsed: float = Field(gt=0, le=86400)
     latency: dict[str, Number]
 
     @model_validator(mode="after")
     def valid(self):
         p = self.plan
+        require(p.requests + p.warmup <= 1_000_000)
+        require(self.methodology == (LARGE_METHOD if p.requests > 10000 else HTTP_METHOD))
         require(self.samples == p.requests and self.timeouts <= self.failed <= self.samples)
         require(len(set(p.expected)) == len(p.expected))
         require(self.samples - self.failed <= sum(self.statuses.get(str(k), 0) for k in p.expected))

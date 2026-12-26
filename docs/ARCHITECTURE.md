@@ -123,7 +123,7 @@ The Experiments page submits a dataset ID and SELECT to app/experiments.py. Its 
 
 ## Day 12 HTTP benchmarking
 
-Browser and repository CLI submit the same qf-endpoint-1 definition to the management router, outside the instrumented runtime demo. app/http_target.py checks operator and temporary registrations and pins one IPv4 destination. app/benchmarks.py runs a pooled HTTPX transport with bounded asynchronous workers, a shared sandbox lifecycle permit and process-local qf-http-1 snapshots. Only the operator verification script reads Docker fixture counters. No Docker socket enters the service. See [measurement contract](API_BENCHMARKING.md).
+Browser and repository CLI submit the same qf-endpoint-1 definition to the management router, outside the instrumented runtime demo. app/http_target.py checks operator and temporary registrations and pins one IPv4 destination. app/benchmarks.py runs bounded asynchronous workers with one reusable HTTPX transport per worker, a shared sandbox lifecycle permit and process-local qf-http-1 snapshots. Only the operator verification script reads Docker fixture counters. No Docker socket enters the service. See [measurement contract](API_BENCHMARKING.md).
 
 ## Day 13 performance gates
 
@@ -140,3 +140,9 @@ HTTP authorization binds the exact origin and IP. Resolution and policy are chec
 FastAPI serves the new /connections and /settings entry points alongside all existing routes. The hub queries database status, registration metadata and the local trace list. It links to the original editors. No separate connection service or remote collector is involved.
 
 The single process restores validated OriginGrant rows through app/grants.py during lifespan startup. Setup serializes grant mutations. Browser approval adds save=true to registration after inspection. Existing callers omitting save retain session semantics. Benchmark validation and remote specification retrieval reuse the same destination checks. The local cache in frontend/src/lib/vault.ts opens before React and hydrates the template library. Saved results flow back through the existing regression validator. See [security and recovery](SECURITY.md).
+
+## Day 17 bounded HTTP measurements
+
+Reuse the process-local benchmark manager, mutation permit, single pinned destination and structured task group. Each worker reuses one HTTP/1.1 connection when possible. Worker transports share a verifying TLS context and close together on termination. This avoids competing for a shared connection lock. The synchronous started counters assign deterministic body ordinals across both phases before dispatch. At most one request per worker provides backpressure. No per-request task list or response archive is created. The rate gate spans both phases. The request timeout covers pool wait and streamed transfer. The overall deadline covers both phases. Cancellation signals the worker group, unwinds response and pool contexts and releases the permit.
+
+Counts maintains full-phase counters, outcome-specific latency summaries and a rolling 120-second series per phase. Large trials replace sorted raw samples with sparse, bounded logarithmic bins. Job snapshots preserve qf-http-1 and add outcome rates, latency summaries, approximation metadata and 429 observations. The regression validator accepts both old and new methods with counts appropriate to each. See [measurement rules](API_BENCHMARKING.md#reading-a-report).

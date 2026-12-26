@@ -6,6 +6,7 @@ import platform
 import re
 import time
 from collections import Counter
+from contextlib import AsyncExitStack
 from statistics import fmean
 from uuid import UUID, uuid4
 
@@ -16,7 +17,20 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
 from app import grants
-from app.http_target import LIMITS, METHODS, WRITES, Input, Invalid, Workload, authorize, check
+from app.http_target import (
+    LIMITS,
+    METHODS,
+    SEQUENCE,
+    WRITES,
+    Input,
+    Invalid,
+    Workload,
+    authorize,
+    check,
+)
+from app.regression import HTTP_METHOD, LARGE_METHOD
+
+SEQUENCE_BYTES = SEQUENCE.encode("ascii")
 
 
 def latency(samples):
@@ -31,11 +45,54 @@ def latency(samples):
     }
 
 
+class Distribution:
+    """Exact small trials, fixed-range logarithmic histogram for large trials."""
+
+    def __init__(self, approximate):
+        self.exact = None if approximate else []
+        self.bins = Counter()
+        self.count = 0
+        self.minimum = math.inf
+        self.maximum = self.total = 0.0
+
+    def record(self, ms):
+        self.count += 1
+        if self.exact is not None:
+            self.exact.append(ms)
+            return
+        self.total += ms
+        self.minimum = min(self.minimum, ms)
+        self.maximum = max(self.maximum, ms)
+        # 1 ns through > 4 hours. Keep even exceptional scheduler stalls bounded.
+        index = min(1600, math.ceil(math.log(max(1, ms * 1e6), 1.02)))
+        self.bins[index] += 1
+
+    def snapshot(self):
+        if self.exact is not None:
+            return latency(self.exact)
+        if not self.count:
+            return None
+        result = dict(min=self.minimum, max=self.maximum, mean=self.total / self.count)
+        ranks = [99, 95, 90, 50]
+        seen = 0
+        for index, count in sorted(self.bins.items()):
+            seen += count
+            while ranks and seen * 100 >= self.count * ranks[-1]:
+                result[f"p{ranks.pop()}"] = min(self.maximum, 1.02**index / 1e6)
+            if not ranks:
+                break
+        return result
+
+
 class Counts:
     def __init__(self, total):
         self.total = total
         self.started = self.cancelled = self.peak = self.live = self.size = 0
-        self.samples = []
+        self.approximate = total > 10000
+        self.samples = Distribution(self.approximate)
+        self.success = Distribution(self.approximate)
+        self.failure = Distribution(self.approximate)
+        self.retry_after = 0
         self.errors = Counter()
         self.statuses = Counter()
         self.windows = {}
@@ -44,9 +101,18 @@ class Counts:
     def window(self, now):
         second = int(now - self.begin)
         # In-flight count is constant between start/finish events.
-        for index in range(len(self.windows), second + 1):
+        if second in self.windows:
+            return self.windows[second]
+        first = max(0, second - 119)
+        while self.windows and next(iter(self.windows)) < first:
+            del self.windows[next(iter(self.windows))]
+        for index in range(max(first, next(reversed(self.windows), -1) + 1), second + 1):
             self.windows[index] = dict(
-                second=index, peak=self.live, success=0, failed=0, samples=[]
+                second=index,
+                peak=self.live,
+                success=0,
+                failed=0,
+                samples=Distribution(self.approximate),
             )
         return self.windows[second]
 
@@ -70,15 +136,16 @@ class Counts:
         if error:
             self.errors[error] += 1
         ms = (now - start) * 1000
-        self.samples.append(ms)
-        w["samples"].append(ms)
+        self.samples.record(ms)
+        (self.failure if error else self.success).record(ms)
+        w["samples"].record(ms)
         w["failed" if error else "success"] += 1
 
     def snapshot(self):
         elapsed = (self.end or time.monotonic()) - self.begin if self.begin is not None else 0
         if self.begin is not None:
             self.window(self.begin + elapsed)
-        done = len(self.samples)
+        done = self.samples.count
         failures = sum(self.errors.values())
         series = []
         for second, w in self.windows.items():
@@ -95,7 +162,7 @@ class Counts:
                     failed_rps=w["failed"] / duration,
                     peak=w["peak"],
                     count=n,
-                    latency_ms=latency(w["samples"]),
+                    latency_ms=w["samples"].snapshot(),
                 )
             )
         return dict(
@@ -114,7 +181,14 @@ class Counts:
             timeouts=self.errors["timeout"],
             network_errors=self.errors["network"],
             elapsed=elapsed,
-            latency_ms=latency(self.samples),
+            latency_ms=self.samples.snapshot(),
+            successful_latency_ms=self.success.snapshot(),
+            failed_latency_ms=self.failure.snapshot(),
+            approximate_percentiles=self.approximate,
+            rate_limited=self.statuses["429"],
+            retry_after_responses=self.retry_after,
+            goodput=(done - failures) / elapsed if elapsed else None,
+            failed_rps=failures / elapsed if elapsed else None,
             rps=done / elapsed if elapsed else None,
             error_rate=failures / done if done else None,
             series=series,
@@ -166,8 +240,7 @@ class Job:
             measured=self.measured.snapshot(),
             warmup=self.warmup.snapshot(),
             runtime=dict(python=platform.python_version(), httpx=httpx.__version__),
-            methodology="Closed loop. Nearest rank in ms, including failures and timeouts. "
-            "Excludes cancellations, rate waits and warm-ups. Windows use completion time.",
+            methodology=LARGE_METHOD if self.measured.approximate else HTTP_METHOD,
             limitations="Small samples make tail percentiles unstable. No SQL attribution or "
             "database isolation. Cancellation cannot undo requests.",
         )
@@ -186,11 +259,16 @@ class Job:
         size = 0
         try:
             async with asyncio.timeout(e.timeout):
+                # Both counters are updated synchronously before the first await.
+                content = target.content
+                if content and SEQUENCE_BYTES in content:
+                    ordinal = self.warmup.started + self.measured.started
+                    content = content.replace(SEQUENCE_BYTES, str(ordinal).encode("ascii"))
                 request = httpx.Request(
                     e.method,
                     target.url,
                     headers=target.headers,
-                    content=target.content,
+                    content=content,
                     extensions={
                         "sni_hostname": target.host,
                         "timeout": dict.fromkeys(("connect", "read", "write", "pool"), e.timeout),
@@ -199,6 +277,8 @@ class Job:
                 response = await pool.handle_async_request(request)
                 try:
                     status = response.status_code
+                    if status == 429 and "retry-after" in response.headers:
+                        counts.retry_after += 1
                     if (
                         sum(len(k) + len(v) + 4 for k, v in response.headers.raw)
                         > LIMITS["header_bytes"]
@@ -212,7 +292,7 @@ class Job:
                             if size > LIMITS["response_bytes"]:
                                 error = "oversize"
                                 break
-                        if not error and status not in e.expected:
+                        if not error and (status == 429 or status not in e.expected):
                             error = "http"
                 finally:
                     await response.aclose()
@@ -229,11 +309,11 @@ class Job:
         finally:
             counts.finish(started, error, status, size)
 
-    async def phase(self, pool, target, body, counts):
+    async def phase(self, pools, target, body, counts):
         counts.begin = time.monotonic()
         gate = asyncio.Lock()
 
-        async def worker():
+        async def worker(pool):
             while not self.reason and counts.started < counts.total:
                 async with gate:
                     if self.reason or counts.started >= counts.total:
@@ -248,9 +328,7 @@ class Job:
 
         try:
             async with asyncio.TaskGroup() as group:
-                self.workers = [
-                    group.create_task(worker()) for _ in range(min(body.concurrency, counts.total))
-                ]
+                self.workers = [group.create_task(worker(pool)) for pool in pools[: counts.total]]
         finally:
             self.workers = []
             counts.end = time.monotonic()
@@ -258,19 +336,26 @@ class Job:
     async def run(self, manager, body, target):
         try:
             async with asyncio.timeout(body.seconds):
-                limits = httpx.Limits(
-                    max_connections=body.concurrency, max_keepalive_connections=body.concurrency
-                )
-                async with httpx.AsyncHTTPTransport(
-                    limits=limits, trust_env=False, retries=0
-                ) as pool:
+                # Shared HTTP/1.1 pool assignments can contend for the same
+                # connection lock. Keep one reusable transport per worker.
+                tls = httpx.create_ssl_context(trust_env=False)
+                limits = httpx.Limits(max_connections=1, max_keepalive_connections=1)
+                async with AsyncExitStack() as stack:
+                    pools = [
+                        await stack.enter_async_context(
+                            httpx.AsyncHTTPTransport(
+                                verify=tls, limits=limits, trust_env=False, retries=0
+                            )
+                        )
+                        for _ in range(min(body.concurrency, max(body.requests, body.warmup)))
+                    ]
                     self.next_start = time.monotonic()
                     if body.warmup and not self.reason:
                         self.state = "warming up"
-                        await self.phase(pool, target, body, self.warmup)
+                        await self.phase(pools, target, body, self.warmup)
                     if not self.reason:
                         self.state = "running"
-                        await self.phase(pool, target, body, self.measured)
+                        await self.phase(pools, target, body, self.measured)
         except TimeoutError:
             self.reason = "deadline"
         except asyncio.CancelledError:

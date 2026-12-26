@@ -122,3 +122,9 @@ The unconstrained varchar compatibility failure is resolved by 77d66a9. No open 
 ## Day 16 UI boundaries
 
 The Vite Host mismatch was reproduced and corrected. The connection manager now waits for the server generation and offers retry on list failure. Unsaved SQL and manual endpoint URLs clear on reload. Only the server’s latest job can be retrieved by reference. Browser history includes completed runs observed by the UI. Browser storage can be denied, cleared or evicted. Different origins and profiles have separate caches. Avoid concurrent workspace editing in multiple tabs. The browser cannot recover a removed profile, expired authorization or credentials. Native confirmation dialogs use browser styling. No cross-browser or screen-reader certification is claimed.
+
+## Day 17 measurement limits
+
+A saturated client or fixture affects both latency and throughput. Local HTTP/1.1 loopback timing does not characterize TLS or production capacity. Rolling charts omit older intervals, while aggregate counters cover the full run. A server restart terminates active work. The latest job can be replaced and browser storage can be cleared. ETA assumes stable throughput. Retry-After is observed only, without automatic waiting or retries. Export before replacing the latest run. The Vite chunk advisory and Starlette deprecation warning remain.
+
+The ten-worker local million-attempt run included 95 timeouts at a five-second timeout. The fixture counted 999,905 requests. The strict receipt assertion failed. Subsequent [diagnostics](../evidence/day-17/HTTP.md) reproduced client-side lock contention. Worker-local transports passed the original ten-worker workload with zero timeouts. The historical failures lack individual traces. The [four-worker trial](../evidence/day-17/README.md) recorded two timeouts and 999,998 receipts. It also changed the timeout, so it cannot isolate a cause. Both strict receipt checks failed despite all attempts completing.

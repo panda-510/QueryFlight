@@ -1,0 +1,253 @@
+{
+  "version": "qf-http-1",
+  "id": "54f3bd92-551e-45ec-8312-bb64165ee898",
+  "state": "completed",
+  "reason": null,
+  "plan": {
+    "requests": 10000,
+    "concurrency": 10,
+    "warmup": 0,
+    "seconds": 3600.0,
+    "rate": null,
+    "environment": "local",
+    "endpoint_id": "loopback-v1",
+    "method": "GET",
+    "expected": [
+      200
+    ],
+    "timeout": 5,
+    "content_type": "application/json",
+    "auth": "none",
+    "endpoint_version": "qf-endpoint-1",
+    "confirmation_required": true,
+    "private_inputs": "Re-enter URL, parameters, headers, body and credentials privately."
+  },
+  "elapsed": 7.219624749996001,
+  "measured": {
+    "scheduled": 10000,
+    "started": 10000,
+    "completed": 10000,
+    "never_started": 0,
+    "successful": 10000,
+    "failed": 0,
+    "cancelled": 0,
+    "in_flight": 0,
+    "peak": 10,
+    "bytes_received": 20000,
+    "statuses": {
+      "200": 10000
+    },
+    "errors": {},
+    "timeouts": 0,
+    "network_errors": 0,
+    "elapsed": 7.207766500010621,
+    "latency_ms": {
+      "min": 2.1331249736249447,
+      "max": 155.39458298007958,
+      "mean": 7.196424588639639,
+      "p50": 3.5129169991705567,
+      "p90": 13.711416017031297,
+      "p95": 20.87954099988565,
+      "p99": 37.05899999476969
+    },
+    "successful_latency_ms": {
+      "min": 2.1331249736249447,
+      "max": 155.39458298007958,
+      "mean": 7.196424588639639,
+      "p50": 3.5129169991705567,
+      "p90": 13.711416017031297,
+      "p95": 20.87954099988565,
+      "p99": 37.05899999476969
+    },
+    "failed_latency_ms": null,
+    "approximate_percentiles": false,
+    "rate_limited": 0,
+    "retry_after_responses": 0,
+    "goodput": 1387.3923357513406,
+    "failed_rps": 0.0,
+    "rps": 1387.3923357513406,
+    "error_rate": 0.0,
+    "series": [
+      {
+        "second": 0,
+        "duration": 1.0,
+        "rps": 1248.0,
+        "success_rps": 1248.0,
+        "failed_rps": 0.0,
+        "peak": 10,
+        "count": 1248,
+        "latency_ms": {
+          "min": 2.1331249736249447,
+          "max": 101.5460409980733,
+          "mean": 7.858038992638355,
+          "p50": 3.6441249831113964,
+          "p90": 19.250582990935072,
+          "p95": 24.41250000265427,
+          "p99": 43.63195798941888
+        }
+      },
+      {
+        "second": 1,
+        "duration": 1.0,
+        "rps": 1412.0,
+        "success_rps": 1412.0,
+        "failed_rps": 0.0,
+        "peak": 10,
+        "count": 1412,
+        "latency_ms": {
+          "min": 2.8624170226976275,
+          "max": 53.775542008224875,
+          "mean": 7.11938093449619,
+          "p50": 3.475292003713548,
+          "p90": 19.337707984959707,
+          "p95": 21.745208010543138,
+          "p99": 37.477250007214025
+        }
+      },
+      {
+        "second": 2,
+        "duration": 1.0,
+        "rps": 1167.0,
+        "success_rps": 1167.0,
+        "failed_rps": 0.0,
+        "peak": 10,
+        "count": 1167,
+        "latency_ms": {
+          "min": 3.0174579878803343,
+          "max": 155.39458298007958,
+          "mean": 8.554243889454538,
+          "p50": 3.717707993928343,
+          "p90": 20.150790980551392,
+          "p95": 31.306749995565042,
+          "p99": 53.90425000223331
+        }
+      },
+      {
+        "second": 3,
+        "duration": 1.0,
+        "rps": 1407.0,
+        "success_rps": 1407.0,
+        "failed_rps": 0.0,
+        "peak": 10,
+        "count": 1407,
+        "latency_ms": {
+          "min": 3.0040840210858732,
+          "max": 48.6525000014808,
+          "mean": 7.106523848591834,
+          "p50": 3.4730829938780516,
+          "p90": 19.698166026500985,
+          "p95": 21.83770900592208,
+          "p99": 36.876625003060326
+        }
+      },
+      {
+        "second": 4,
+        "duration": 1.0,
+        "rps": 1409.0,
+        "success_rps": 1409.0,
+        "failed_rps": 0.0,
+        "peak": 10,
+        "count": 1409,
+        "latency_ms": {
+          "min": 2.8513750003185123,
+          "max": 83.27224999084137,
+          "mean": 7.1102204492825924,
+          "p50": 3.371958009665832,
+          "p90": 18.971625017002225,
+          "p95": 21.191042003920302,
+          "p99": 36.59154198248871
+        }
+      },
+      {
+        "second": 5,
+        "duration": 1.0,
+        "rps": 1546.0,
+        "success_rps": 1546.0,
+        "failed_rps": 0.0,
+        "peak": 10,
+        "count": 1546,
+        "latency_ms": {
+          "min": 2.3079999955371022,
+          "max": 36.285666981711984,
+          "mean": 6.481084462851172,
+          "p50": 4.498374997638166,
+          "p90": 12.736042001051828,
+          "p95": 13.341874990146607,
+          "p99": 15.291583025828004
+        }
+      },
+      {
+        "second": 6,
+        "duration": 1.0,
+        "rps": 1576.0,
+        "success_rps": 1576.0,
+        "failed_rps": 0.0,
+        "peak": 10,
+        "count": 1576,
+        "latency_ms": {
+          "min": 2.280749991768971,
+          "max": 15.758749999804422,
+          "mean": 6.345207455330457,
+          "p50": 5.092250008601695,
+          "p90": 12.674208002863452,
+          "p95": 12.896875006845221,
+          "p99": 13.570291019277647
+        }
+      },
+      {
+        "second": 7,
+        "duration": 0.2077665000106208,
+        "rps": 1131.077435428652,
+        "success_rps": 1131.077435428652,
+        "failed_rps": 0.0,
+        "peak": 10,
+        "count": 235,
+        "latency_ms": {
+          "min": 2.3238330031745136,
+          "max": 57.72379197878763,
+          "mean": 8.872602246404487,
+          "p50": 7.278416014742106,
+          "p90": 14.378374995430931,
+          "p95": 24.294374976307154,
+          "p99": 56.763041007798165
+        }
+      }
+    ],
+    "small_sample": false
+  },
+  "warmup": {
+    "scheduled": 0,
+    "started": 0,
+    "completed": 0,
+    "never_started": 0,
+    "successful": 0,
+    "failed": 0,
+    "cancelled": 0,
+    "in_flight": 0,
+    "peak": 0,
+    "bytes_received": 0,
+    "statuses": {},
+    "errors": {},
+    "timeouts": 0,
+    "network_errors": 0,
+    "elapsed": 0,
+    "latency_ms": null,
+    "successful_latency_ms": null,
+    "failed_latency_ms": null,
+    "approximate_percentiles": false,
+    "rate_limited": 0,
+    "retry_after_responses": 0,
+    "goodput": null,
+    "failed_rps": null,
+    "rps": null,
+    "error_rate": null,
+    "series": [],
+    "small_sample": true
+  },
+  "runtime": {
+    "python": "3.12.16",
+    "httpx": "0.29.0"
+  },
+  "methodology": "Closed loop. Nearest rank in ms, including failures and timeouts. Excludes cancellations, rate waits and warm-ups. Windows use completion time.",
+  "limitations": "Small samples make tail percentiles unstable. No SQL attribution or database isolation. Cancellation cannot undo requests."
+}

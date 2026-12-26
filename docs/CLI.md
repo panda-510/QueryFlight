@@ -9,10 +9,12 @@ Run from the repository root on a trusted development machine. Install uv and sy
 ./queryflight status
 printf '%s\n' 'SELECT id FROM orders WHERE id = 7' | ./queryflight --json analyze
 ./queryflight benchmark --url http://api-fixture:9090/ok --requests 100 --concurrency 1
-./queryflight --json benchmark --url http://api-fixture:9090/ok --requests 1000 --concurrency 10 --out run.json
+./queryflight --json benchmark --url http://api-fixture:9090/ok --requests 1000 --concurrency 10 --rate 25 --seconds 120 --confirm --out run.json
 ```
 
 Use --service before the command or set QF_SERVICE to the loopback service origin. The default is http://127.0.0.1:8000. This URL addresses QueryFlight. The target URL must be reachable and registered from the backend. No remote control service, proxy environment or redirects. Static SQL analysis reads stdin and uses the existing analyzer. Treat analysis output as private.
+
+For a simple GET or a workload file, --rate caps starts per second and --seconds sets the overall deadline. Omit the rate for an explicitly approved unpaced trial. The default deadline remains 60 seconds. Use --preview to inspect the validated plan without starting traffic. A million-request plan including warm-ups is the ceiling. Always confirm the service owner’s capacity first. See [presets and lifecycle](API_BENCHMARKING.md#choosing-a-workload). The console distinguishes all completions per second from successful responses per second. JSON retains the existing rps field and adds goodput.
 
 ## Manual configuration
 
@@ -73,3 +75,7 @@ The first command drives actual CLI subprocesses, including interruption. The se
 ## Day 13 performance gates
 
 Use [baseline create, validation, compare and gate](CI_INTEGRATION.md) offline with reviewed files. Exit 5 means required failure and 6 means incompatible or insufficient evidence.
+
+### Single requests and write methods
+
+The URL shortcut uses GET. For GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS set `endpoint.method` in a workload JSON file. Set `warmup` to zero and run `./queryflight benchmark workload.json --requests 1 --concurrency 1`. Add `--confirm` only after checking the target and write effects. Preview alone sends no endpoint request. The CLI uses the [same request fields and body sequence](API_BENCHMARKING.md#validate-one-request). For secrets use runtime references such as `"value":{"env":"QF_INPUT_CREDENTIAL"}` inside `endpoint.auth`. Keep secret values out of files, shell arguments and public identifiers.

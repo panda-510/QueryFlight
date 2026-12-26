@@ -252,8 +252,9 @@ test("resume setup, manage saved templates and clear browser data", async ({
   await expect(page.getByText(/1 operation/)).toBeVisible();
   await nav(page, "Settings");
   page.once("dialog", (d) => d.accept());
+  const reloaded = page.waitForEvent("load");
   await page.getByRole("button", { name: "Clear browser workspace" }).click();
-  await page.waitForURL("**/settings", { waitUntil: "load" });
+  await reloaded;
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("qf.guide")))
     .toBeNull();

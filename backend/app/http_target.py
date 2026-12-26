@@ -15,12 +15,13 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 METHODS = ("GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE")
+SEQUENCE = "{{qf:sequence}}"
 WRITES = frozenset(METHODS[3:])
 LIMITS = dict(
-    requests=10000,
+    requests=1_000_000,
     concurrency=50,
     warmup=100,
-    seconds=300,
+    seconds=14400,
     rate=500,
     body_bytes=16384,
     response_bytes=1048576,
@@ -105,12 +106,18 @@ class Endpoint(Input):
 
 class Workload(Input):
     endpoint: Endpoint
-    requests: int = Field(default=100, ge=1, le=10000)
+    requests: int = Field(default=100, ge=1, le=LIMITS["requests"])
     concurrency: int = Field(default=5, ge=1, le=50)
     warmup: int = Field(default=0, ge=0, le=100)
-    seconds: float = Field(default=60, ge=0.1, le=300)
+    seconds: float = Field(default=60, ge=0.1, le=LIMITS["seconds"])
     rate: float | None = Field(default=None, ge=0.1, le=500)
     environment: Literal["local", "development", "test"] = "local"
+
+    @model_validator(mode="after")
+    def volume(self):
+        if self.requests + self.warmup > LIMITS["requests"]:
+            raise ValueError("Request limit includes warm-ups")
+        return self
 
 
 @dataclass(frozen=True, repr=False)
@@ -201,7 +208,7 @@ def inputs(e):
                 *e.path.values(),
                 *e.query.values(),
                 *e.headers.values(),
-                e.body,
+                e.body.replace(SEQUENCE, ""),
                 e.auth.value,
                 e.auth.username,
             ]

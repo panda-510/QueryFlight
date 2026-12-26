@@ -33,6 +33,22 @@ def verify(folder):
     cli("--service", "http://127.0.0.1:1", "status", code=3)
     cli("benchmark", "--url", "file:///invalid", code=2)
     cli("benchmark", "--url", ORIGIN + "/ok", "--requests", "10001", code=2)
+    large = json.loads(
+        cli(
+            "--json",
+            "benchmark",
+            "--url",
+            ORIGIN + "/ok",
+            "--requests",
+            "1000000",
+            "--seconds",
+            "14400",
+            "--rate",
+            "200",
+            "--preview",
+        )
+    )
+    assert large["confirmation_required"] and large["requests"] == 1000000
     cfg = folder / "input.json"
     cfg.write_text(
         json.dumps(

@@ -32,6 +32,13 @@ type Window = {
 };
 type Counts = {
   scheduled: number;
+  goodput: number | null;
+  failed_rps: number | null;
+  successful_latency_ms: Latency | null;
+  failed_latency_ms: Latency | null;
+  rate_limited: number;
+  retry_after_responses: number;
+  approximate_percentiles: boolean;
   started: number;
   never_started: number;
   completed: number;
@@ -131,8 +138,8 @@ function Timeline({ rows }: { rows: Window[] }) {
         </select>
       </div>
       <div className="text-xs text-muted-foreground">
-        Maximum {number(max)} · zero baseline · one-second windows, last may be
-        partial
+        Maximum {number(max)} · zero baseline · latest 120 one-second windows,
+        last may be partial
       </div>
       <div
         className="flex h-32 items-end overflow-hidden border-b bg-muted/40"
@@ -142,7 +149,7 @@ function Timeline({ rows }: { rows: Window[] }) {
           <div
             key={i}
             className="min-w-0 bg-primary odd:bg-primary/80"
-            title={i + "s · " + number(v)}
+            title={rows[i].second + "s · " + number(v)}
             style={{
               flex: rows[i].duration + " 1 0%",
               height: ((v ?? 0) / (max || 1)) * 100 + "%",
@@ -151,7 +158,7 @@ function Timeline({ rows }: { rows: Window[] }) {
         ))}
       </div>
       <div className="flex justify-between text-xs text-muted-foreground">
-        <span>0 s</span>
+        <span>{rows[0].second} s</span>
         <span>{number(rows.at(-1)!.second + rows.at(-1)!.duration)} s</span>
       </div>
       <details>
@@ -214,8 +221,14 @@ function Results({ report: r }: { report: Report }) {
       </div>
       <dl className="grid grid-cols-2 gap-4 border-y py-4 tabular-nums sm:grid-cols-4">
         {Object.entries({
+          "Total req/s": number(m.rps),
+          "Goodput · successful/s": number(m.goodput),
+          "Failed / s": number(m.failed_rps),
+          "HTTP 429": m.rate_limited,
+          Configured: m.scheduled,
+          Started: m.started,
           Completed: m.completed,
-          "Mean req/s": number(m.rps),
+          Remaining: m.scheduled - m.completed - m.cancelled,
           "Success rate":
             m.error_rate == null ? "—" : number(100 * (1 - m.error_rate)) + "%",
           "Error rate":
@@ -239,7 +252,28 @@ function Results({ report: r }: { report: Report }) {
         Warm-up · {r.warmup.completed} completed · {r.warmup.failed} failed ·{" "}
         {r.warmup.cancelled} cancelled
       </p>
-      <h3 className="font-semibold">Latency (ms)</h3>
+      {m.rate_limited > 0 && (
+        <div
+          role="status"
+          className="rounded-md border border-warning p-3 text-warning"
+        >
+          <strong>
+            {m.rate_limited >= Math.max(1, m.completed * 0.05)
+              ? "High rate limiting"
+              : "Rate limiting detected"}
+          </strong>{" "}
+          · {m.rate_limited} HTTP 429 responses. Retry-After present on{" "}
+          {m.retry_after_responses}. Rejections count as failures. No automatic
+          retries. Cancel and check the service quota before another run.
+        </div>
+      )}
+      <h3 className="font-semibold">Latency (ms) · all completed requests</h3>
+      {m.approximate_percentiles && (
+        <p className="text-muted-foreground">
+          Approximate percentiles · logarithmic bins with 2% spacing. Min, mean
+          and max use observed times.
+        </p>
+      )}
       {l ? (
         <dl className="grid grid-cols-3 gap-3 rounded-md bg-muted p-4 tabular-nums sm:grid-cols-7">
           {(["min", "mean", "p50", "p90", "p95", "p99", "max"] as const).map(
@@ -254,6 +288,31 @@ function Results({ report: r }: { report: Report }) {
       ) : (
         <p>No completed samples yet.</p>
       )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(
+          [
+            ["Successful", m.successful_latency_ms],
+            ["Failed", m.failed_latency_ms],
+          ] as const
+        ).map(([title, stats]) => (
+          <div key={title} className="rounded-md border p-3">
+            <h4 className="mb-2 font-medium">{title} latency (ms)</h4>
+            {stats ? (
+              <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs">
+                {(
+                  ["min", "mean", "p50", "p90", "p95", "p99", "max"] as const
+                ).map((k) => (
+                  <span key={k}>
+                    {k} {stats[k].toFixed(3)}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-muted-foreground">No samples</p>
+            )}
+          </div>
+        ))}
+      </div>
       {m.small_sample && (
         <p className="text-warning">
           Fewer than 100 samples. Interpret p95 and p99 cautiously.
@@ -303,7 +362,7 @@ const workloadFields = [
   "seconds",
   "rate",
 ] as const;
-const numeric = /^\d{1,5}(?:\.\d{1,5})?$/;
+const numeric = /^\d{1,7}(?:\.\d{1,5})?$/;
 function workload(form?: typeof defaults) {
   const values = { ...defaults };
   for (const key of workloadFields) {
@@ -317,6 +376,20 @@ async function rememberRun(job: Report) {
   const history = read<Report[]>("runs", []);
   if (!history.some((r) => r.id === job.id))
     await save("runs", [job, ...history].slice(0, 10));
+}
+const presets = [
+  ["Quick test", 100, 2, 10, 60],
+  ["Light load", 1000, 4, 25, 120],
+  ["Moderate load", 10000, 6, 50, 600],
+  ["Heavy load", 100000, 8, 100, 3600],
+  ["Large-scale test", 1000000, 10, 200, 14400],
+  ["Single request", 1, 1, 1, 60],
+] as const;
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+function duration(seconds: number) {
+  if (!Number.isFinite(seconds)) return "—";
+  const n = Math.ceil(seconds);
+  return n < 60 ? n + " s" : Math.floor(n / 60) + " min " + (n % 60) + " s";
 }
 export function ApiBenchmark() {
   const [form, setForm] = useState(() => {
@@ -373,28 +446,75 @@ export function ApiBenchmark() {
   useUnloadWarning(
     !!(form.value || form.body || form.headers || form.query || form.username),
   );
-  const [previous, setPrevious] = useState(() =>
-    readSetting("run", /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/),
-  );
+  const [previous, setPrevious] = useState(() => readSetting("run", uuid));
   const unresolved = [
     ...new Set(
-      [form.url, form.path, form.headers, form.query, form.body].flatMap(
-        (v) => v.match(/\{\{[^{}]+\}\}/g) ?? [],
-      ),
+      [
+        form.url,
+        form.path,
+        form.headers,
+        form.query,
+        form.body.replaceAll("{{qf:sequence}}", ""),
+      ].flatMap((v) => v.match(/\{\{[^{}]+\}\}/g) ?? []),
     ),
   ];
   const [plan, setPlan] = useState<Plan>();
   const [job, setJob] = useState<Report>();
-  const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [watch] = useState(() => readSetting("watch", uuid));
+  const [busy, setBusy] = useState(watch ? "Checking live status" : "");
+  const total = Number(form.requests) + Number(form.warmup);
+  const minimum =
+    Number(form.rate) > 0 ? Math.max(0, total - 1) / Number(form.rate) : null;
+  const [preset, setPreset] = useState(() => readSetting("preset", /^[0-5]$/));
+  useEffect(() => {
+    saveSetting("preset", preset);
+  }, [preset]);
+  useEffect(() => {
+    if (!watch) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    request<Report>(base + "/" + watch, {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+    })
+      .then(async (data) => {
+        if (signal.aborted) return;
+        if (data.id !== watch || !data.plan) throw Error("Result unavailable.");
+        await rememberRun(data);
+        if (signal.aborted) return;
+        setPlan({ ...data.plan, id: data.id, origin: "" });
+        setJob(data);
+      })
+      .catch((e) => {
+        if (signal.aborted) return;
+        if (e.message.includes("unavailable")) {
+          saveSetting("watch", "");
+          saveSetting("run", "");
+          setPrevious("");
+        }
+        setError(e.message);
+      })
+      .finally(() => {
+        if (!signal.aborted) setBusy("");
+      });
+    return () => controller.abort();
+  }, [watch]);
   const [confirm, setConfirm] = useState(false);
   const active =
     !!job && !["completed", "cancelled", "failed"].includes(job.state);
+  useEffect(() => {
+    if (job && !active && readSetting("watch", uuid) === job.id)
+      saveSetting("watch", "");
+  }, [job, active]);
   const write = ["POST", "PUT", "PATCH", "DELETE"].includes(form.method);
   function bind(k: keyof typeof defaults) {
     return {
       value: form[k],
       onChange: (e: { target: { value: string } }) => {
+        if (
+          ["requests", "concurrency", "warmup", "seconds", "rate"].includes(k)
+        )
+          setPreset("");
         const clear =
           k === "url" && form.url !== e.target.value
             ? {
@@ -421,7 +541,9 @@ export function ApiBenchmark() {
     const ctrl = new AbortController();
     const timer = setTimeout(
       () =>
-        request<Report>(base + "/" + job.id, { signal: ctrl.signal })
+        request<Report>(base + "/" + job.id, {
+          signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(8000)]),
+        })
           .then(async (next) => {
             await rememberRun(next);
             if (!ctrl.signal.aborted) {
@@ -437,10 +559,11 @@ export function ApiBenchmark() {
                 setPlan(undefined);
                 setPrevious("");
                 saveSetting("run", "");
+                saveSetting("watch", "");
               } else setJob({ ...job });
             }
           }),
-      error ? 1600 : 350,
+      error ? 1600 : job.plan.requests > 10000 ? 1000 : 350,
     );
     return () => {
       clearTimeout(timer);
@@ -482,9 +605,11 @@ export function ApiBenchmark() {
         if (
           !Number.isInteger(Number(form.requests)) ||
           Number(form.requests) < 1 ||
-          Number(form.requests) > 10000
+          total > 1000000
         )
-          throw Error("Request count must be a whole number from 1 to 10,000.");
+          throw Error(
+            "Request count must be a positive whole number. Maximum 1,000,000 including warm-ups.",
+          );
         if (
           !Number.isInteger(Number(form.concurrency)) ||
           Number(form.concurrency) < 1 ||
@@ -548,6 +673,11 @@ export function ApiBenchmark() {
         );
       } else if (plan) {
         const start = mode === "Starting";
+        if (start) {
+          saveSetting("watch", plan.id);
+          saveSetting("run", plan.id);
+          setPrevious(plan.id);
+        }
         setJob(
           await post<Report>(
             "/" + plan.id + (start ? "/start" : "/cancel"),
@@ -555,8 +685,6 @@ export function ApiBenchmark() {
           ),
         );
         if (start) {
-          saveSetting("run", plan.id);
-          setPrevious(plan.id);
           setForm({
             ...workload(form),
             id: form.id,
@@ -735,19 +863,64 @@ export function ApiBenchmark() {
                     spellCheck={false}
                   />
                 </label>
+                <p className="text-muted-foreground">
+                  Use <code>{"{{qf:sequence}}"}</code> in a JSON string, text or
+                  form value for a counter starting at 1. Warm-ups count too. It
+                  resets on each run.
+                </p>
               </>
             )}
           </section>
           <section className={panel}>
             <h2 className="text-lg font-semibold">Workload</h2>
+            <label className="block">
+              Workload preset
+              <select
+                className={input}
+                value={preset}
+                onChange={(e) => {
+                  const index = e.target.value;
+                  setPreset(index);
+                  if (index === "") return;
+                  const [, requests, concurrency, rate, seconds] =
+                    presets[Number(index)];
+                  setForm({
+                    ...form,
+                    requests: String(requests),
+                    concurrency: String(concurrency),
+                    rate: String(rate),
+                    seconds: String(seconds),
+                    warmup: "0",
+                  });
+                  setPlan(undefined);
+                  setConfirm(false);
+                  setError("");
+                }}
+              >
+                <option value="">Custom configuration</option>
+                {presets.map(([label, n], i) => (
+                  <option key={label} value={i}>
+                    {label} · {n.toLocaleString("en-US")}{" "}
+                    {n === 1 ? "request" : "requests"}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="text-muted-foreground">
+              Single request sends one real call after preview and start.
+              Preview alone sends none. Requests sets the measured count.
+              Concurrency limits simultaneous requests. The rate cap limits
+              starts per second across all workers. Leave it blank only for an
+              approved unpaced run.
+            </p>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               {(
                 [
-                  ["requests", "Requests", 1, 10000],
+                  ["requests", "Requests", 1, 1000000],
                   ["concurrency", "Concurrency", 1, 50],
                   ["warmup", "Warm-up requests", 0, 100],
                   ["timeout", "Request timeout (s)", 0.05, 30],
-                  ["seconds", "Overall timeout (s)", 0.1, 300],
+                  ["seconds", "Overall timeout (s)", 0.1, 14400],
                   ["rate", "Rate cap (req/s)", 0.1, 500],
                 ] as const
               ).map(([k, title, min, max]) => (
@@ -773,9 +946,25 @@ export function ApiBenchmark() {
               <input {...bind("expected")} placeholder="200, 204" />
             </label>
             <p className="text-xs text-muted-foreground">
-              Up to 10,000 measured requests · 50 concurrent · 300 s · 16 KiB
+              Up to 1,000,000 including warm-ups · 50 concurrent · 4 h · 16 KiB
               request · 1 MiB response. Use only approved test applications.
             </p>
+            {minimum !== null && total > 0 && (
+              <p
+                className={
+                  minimum >= Number(form.seconds)
+                    ? "text-warning"
+                    : "text-muted-foreground"
+                }
+              >
+                At least {duration(minimum)} to start all{" "}
+                {total.toLocaleString("en-US")} requests at this cap. Responses
+                may take longer.{" "}
+                {minimum >= Number(form.seconds)
+                  ? "The deadline will interrupt this workload. Increase it or reduce the count."
+                  : ""}
+              </p>
+            )}
             {!form.url.trim() && (
               <p className="text-muted-foreground">
                 Enter an endpoint URL to enable preview.
@@ -823,8 +1012,11 @@ export function ApiBenchmark() {
                     checked={confirm}
                     onChange={(e) => setConfirm(e.target.checked)}
                   />{" "}
-                  I authorize this volume of repeated requests that may change
-                  target data, including warm-ups.
+                  I authorize{" "}
+                  {(plan.requests + plan.warmup).toLocaleString("en-US")}{" "}
+                  requests including warm-ups. This may exhaust quotas, overload
+                  the service or change data. Cancellation cannot reverse
+                  writes.
                 </label>
               )}
               <Button
@@ -838,13 +1030,26 @@ export function ApiBenchmark() {
           ) : (
             <>
               <p role="status">
-                Benchmark · {job.state} · {number(job.elapsed)} s {job.reason}
+                Benchmark · {active && error ? "status unavailable" : job.state}{" "}
+                · {number(job.elapsed)} s {job.reason}
               </p>
               <p className="tabular-nums text-muted-foreground">
                 {job.measured.completed} / {plan.requests} measured ·{" "}
                 {job.measured.in_flight} in flight · {job.measured.failed}{" "}
                 failed
               </p>
+              {active && !error && (
+                <p className="text-muted-foreground">
+                  Estimated time left ·{" "}
+                  {job.measured.rps
+                    ? duration(
+                        (plan.requests - job.measured.completed) /
+                          job.measured.rps,
+                      )
+                    : "Waiting for measurements"}
+                  . You may leave this page. Restarting the server ends the run.
+                </p>
+              )}
               <progress
                 className="w-full accent-primary"
                 value={job.measured.completed}
@@ -879,6 +1084,10 @@ export function ApiBenchmark() {
       {job && <Results report={job} />}
       {job?.state === "completed" && (
         <div className="flex flex-wrap items-center gap-3">
+          <p className="w-full">
+            Check failures and goodput first. Compare only matching workloads
+            and datasets.
+          </p>
           <Button asChild>
             <Link to="/baselines">Compare in Baselines</Link>
           </Button>
