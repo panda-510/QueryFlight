@@ -1,4 +1,7 @@
-import {Guide} from "./guide";
+import { read } from "@/lib/vault";
+import { library } from "@/lib/imported";
+import type { Report } from "./api-benchmark";
+import { Guide, useSetupStatus } from "./guide";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -25,6 +28,7 @@ import {
 } from "@/lib/api";
 
 export function Overview() {
+  const setup = useSetupStatus();
   const health = useResource(getHealth);
   const summary = useResource(getSummary);
   const [orders, setOrders] = useState<Resource<Order[]> | { status: "idle" }>({
@@ -60,6 +64,7 @@ export function Overview() {
         <Button
           variant="outline"
           onClick={() => {
+            setup.reload();
             health.reload();
             summary.reload();
           }}
@@ -73,7 +78,8 @@ export function Overview() {
         </Button>
       </div>
 
-      <Guide/>
+      <Workspace setup={setup} />
+      <Guide />
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-5 py-4">
         <p className="text-sm">
           See how a real HTTP request becomes SQL activity.
@@ -366,43 +372,153 @@ export function Overview() {
               </>
             )}
           </section>
-          <section className="px-1" aria-labelledby="next-heading">
-            <h2
-              id="next-heading"
-              className="text-xs font-semibold uppercase tracking-widest text-muted-foreground"
-            >
-              Suggested workflow
-            </h2>
-            <ol className="mt-5 space-y-5">
-              {[
-                ["01", "Explore the demo", "Run the seeded shop request"],
-                ["02", "Trace a request", "Open Request Explorer"],
-                ["03", "Find repeated SQL", "Compare lazy and eager loading"],
-              ].map(([step, title, detail]) => (
-                <li key={step} className="flex items-start gap-3">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-card font-mono text-xs text-muted-foreground">
-                    {step}
-                  </span>
-                  <div>
-                    <p className="text-sm font-medium">{title}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {detail}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-6 flex items-start gap-2 border-t pt-4 text-xs leading-5 text-muted-foreground">
-              <ArrowRight
-                size={14}
-                className="mt-1 shrink-0"
-                aria-hidden="true"
-              />
-              Compare equivalent results before drawing conclusions from timings.
-            </p>
-          </section>
         </aside>
       </div>
     </>
+  );
+}
+
+function Workspace({ setup }: { setup: ReturnType<typeof useSetupStatus> }) {
+  const { origins } = setup;
+  const expired = origins?.stale?.length ?? 0;
+  const approved = Object.keys(origins?.targets ?? {}).filter(
+    (o) => !origins?.stale?.includes(o),
+  ).length;
+  const runs = read<Report[]>("runs", []).slice(0, 3);
+  const gate = read<{
+    state: string;
+    metrics: { name: string; state: string }[];
+  } | null>("gate", null);
+  const experiment = read<{ result: { outcome: string } } | null>(
+    "experiment",
+    null,
+  );
+  const last = runs[0];
+  const [to, action] = setup.loading
+    ? ["", "Checking setup…"]
+    : setup.unavailable
+      ? ["/connections", "Review unavailable connections"]
+      : origins?.damaged || expired
+        ? ["/collections", "Review expired or damaged approvals"]
+        : last?.measured.failed
+          ? [
+              "/baselines#measurements",
+              "Open the failed measurement in Baselines",
+            ]
+          : last
+            ? ["/baselines#measurements", "Compare a saved measurement"]
+            : approved
+              ? ["/benchmarks", "Configure a benchmark"]
+              : setup.connected
+                ? ["/database", "Inspect the connected schema"]
+                : setup.captured
+                  ? ["/traces", "Review captured queries"]
+                  : library.collections.length
+                    ? ["/collections", "Authorize a test origin"]
+                    : ["/traces", "Capture a demo trace"];
+  return (
+    <section
+      aria-label="Workspace snapshot"
+      className="mt-6 divide-y rounded-lg border bg-card text-sm [overflow-wrap:anywhere]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <h2 className="font-semibold">Setup status</h2>
+        {to ? (
+          <Link
+            className="font-medium text-link underline"
+            to={to}
+            state={to.startsWith("/baselines") ? { run: last.id } : undefined}
+          >
+            {action} →
+          </Link>
+        ) : (
+          <span role="status">{action}</span>
+        )}
+      </div>
+      <dl className="grid gap-4 p-5 sm:grid-cols-3">
+        {[
+          ["Database profile", setup.db, "/database"],
+          [
+            "Browser API setup",
+            setup.error
+              ? "Approvals unavailable"
+              : !origins
+                ? "Checking approvals…"
+                : origins.damaged
+                  ? "Approval data damaged"
+                  : approved +
+                    " approved · " +
+                    expired +
+                    " expired · " +
+                    library.collections.length +
+                    " collections",
+            "/collections",
+          ],
+          ["Local instrumentation", setup.trace, "/traces"],
+        ].map(([label, value, url]) => (
+          <div key={label}>
+            <dt>
+              <Link className="text-link underline" to={url}>
+                {label}
+              </Link>
+            </dt>
+            <dd className="mt-1">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="space-y-2 p-5">
+        <p className="text-xs text-muted-foreground">
+          {setup.loading
+            ? "Checking onboarding progress…"
+            : setup.unavailable || origins?.damaged
+              ? "Setup could not be fully verified."
+              : setup.connected || approved || setup.captured
+                ? "Initial setup complete for at least one path."
+                : "Choose a path to finish setup."}{" "}
+          Each integration is optional. Status reflects the last check. The
+          server rechecks approvals on use. Local capture cannot verify another
+          process.
+        </p>
+        <h3 className="font-medium">Recent results in this browser</h3>
+        {!runs.length && (
+          <p className="text-muted-foreground">
+            No saved HTTP measurements yet.
+          </p>
+        )}
+        {runs.map(({ id, plan, measured: m }) => (
+          <Link
+            key={id}
+            to="/baselines#measurements"
+            state={{ run: id }}
+            className="flex flex-wrap justify-between gap-2 text-link underline"
+          >
+            <span>
+              {plan.method} {plan.endpoint_id} · {id.slice(0, 8)}
+            </span>
+            <span className="tabular-nums">
+              {m.successful} of {m.completed} succeeded · {m.failed} failed
+              {m.rate_limited ? " · " + m.rate_limited + " rate limited" : ""}
+            </span>
+          </Link>
+        ))}
+        {gate && (
+          <Link
+            className="block text-link underline"
+            to="/baselines#comparison"
+          >
+            Last gate · {gate.state}{" "}
+            {gate.metrics
+              .filter((r) => r.state === "failed")
+              .map((r) => r.name)
+              .join(", ")}
+          </Link>
+        )}
+        {experiment && (
+          <Link className="block text-link underline" to="/baselines#history">
+            Last synthetic index comparison · {experiment.result.outcome}
+          </Link>
+        )}
+      </div>
+    </section>
   );
 }

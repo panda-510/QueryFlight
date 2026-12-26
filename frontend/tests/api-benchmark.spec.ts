@@ -446,3 +446,103 @@ test("single request clears warm-ups and requires a separate write confirmation"
     ),
   ).not.toContain("private-marker");
 });
+
+test("HTTP failure guidance and saved run handoff use the selected measurement", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/benchmarks");
+  for (const [route, expected] of [
+    ["error", "HTTP 5xx responses"],
+    ["disconnect", "network errors."],
+    ["ok", "The client deadline"],
+  ]) {
+    await page
+      .getByLabel("Endpoint URL", { exact: true })
+      .fill("http://api-fixture:9090/" + route);
+    await page.getByLabel("Requests", { exact: true }).fill("2");
+    if (route === "ok") {
+      await page
+        .getByLabel("Request timeout (s)", { exact: true })
+        .fill("0.05");
+      await page
+        .getByLabel("Query parameters", { exact: true })
+        .fill('{"ms":"300"}');
+    }
+    await button("Validate and preview").click();
+    await button("Start benchmark").click();
+    await expect(page.getByText(/Benchmark · completed/)).toBeVisible();
+    await expect(page.getByText(expected)).toBeVisible();
+    await expect(
+      page.getByText(/Failures reduce useful throughput/),
+    ).toBeVisible();
+    if (route !== "ok") await button("New benchmark").click();
+  }
+  await page.goto("/");
+  const snapshot = page.getByRole("region", { name: "Workspace snapshot" });
+  const saved = snapshot.getByRole("link", { name: /0 of 2 succeeded/ });
+  await expect(saved).toHaveCount(3);
+  await saved.last().click();
+  await expect(page.locator("#measurements")).toBeInViewport();
+  await expect(page.getByText(/Selected run/)).toContainText("HTTP 503 × 2");
+  await expect(page.getByRole("combobox", { name: "Measurement" })).toHaveValue(
+    /^saved-/,
+  );
+});
+
+test("a late cancellation keeps the displayed result selected after another client finishes", async ({
+  page,
+}) => {
+  const base = "/api/benchmarks";
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const completed = async (url: string) =>
+    expect
+      .poll(async () => (await (await page.request.get(url)).json()).state)
+      .toBe("completed");
+  await page.goto("/benchmarks");
+  await page
+    .getByLabel("Endpoint URL", { exact: true })
+    .fill("http://api-fixture:9090/ok");
+  await page.getByLabel("Requests", { exact: true }).fill("1");
+  await page
+    .getByLabel("Query parameters", { exact: true })
+    .fill('{"ms":"1000"}');
+  await button("Validate and preview").click();
+  await page.route("**/api/benchmarks/*/cancel", async (route) => {
+    await completed(
+      route
+        .request()
+        .url()
+        .replace(/\/cancel$/, ""),
+    );
+    await route.continue();
+  });
+  const start = page.waitForResponse("**/api/benchmarks/*/start");
+  await button("Start benchmark").click();
+  const displayed = (await (await start).json()).id;
+  await button("Cancel benchmark").click();
+  await expect(page.getByText(/Benchmark · completed/)).toBeVisible();
+  const headers = { "X-QueryFlight": "1" };
+  const next = await page.request.post(base + "/preview", {
+    headers,
+    data: {
+      endpoint: {
+        name: "Other",
+        id: "other",
+        url: "http://api-fixture:9090/ok",
+      },
+      requests: 1,
+    },
+  });
+  const path = base + "/" + (await next.json()).id;
+  expect(
+    (await page.request.post(path + "/start", { headers, data: {} })).status(),
+  ).toBe(202);
+  await completed(path);
+  await page.getByRole("link", { name: "Compare in Baselines" }).click();
+  await expect(page.getByRole("combobox", { name: "Measurement" })).toHaveValue(
+    "saved-" + displayed,
+  );
+});

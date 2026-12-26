@@ -1,3 +1,5 @@
+import type { Report as HttpReport } from "./api-benchmark";
+import { useLocation } from "react-router-dom";
 import { read, save } from "@/lib/vault";
 
 import { useState, useEffect } from "react";
@@ -100,10 +102,7 @@ function limits(r: Rule) {
     .join(" · ");
 }
 export function Baselines() {
-  const runs = read<{ id: string; plan: { endpoint_id: string } }[]>(
-    "runs",
-    [],
-  );
+  const runs = read<HttpReport[]>("runs", []);
   const [history, setHistory] = useState(runs);
   const [scale, setScale] = useState(() => read<unknown>("scale", null));
   const [experiment, setExperiment] = useState(() =>
@@ -119,7 +118,26 @@ export function Baselines() {
     environment: "",
     revision: "",
   });
-  const [trace, setTrace] = useState("");
+  const { state, hash } = useLocation();
+  const requested = state?.run;
+  const [trace, setTrace] = useState(() =>
+    requested
+      ? runs.some((r) => r.id === requested)
+        ? "saved-" + requested
+        : "missing"
+      : "",
+  );
+  useEffect(() => {
+    if (
+      !cap ||
+      !["#budget", "#measurements", "#history", "#comparison"].includes(hash)
+    )
+      return;
+    const target = document.getElementById(hash.slice(1));
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "start" });
+  }, [cap, hash]);
+  const selected = history.find((r) => trace === "saved-" + r.id);
   const [traces, setTraces] = useState<{ trace_id: string; route: string }[]>(
     [],
   );
@@ -245,7 +263,12 @@ export function Baselines() {
         </p>
       </header>
       {(history.length > 0 || !!scale || !!experiment) && (
-        <details className={box}>
+        <details
+          id="history"
+          tabIndex={-1}
+          open={hash === "#history"}
+          className={box}
+        >
           <summary className="cursor-pointer font-semibold">
             Saved results · this browser
           </summary>
@@ -278,7 +301,7 @@ export function Baselines() {
                     const next = history.filter((item) => item !== r);
                     setHistory(next);
                     void save("runs", next);
-                    if (trace === "saved-" + r.id) setTrace("");
+                    if (trace === "saved-" + r.id) setTrace("missing");
                   }
                 }}
               >
@@ -322,9 +345,9 @@ export function Baselines() {
         </p>
       )}
       <fieldset disabled={busy || !cap} className="min-w-0 space-y-5">
-        <section id="measurements" className={box}>
+        <section tabIndex={-1} id="measurements" className={box}>
           <h2 className="text-lg font-semibold">01 · Choose measurements</h2>
-          <details open={!ready} className="my-4">
+          <details open={!ready || !!requested} className="my-4">
             <summary className="cursor-pointer font-medium">
               Public labels for new measurements
             </summary>
@@ -354,6 +377,11 @@ export function Baselines() {
                 onChange={(e) => setTrace(e.target.value)}
                 className={input}
               >
+                {trace === "missing" && (
+                  <option disabled value="missing">
+                    Saved run unavailable. Select another measurement.
+                  </option>
+                )}
                 <option value="">
                   {cap?.latest
                     ? "Latest completed HTTP benchmark"
@@ -372,6 +400,19 @@ export function Baselines() {
               </select>
             </label>
           </details>
+          {selected && (
+            <p className="mb-4 text-sm [overflow-wrap:anywhere]">
+              Selected run · {selected.plan.endpoint_id} ·{" "}
+              {selected.measured.successful} successful ·{" "}
+              {selected.measured.failed} failed.{" "}
+              {Object.entries(selected.measured.statuses)
+                .map(([code, count]) => "HTTP " + code + " × " + count)
+                .join(", ")}{" "}
+              {Object.entries(selected.measured.errors)
+                .map(([reason, count]) => reason + " × " + count)
+                .join(", ")}
+            </p>
+          )}
           <div className="grid gap-4 lg:grid-cols-2">
             {(["baseline", "current"] as Slot[]).map((slot) => {
               const value = sources[slot];
@@ -410,7 +451,7 @@ export function Baselines() {
                   <div className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
-                      disabled={!trace && !cap?.latest}
+                      disabled={trace === "missing" || (!trace && !cap?.latest)}
                       onClick={() =>
                         run(async () =>
                           select(
@@ -474,7 +515,7 @@ export function Baselines() {
             })}
           </div>
         </section>
-        <section id="budget" className={box}>
+        <section tabIndex={-1} id="budget" className={box}>
           <h2 className="text-lg font-semibold">
             02 · Set performance budgets
           </h2>
@@ -656,7 +697,7 @@ export function Baselines() {
         </div>
       )}
       {report && (
-        <section className={box}>
+        <section id="comparison" tabIndex={-1} className={box}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold">Gate · {report.state}</h2>
@@ -732,10 +773,31 @@ export function Baselines() {
               </tbody>
             </table>
           </div>
+          {report.metrics.some((r) => r.state === "failed") && (
+            <p className="mt-4 text-sm">
+              {report.metrics.some(
+                (r) => r.state === "failed" && r.threshold.required,
+              )
+                ? "A required limit failed. Hold the change and check the affected metrics."
+                : "An advisory limit failed. Review the flagged measurements separately from the required checks."}{" "}
+              Verify the dataset and load, then repeat under matching conditions
+              before changing the policy.
+            </p>
+          )}
           <p className="mt-3 text-xs text-muted-foreground">
             Negative regression means improvement. Check errors and statuses
             before interpreting faster responses. Timing is based on one trial.
           </p>
+          <div className="mt-3 flex flex-wrap gap-4 text-sm text-link underline">
+            <a href="#budget">Review and export budget</a>
+            <a
+              href="https://github.com/panda-510/QueryFlight/blob/develop/docs/CI_INTEGRATION.md"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Configure the CI gate ↗
+            </a>
+          </div>
         </section>
       )}
     </div>

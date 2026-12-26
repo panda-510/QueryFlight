@@ -128,6 +128,27 @@ export function RuntimeFindings({
                 </summary>
                 <div className="mt-4 space-y-4 text-sm">
                   <p>{finding.description}</p>
+                  {finding.category === "potential_nplus1" && (
+                    <p>
+                      Look for one related lookup per parent. Compare query
+                      counts for the same returned records before changing how
+                      relations load.
+                    </p>
+                  )}
+                  {finding.category === "repeated_query" && (
+                    <p>
+                      Repeated shapes can add round trips. A fingerprint cannot
+                      tell whether parameters matched or work was redundant.
+                      Check the call sites.
+                    </p>
+                  )}
+                  {finding.category === "slow_execution" && (
+                    <p>
+                      Cursor time crossed the configured threshold. It covers
+                      only part of the request. Compare similar captures and
+                      inspect the estimated plan separately.
+                    </p>
+                  )}
                   <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {Object.entries(finding.observed).map(([key, value]) => (
                       <div key={key}>
