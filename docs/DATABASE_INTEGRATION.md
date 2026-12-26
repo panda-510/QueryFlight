@@ -71,7 +71,7 @@ The optional `database-demo` Compose profile uses synthetic data in a separate P
 - Only PostgreSQL is supported. This is not a production integration, general-purpose SQL runner, database admin tool or application-data browser.
 - Relation row counts are planner statistics and can be unavailable or stale; QueryFlight never runs `COUNT(*)` to replace them and does not issue `ANALYZE` against the target.
 - Metadata reports the first bounded result set and indicates when a table's detail caps are reached. Table browsing is limited to offsets through 10,000.
-- Schema observations are conservative. CTEs, subqueries, unknown aliases, large schemas and ambiguous column/table scopes can produce insufficient-context results. An existing index is not proof PostgreSQL will select it; no absent index is claimed.
+- Schema observations are conservative. CTEs, subqueries, unknown aliases, large schemas and ambiguous column/table scopes can produce insufficient-context results. An existing index does not guarantee selection.
 - Estimated plans report planner costs and estimated rows, not execution time, actual rows, buffers, loops, cache behavior or savings. No `EXPLAIN ANALYZE` is performed.
 - Local QueryFlight has no authentication. Bind its UI to trusted local access; do not expose it publicly.
 
@@ -84,3 +84,9 @@ Day 8's separate disposable PostgreSQL schema target and source/target boundary 
 ### Stale browser tabs
 
 The dashboard binds metadata, schema analysis, estimated planning and sandbox table lists to the generation displayed when selecting a profile. These requests carry `X-Profile-Generation`. Sandbox previews and creation carry the generation in JSON. Browser-managed profiles require a matching value. Existing operator clients may omit it for the environment profile. On HTTP 409 after a switch or reconnect, reload and reselect the intended database before retrying. The generation is a process-local consistency check, not an authentication token.
+
+## Reading index observations
+
+Use **Analyze with schema** for a single ordinary table. Up to 64 indexes are considered for matching definitions. The check compares key order, operator classes, collations, sort flags and tablespace on ordinary valid, live, ready non-unique B-trees without expressions, predicates, included columns, constraint bindings, special index roles or custom storage options. It cannot establish operational redundancy. Inspect dependencies and usage. No index is dropped. Up to 16 validated single-column foreign keys may be flagged for workload review when no leading B-tree key is visible and metadata is uncomplicated.
+
+**Get estimated PostgreSQL plan** still requires an active, explicitly authorized profile. A simple single-table equality with a filtered sequential scan may prompt a sandbox trial if there are at least 10,000 estimated table rows, estimated output is positive and at most 1%, and no leading key or ambiguous index is found. The comparison uses root output for Gather, since worker estimates do not describe the full result. This heuristic excludes joins, aggregates, limits, ordering and compound predicates. Statistics can be stale. No expected savings are inferred. Never run suggested changes automatically on a source.

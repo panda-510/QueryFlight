@@ -89,7 +89,7 @@ Run backend/tests/test_simulations.py and the Compose tests/test_sandbox.py simu
 
 ## Day 12
 
-Run the complete Compose backend suite. The HTTP tests start an independent loopback fixture. For browser tests enable both database-demo and api-demo with QF_API_TARGETS=http://api-fixture:9090=fixture. The api-benchmark project depends on the desktop and mobile projects to prevent overlap with sandbox mutations. It verifies light desktop and dark mobile viewports, including an actual confirmed POST and downloaded report. Run [CLI verification](CLI.md) separately against a dedicated instance. The benchmark checkpoint is operator-only.
+Run the complete Compose backend suite. The HTTP tests start an independent loopback fixture. For browser tests use the [disposable fixture configuration](#disposable-commerce-acceptance). The api-benchmark project depends on the desktop and mobile projects to prevent overlap with sandbox mutations. It verifies light desktop and dark mobile viewports, including an actual confirmed POST and downloaded report. Run [CLI verification](CLI.md) separately against a dedicated instance. The benchmark checkpoint is operator-only.
 
 ## Day 13 performance gates
 
@@ -97,7 +97,7 @@ Run the regular Compose test and browser suites plus [the isolated gate controls
 
 ## Day 16 UI and integration
 
-Use the disposable database-demo and api-demo profiles described above. Run the packaged application on port 8000. In frontend run npm ci, npm run lint, npm run typecheck, npm run build and PLAYWRIGHT_BASE_URL=http://localhost:8000 npm run test:e2e. Set QF_CAPTURE_UI=1 only to regenerate the twelve desktop and twelve mobile route screenshots. Older tests also write their original evidence paths, so use a disposable checkout for capture.
+Use the [disposable fixture configuration](#disposable-commerce-acceptance). Run the packaged application on port 8000. In frontend run npm ci, npm run lint, npm run typecheck, npm run build and PLAYWRIGHT_BASE_URL=http://localhost:8000 npm run test:e2e. Set QF_CAPTURE_UI=1 only to regenerate the twelve desktop and twelve mobile route screenshots. Older tests also write their original evidence paths, so use a disposable checkout for capture.
 
 For development run npm run dev -- --port 5196 --strictPort in frontend. In a second terminal there run PLAYWRIGHT_BASE_URL=http://127.0.0.1:5196 npx playwright test tests/workspace.spec.ts. Vite preserves the incoming Host for /api. Use the same local origin for the page and its relative API requests. Never rewrite an arbitrary Origin to satisfy the backend.
 
@@ -145,3 +145,24 @@ DATASET_MIB=4096 docker compose -p qf18verify --profile test run --rm --build \
 For prepared offline verification, build the app image in advance and have postgres:17-bookworm locally. In a disposable Compose override set the app image to that prepared tag and mark the default network internal. Keep sandbox-private internal. Start a separate project with `up --pull never --no-build --wait`. Inspect both networks and run HTTP checks from inside the app container against loopback port 8000. Confirm the HTML shell, readiness, demo orders, eager runtime demo and trace list. This tests prepared runtime without an external route. A cold image download or installing dependencies offline is outside this check.
 
 Use a separate browser project for the database-demo and api-demo profiles. Run the complete Playwright suite in a disposable source copy because screenshot tests write milestone-specific paths. Exercise all routes with QF_CAPTURE_UI=1. Compare desktop and mobile output before preserving selected screenshots. Use the [participant protocol](USABILITY_ACCEPTANCE.md) separately.
+
+## Disposable commerce acceptance
+
+Use a **fresh** project with a distinct Compose project name and private fixture secrets. The normal README configuration alone will not initialize external-db. In a disposable checkout with no .env file, use the Python block in the “Create ephemeral local configuration” step of [Compose browser CI](../.github/workflows/ci.yml) under umask 077. This supplies separate random fixture owner and reader passwords, the app schema, external-db host, verify-full CA path, explicit fixture planning permission and HTTP fixture registration. Never point these tests at an existing project.
+
+```sh
+export COMPOSE_PROJECT_NAME=qfacceptance
+docker compose --profile database-demo --profile api-demo up --build --wait --wait-timeout 180
+(cd frontend && npm ci && npx playwright install chromium && npm run test:e2e)
+```
+
+Use only a trusted local checkout and the dedicated Compose fixture. The seed script writes to the disposable test server as fixture owner. It does not reset existing tables. QueryFlight connects separately with a restricted reader and verifies the TLS hostname and CA. After the normal browser suite run the following from the repository root.
+
+```sh
+docker compose --profile database-demo exec -T external-db \
+  psql -U external_owner -d queryflight_external < scripts/acceptance-store.sql
+cd frontend
+npx playwright test -c playwright.acceptance.ts
+```
+
+Use PLAYWRIGHT_BASE_URL when selecting a different loopback port. The source snapshot helper runs only in the test harness with synthetic rows. It hashes ordered row content and counts, schema dump including indexes and constraints, and sequence positions and is_called flags before and after deletion. Compare two separate baseline-only scale exports. Paired index runs are excluded from the budget importer. See the [QA record](RELEASE_QA.md).

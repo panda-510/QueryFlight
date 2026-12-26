@@ -1,6 +1,6 @@
 # Runtime instrumentation foundation
 
-Historical Day 3 foundation: an opt-in, local SQLAlchemy/PostgreSQL instrumentation module. Existing Day 1/2 application routes and frontend remain unchanged. At that milestone there was no Request Explorer or trace retrieval API. Day 4 now mounts this demo in the dashboard process and reads a shared collector; see [REQUEST_EXPLORER.md](REQUEST_EXPLORER.md). Persistence, N+1, plan analysis and new database adapters remain unimplemented.
+Historical Day 3 foundation: an opt-in, local SQLAlchemy/PostgreSQL instrumentation module. Existing Day 1/2 application routes and frontend remain unchanged. At that milestone there was no Request Explorer or trace retrieval API. Day 4 now mounts this demo in the dashboard process and reads a shared collector; see [REQUEST_EXPLORER.md](REQUEST_EXPLORER.md). Later milestones added [N+1 observations](RUNTIME_INTELLIGENCE.md) and separately authorized [estimated plans](EXECUTION_PLANS.md). Trace storage remains in memory.
 
 ## Integration
 
