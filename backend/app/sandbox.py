@@ -346,7 +346,7 @@ def extract_schema(
                         table=name,
                         object=f"column {col}",
                         reason=f"Unsupported type: {typ}.",
-                        action="Exclude this table or use a supported built-in type.",
+                        action="Exclude this table or use an independent fixture.",
                     )
                 )
                 continue
@@ -440,7 +440,7 @@ def extract_schema(
                         table=name,
                         object=f"constraint {cname}",
                         reason="Check, exclusion and other constraint types are unsupported.",
-                        action="Exclude this table or simplify its constraints.",
+                        action="Exclude this table or use an independent fixture.",
                     )
                 )
                 continue
@@ -453,7 +453,7 @@ def extract_schema(
                             "Only validated constraints with default foreign-key match "
                             "semantics and no SET DEFAULT action are supported."
                         ),
-                        action="Exclude this table or simplify its constraints.",
+                        action="Exclude this table or use an independent fixture.",
                     )
                 )
                 continue
@@ -547,7 +547,7 @@ def extract_schema(
                             "default ordering, operator classes, collations and null semantics "
                             "are supported."
                         ),
-                        action="Exclude this table or simplify the index.",
+                        action="Exclude this table or use an independent fixture.",
                     )
                 )
                 continue

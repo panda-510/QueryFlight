@@ -152,7 +152,25 @@ test("verified TLS commerce source through sandbox, scaling and budgets", async 
     "**/api/sandbox/preview",
   );
   expect(preview.can_create, JSON.stringify(preview.unsupported)).toBe(true);
-  expect(preview.supported_tables).toHaveLength(3);
+  expect(preview.supported_tables.sort()).toEqual([
+    "customers",
+    "orders",
+    "products",
+  ]);
+  expect(preview.unsupported).toEqual([]);
+  const defaults = preview.limitations.filter((note: string) =>
+    /fresh sandbox identity|omits its/.test(note),
+  );
+  expect(defaults).toHaveLength(4);
+  for (const table of ["customers", "orders", "products"]) {
+    expect(defaults).toContainEqual(
+      expect.stringContaining(table + ".id uses a fresh sandbox identity"),
+    );
+  }
+  expect(defaults).toContainEqual(
+    expect.stringContaining("customers.created_at omits its timestamp default"),
+  );
+  await expect(btn("Create isolated sandbox")).toBeEnabled();
   expect(preview.constraints).toBe(5);
   expect(preview.indexes).toBe(5);
   const sandbox = await click("Create isolated sandbox", "**/api/sandbox");

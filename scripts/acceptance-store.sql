@@ -5,12 +5,17 @@ DO $$ BEGIN
   IF current_database() <> 'queryflight_external' OR current_user <> 'external_owner'
   THEN RAISE EXCEPTION 'Expected the disposable QueryFlight fixture'; END IF;
 END $$;
-CREATE TABLE public.customers(id serial PRIMARY KEY, created_at timestamp DEFAULT now());
-CREATE TABLE public.products(id serial PRIMARY KEY, name varchar(64) NOT NULL);
+CREATE TABLE public.customers(
+  id serial PRIMARY KEY, name varchar(100), email varchar(150), city varchar(100),
+  created_at timestamp without time zone DEFAULT now()
+);
+CREATE TABLE public.products(
+  id serial PRIMARY KEY, name varchar(150), category varchar(100), price numeric(10,2), stock integer
+);
 CREATE TABLE public.orders(
   id serial PRIMARY KEY, customer_id integer REFERENCES public.customers,
   product_id integer REFERENCES public.products, amount numeric(10,2),
-  status varchar(30) DEFAULT 'new', created_at timestamp DEFAULT CURRENT_TIMESTAMP
+  status varchar(30), created_at timestamp without time zone
 );
 INSERT INTO public.customers(created_at)
   SELECT timestamp '2025-01-01' FROM generate_series(1,100000);

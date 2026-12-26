@@ -80,3 +80,16 @@ A failed create still reports an error when verified cleanup succeeds. The ledge
 ## Day 9 update
 
 [Deterministic synthetic data](SYNTHETIC_DATA.md) extends the Day 8 empty sandbox with verified generation, polling, cancellation and confirmed clear. Existing legacy sandboxes require recreation. The single-process worker uses soft disk limits and one transaction. See the [verification record](../evidence/LOG.md).
+
+## Troubleshooting a stale compatibility preview
+
+If ordinary serial IDs and a timestamp default all show “Arbitrary defaults and expressions are not replayed”, leave the source unchanged. Check the browser's actual port and compare the running app with the checkout. A clean Git worktree does not update a running container. Use the project, Compose files and private environment that originally started the listener.
+
+```sh
+docker ps --format '{{.Names}} {{.Image}} {{.Ports}}'
+docker compose ps
+docker compose exec -T app sha256sum /app/app/sandbox.py
+shasum -a 256 backend/app/sandbox.py
+```
+
+Only if the intended app is stale, finish jobs and export any in-memory results first. Have the authorized reader login and trusted public CA available for reconnection. From the original Compose project with the same settings run `docker compose up -d --no-deps --build --wait app`. This replaces the app process. It clears in-memory connections, traces and jobs while leaving database volumes in place. Refresh the browser and reconnect explicitly. Verify the active profile, read-only state and schema before previewing again. Never apply source DDL to resolve a compatibility message.
