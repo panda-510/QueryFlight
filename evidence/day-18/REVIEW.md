@@ -17,7 +17,7 @@ The [browser regressions](../../frontend/tests/api-benchmark.spec.ts) and [works
 
 ## Fresh review handoff
 
-1. Check out the Day 18 feature head, read AGENTS.md and compare with 5239f63. Keep the pending Day 17 work distinct from this review. The PR into develop includes both until PR #18 lands.
+1. Check out the Day 18 feature head, read AGENTS.md and compare with 5239f63. Day 17 merged at 32470d7 with the same tree as 5239f63. The later route correction has separate regression evidence in [the verification record](README.md#direct-navigation-correction).
 2. Trace a saved grant through origin inspection, DNS and TLS revalidation, pinning, confirmation, cancellation and cleanup. Check that a client cannot restore credentials or turn cached metadata into authority. Inspect PostgreSQL restrictions and verify sandbox identity on failure paths.
 3. Follow sample counts, warm-ups, cancellation, latency bins, rate limits, connection bounds, outcome classification and gate compatibility through the [Day 17 records](../day-17/HTTP.md). Check that UI guidance matches the underlying units and does not claim causation.
 4. Use [test instructions](../../docs/TESTING.md) with separate disposable projects. Verify navigation, missing results, keyboard focus, narrow screens and credential clearing. Compare the installation and offline evidence with the actual release instructions.
