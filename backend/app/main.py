@@ -2,10 +2,12 @@ from contextlib import asynccontextmanager
 from threading import BoundedSemaphore
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException
 
 from app import grants
 from app.analysis.router import router as analysis_router
@@ -32,6 +34,37 @@ from app.sandbox import SandboxManager
 from app.sandbox_router import router as sandbox_router
 from app.simulations import Simulations
 from app.simulations import router as simulations_router
+
+
+def _page_navigation(request: Request) -> bool:
+    # A matched endpoint or mount owns its own errors, even for HTML clients.
+    if request.method != "GET" or "endpoint" in request.scope:
+        return False
+    path = request.scope["path"].lstrip("/")
+    if "." in path or path.partition("/")[0].lower() in {
+        "api",
+        "assets",
+        "static",
+        "docs",
+        "docs-assets",
+        "openapi",
+        "redoc",
+    }:
+        return False
+    if request.headers.get("sec-fetch-dest", "document") != "document":
+        return False
+    for item in request.headers.get("accept", "").lower().split(","):
+        media, *params = item.split(";")
+        if media.strip() == "text/html":
+            for param in params:
+                key, _, value = param.partition("=")
+                if key.strip() == "q":
+                    try:
+                        return 0 < float(value) <= 1
+                    except ValueError:
+                        return False
+            return True
+    return False
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -112,6 +145,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.mount("/assets", StaticFiles(directory=config.static_dir / "assets"), name="assets")
 
     if (config.static_dir / "index.html").is_file():
+
+        @app.exception_handler(404)
+        async def missing_page(request: Request, exc: HTTPException):
+            if _page_navigation(request):
+                return FileResponse(
+                    config.static_dir / "index.html",
+                    status_code=404,
+                    headers={"Cache-Control": "no-store", "Vary": "Accept, Sec-Fetch-Dest"},
+                )
+            return await http_exception_handler(request, exc)
 
         def frontend():
             return FileResponse(

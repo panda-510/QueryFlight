@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useResource } from "@/hooks/use-resource";
+import { getTraces } from "@/lib/traces-api";
 import { Button } from "@/components/ui/button";
 import { readSetting, saveSetting } from "@/lib/workspace";
 import { getDatabaseStatus } from "@/lib/database-api";
@@ -113,6 +115,14 @@ export function Guide() {
               </Button>
             </div>
             <p className="text-muted-foreground">{path.verify}</p>
+            <a
+              className="block text-link underline"
+              href={`https://github.com/panda-510/QueryFlight/blob/develop/docs/${["DATABASE_INTEGRATION", "API_IMPORT", "RUNTIME"][index]}.md`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {path.name} integration guide ↗
+            </a>
             <Button asChild>
               <Link to={path.to}>{path.next} →</Link>
             </Button>
@@ -187,47 +197,57 @@ export function Guidance() {
     </div>
   ) : null;
 }
+const getOrigins = (signal: AbortSignal) =>
+  request<Targets>("/api/setup/targets", { signal });
+const getRecent = (signal: AbortSignal) =>
+  getTraces(new URLSearchParams({ limit: "1" }), signal);
+export function useSetupStatus() {
+  const database = useResource(getDatabaseStatus);
+  const api = useResource(getOrigins);
+  const local = useResource(getRecent);
+  const profile = database.resource;
+  const db =
+    profile.status === "loading"
+      ? "Checking profile…"
+      : profile.status === "error"
+        ? "Status unavailable. Retry from Database."
+        : (profile.data.profile || "No profile selected") +
+          " · " +
+          (profile.data.connected ? "Connected at last check" : "Disconnected");
+  const trace =
+    local.resource.status === "loading"
+      ? "Checking demo capture…"
+      : local.resource.status === "error"
+        ? "Trace status unavailable"
+        : local.resource.data.items.length
+          ? "Local request captured"
+          : "No local requests captured yet";
+  const origins =
+    api.resource.status === "success" ? api.resource.data : undefined;
+  return {
+    db,
+    origins,
+    trace,
+    error: api.resource.status === "error",
+    connected: profile.status === "success" && profile.data.connected,
+    captured:
+      local.resource.status === "success" &&
+      local.resource.data.items.length > 0,
+    loading: [profile, api.resource, local.resource].some(
+      (r) => r.status === "loading",
+    ),
+    unavailable: [profile, api.resource, local.resource].some(
+      (r) => r.status === "error",
+    ),
+    reload() {
+      database.reload();
+      api.reload();
+      local.reload();
+    },
+  };
+}
 export function Hub() {
-  const [db, setDb] = useState("Checking profile…");
-  const [origins, setOrigins] = useState<Targets>();
-  const [error, setError] = useState(false);
-  const [trace, setTrace] = useState("Checking demo capture…");
-  useEffect(() => {
-    const c = new AbortController();
-    const signal = c.signal;
-    getDatabaseStatus(signal)
-      .then((s) => {
-        if (!signal.aborted)
-          setDb(
-            (s.profile || "No profile selected") +
-              " · " +
-              (s.connected ? "Connected at last check" : "Disconnected"),
-          );
-      })
-      .catch(() => {
-        if (!signal.aborted) setDb("Status unavailable. Retry from Database.");
-      });
-    request<Targets>("/api/setup/targets", { signal })
-      .then((t) => {
-        if (!signal.aborted) setOrigins(t);
-      })
-      .catch(() => {
-        if (!signal.aborted) setError(true);
-      });
-    request<{ items: unknown[] }>("/api/traces?limit=1", { signal })
-      .then((t) => {
-        if (!signal.aborted)
-          setTrace(
-            t.items.length
-              ? "Local request captured"
-              : "No local requests captured yet",
-          );
-      })
-      .catch(() => {
-        if (!signal.aborted) setTrace("Trace status unavailable");
-      });
-    return () => c.abort();
-  }, []);
+  const { db, trace, origins, error } = useSetupStatus();
   return (
     <div className="space-y-5">
       <h1 className="text-3xl font-semibold">Connections</h1>
@@ -274,6 +294,9 @@ export function Hub() {
             </p>
           )}
           <p>DNS and policy are checked again on use.</p>
+          <Link className="block text-link" to="/benchmarks">
+            Configure an API benchmark →
+          </Link>
           <Link className="block text-link" to="/collections">
             Inspect or revoke an origin →
           </Link>

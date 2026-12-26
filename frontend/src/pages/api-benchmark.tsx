@@ -69,7 +69,7 @@ type Plan = {
   warmup: number;
   confirmation_required: boolean;
 };
-type Report = {
+export type Report = {
   plan: Omit<Plan, "id" | "origin"> & { endpoint_id: string };
   id: string;
   state: string;
@@ -208,6 +208,10 @@ function Timeline({ rows }: { rows: Window[] }) {
 function Results({ report: r }: { report: Report }) {
   const m = r.measured;
   const l = m.latency_ms;
+  const serverErrors = Object.entries(m.statuses).reduce(
+    (count, [status, n]) => count + (status.startsWith("5") ? n : 0),
+    0,
+  );
   return (
     <section className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -265,6 +269,51 @@ function Results({ report: r }: { report: Report }) {
           · {m.rate_limited} HTTP 429 responses. Retry-After present on{" "}
           {m.retry_after_responses}. Rejections count as failures. No automatic
           retries. Cancel and check the service quota before another run.
+        </div>
+      )}
+      {m.completed > 0 && (
+        <div className="space-y-2 text-sm leading-6">
+          {serverErrors > 0 && (
+            <p>
+              <strong>{serverErrors} HTTP 5xx responses.</strong> A server or
+              gateway reported an error. Check matching service logs and
+              expected status codes before increasing load.
+            </p>
+          )}
+          {m.network_errors > 0 && (
+            <p>
+              <strong>{m.network_errors} network errors.</strong> Verify
+              reachability from the QueryFlight process, TLS trust and
+              connection limits before repeating the test.
+            </p>
+          )}
+          {m.timeouts > 0 && (
+            <p>
+              <strong>{m.timeouts} timeouts.</strong> The client deadline
+              expired. Compare client and server timing. Verify write effects
+              before repeating a call.
+            </p>
+          )}
+          {m.failed > 0 && (
+            <p>
+              <strong>
+                {number(m.goodput)} successful/s out of {number(m.rps)}{" "}
+                completed/s.
+              </strong>{" "}
+              Failures reduce useful throughput. Check the status and error
+              breakdown before interpreting latency.
+            </p>
+          )}
+          {l && m.completed >= 100 && l.p50 > 0 && l.p95 >= 2 * l.p50 && (
+            <p>
+              <strong>Wide latency spread.</strong>{" "}
+              {m.approximate_percentiles ? "Approximate " : ""}p95 was{" "}
+              {number(l.p95)} ms, at least twice the median of {number(l.p50)}{" "}
+              ms. Compare successful and failed calls separately against a
+              matching baseline. This is a relative signal, not a budget
+              verdict.
+            </p>
+          )}
         </div>
       )}
       <h3 className="font-semibold">Latency (ms) · all completed requests</h3>
@@ -678,12 +727,12 @@ export function ApiBenchmark() {
           saveSetting("run", plan.id);
           setPrevious(plan.id);
         }
-        setJob(
-          await post<Report>(
-            "/" + plan.id + (start ? "/start" : "/cancel"),
-            start ? { confirm } : {},
-          ),
+        const result = await post<Report>(
+          "/" + plan.id + (start ? "/start" : "/cancel"),
+          start ? { confirm } : {},
         );
+        await rememberRun(result);
+        setJob(result);
         if (start) {
           setForm({
             ...workload(form),
@@ -1089,9 +1138,15 @@ export function ApiBenchmark() {
             and datasets.
           </p>
           <Button asChild>
-            <Link to="/baselines">Compare in Baselines</Link>
+            <Link to="/baselines#measurements" state={{ run: job.id }}>
+              Compare in Baselines
+            </Link>
           </Button>
-          <Link className="text-link" to="/baselines#measurements">
+          <Link
+            className="text-link"
+            to="/baselines#measurements"
+            state={{ run: job.id }}
+          >
             Save a baseline
           </Link>
           <Link className="text-link" to="/baselines#budget">

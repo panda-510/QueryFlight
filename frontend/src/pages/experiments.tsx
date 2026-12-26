@@ -79,9 +79,18 @@ function Results({ result: r }: { result: Comparison }) {
           <>
             Median {Math.abs(r.improvement).toFixed(1)}%{" "}
             {r.improvement >= 0 ? "lower" : "higher"} · {r.speedup?.toFixed(2)}×
-            baseline speed · {r.saved_ms.toFixed(3)} ms saved
+            baseline speed · {Math.abs(r.saved_ms).toFixed(3)} ms {r.saved_ms >= 0 ? "saved" : "added"}
           </>
         )}
+      </p>
+      <p className="text-sm leading-6">
+        {r.outcome === "inconclusive"
+          ? "The measurements do not establish a reliable change. Inspect the sample spread and repeat with the same seed."
+          : !r.used
+            ? "Check how many rows matched the filter and compare the scan nodes before attributing any timing change to the index."
+            : r.outcome === "improved"
+              ? "Check whether the reduction repeats on representative synthetic data. Weigh the read benefit against build time, storage and future write costs."
+              : "The index did not establish a read benefit. Compare actual row counts and block reads before testing another candidate."}
       </p>
       <div className="grid gap-6 md:grid-cols-2">
         {[r.baseline, r.experimental].map((p, i) => (

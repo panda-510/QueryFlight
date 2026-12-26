@@ -44,3 +44,11 @@ Show per-table counts, first-table presets, seed and distribution. Separate esti
 ## Day 17 benchmark feedback
 
 A preset fills editable workload settings. Numeric changes return the selector to custom. Keep the workload preview separate from start confirmation. Display throughput beside goodput, failures, HTTP 429s and the observed success rate. Label large-plan approximations. Present recent intervals and lifetime counts separately. On return, query the server using the stored run ID and never submit a new start automatically. A status error must leave cancellation accessible for a previously observed live job. Keep authentication fields, body, URL and per-run confirmation out of saved settings.
+
+## Day 18 contextual guidance
+
+Overview and Connections share the same last-checked database status, browser approvals and one-item local trace list. A saved profile alone cannot establish readiness. The setup indicator reflects a connected profile, an unexpired browser approval or an observed local capture. It cannot establish instrumentation in another process. The guide remains optional. Recent measurements, the last comparison and index outcome come from existing local records. Refresh status rechecks services. It does not start workloads.
+
+Guidance uses recorded counters and existing findings. A 5xx response is shown even if explicitly expected. Goodput uses the configured success rules. A spread notice requires at least 100 completions, a positive median and p95 at least twice the median. This relative display rule never changes the budget or benchmark. Dynamic SQL findings retain their evidence, confidence and limitations. Synthetic comparisons describe the median, observed plan and uncertainty separately from production impact.
+
+Compare and Save carry the public run ID into Baselines. A missing selection requires a new choice. The budget link focuses the relevant section. CI and integration guides open GitHub in a separate tab on explicit selection and need network access. Local measurements do not depend on them.

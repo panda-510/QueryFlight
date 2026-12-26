@@ -131,3 +131,17 @@ Repeat in another empty directory with `--workers 1 --timeout 30` for the single
 ### HTTP method and configuration verification
 
 Run `docker compose --profile test run --build --rm test uv run --frozen pytest -q tests/test_crud_http.py tests/test_http_benchmark.py` in the configured disposable project. The CRUD test requires RUN_POSTGRES_TESTS=1 and queryflight_test. It starts an independent HTTP receiver and a separate loopback management listener, executes the CLI in subprocesses, checks actual inserts and mutations and closes the PostgreSQL session to discard its temporary table. It uses no persistent application tables. The packaged Playwright suite covers the single-request preset and private-field clearing.
+
+## Day 18 verification
+
+Use the [Day 18 record](../evidence/day-18/README.md) and [review handoff](../evidence/day-18/REVIEW.md). Keep backend tests separate from browser tests and use disposable volumes. The combined opt-in suite uses the four-scale test's documented storage allowance. Leave the free-space reserve in effect.
+
+```sh
+DATASET_MIB=4096 docker compose -p qf18verify --profile test run --rm --build \
+  -e QF_LARGE=1 -e QF_INDEX_LARGE=1 -e QF_SCALE_LARGE=1 \
+  test uv run --frozen pytest -q -rs --tb=short
+```
+
+For prepared offline verification, build the app image in advance and have postgres:17-bookworm locally. In a disposable Compose override set the app image to that prepared tag and mark the default network internal. Keep sandbox-private internal. Start a separate project with `up --pull never --no-build --wait`. Inspect both networks and run HTTP checks from inside the app container against loopback port 8000. Confirm the HTML shell, readiness, demo orders, eager runtime demo and trace list. This tests prepared runtime without an external route. A cold image download or installing dependencies offline is outside this check.
+
+Use a separate browser project for the database-demo and api-demo profiles. Run the complete Playwright suite in a disposable source copy because screenshot tests write milestone-specific paths. Exercise all routes with QF_CAPTURE_UI=1. Compare desktop and mobile output before preserving selected screenshots. Use the [participant protocol](USABILITY_ACCEPTANCE.md) separately.

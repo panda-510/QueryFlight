@@ -292,3 +292,32 @@ test("reject a damaged cache record and keep the app usable", async ({
   await nav(page, "Connections");
   await expect(page.getByText(/No templates saved/)).toBeVisible();
 });
+
+test("Overview separates expired grants from current setup and recovers from unavailable status", async ({
+  page,
+}) => {
+  const targets = "**/api/setup/targets";
+  await page.route(targets, (route) =>
+    route.fulfill({
+      json: {
+        targets: { "https://test.invalid": "192.0.2.1" },
+        stale: ["https://test.invalid"],
+      },
+    }),
+  );
+  await page.goto("/");
+  const snapshot = page.getByRole("region", { name: "Workspace snapshot" });
+  await expect(snapshot).toContainText("0 approved · 1 expired");
+  await expect(
+    snapshot.getByRole("link", { name: /Review expired/ }),
+  ).toHaveAttribute("href", "/collections");
+  await page.unroute(targets);
+  await page.route(targets, (route) => route.fulfill({ status: 503 }));
+  await page.getByRole("button", { name: "Refresh status" }).click();
+  await expect(snapshot).toContainText("Approvals unavailable");
+  await expect(snapshot).not.toContainText("1 expired");
+  await page.unroute(targets);
+  await page.getByRole("button", { name: "Refresh status" }).click();
+  await expect(snapshot).toContainText("approved ·");
+  await expect(snapshot).toContainText("No saved HTTP measurements");
+});
