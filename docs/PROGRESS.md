@@ -152,3 +152,9 @@ The additional authorized Day 16 work extends [draft PR #17](https://github.com/
 ## Day 17 HTTP completion review
 
 [PR #18](https://github.com/panda-510/QueryFlight/pull/18) includes a live single-request preset and body-only request ordinals. All seven CLI methods reached a disposable independent PostgreSQL application. Isolated worker transports resolved reproduced client-side lock contention in the ten-worker million-call control. See [method evidence and original timeout diagnostics](../evidence/day-17/HTTP.md). Owner approval remains pending. Stop before Day 18.
+
+## Day 18 verification and contextual guidance
+
+Branch feature/day-18-verification starts at the unmerged [PR #18](https://github.com/panda-510/QueryFlight/pull/18) head 5239f63. Commit bf44b57 is the Day 18 implementation. It adds workspace status, deterministic result guidance and specific-run handoffs without changing backend execution. Fresh installation, internal-network startup, all 441 backend tests, 67 packaged browser tests and 16 Vite checks passed. One duplicate mobile lifecycle was skipped. [Verification](../evidence/day-18/README.md) · [Independent review](../evidence/day-18/REVIEW.md) · [Case studies](../evidence/day-18/CASE_STUDIES.md).
+
+The Day 18 PR targets develop for the required CI workflows and includes its Day 17 dependency until PR #18 lands. Merge Day 17 first only with owner approval. Recheck the Day 18 diff, base and required checks after that merge and obtain separate approval. Human usability acceptance remains open. Day 19 has not started.

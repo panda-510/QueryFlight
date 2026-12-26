@@ -94,4 +94,4 @@ Start in Overview and choose database-only catalog inspection, API-only testing 
 
 ## Day 17 authorized measurement exception
 
-Extend the existing API-only workflow to bounded single-machine workloads of up to one million total attempts, including warm-ups. Make success, throughput, rejected traffic and measurement uncertainty visible. Preserve the Day 16 setup and authorization boundary. No distributed generator or changes to the other integration modes. Stop before Day 18.
+Extend the existing API-only workflow to bounded single-machine workloads of up to one million total attempts, including warm-ups. Make success, throughput, rejected traffic and measurement uncertainty visible. Preserve the Day 16 setup and authorization boundary. No distributed generator or changes to the other integration modes. Day 18 is separately authorized for verification, narrow presentation guidance and confirmed defects only. The accepted backend contracts and Day 20 deadline remain unchanged.
