@@ -84,7 +84,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     | (T & { message?: string })
     | null;
   if (!response.ok)
-    throw new Error(data?.message || `Database request failed (HTTP ${response.status}).`);
+    throw new Error(data?.message || `Database request failed (HTTP ${response.status}).`, { cause: response.status });
   return data as T;
 }
 

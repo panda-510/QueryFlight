@@ -1258,3 +1258,160 @@ def test_simulation(safety_lab, large, monkeypatch):
     finally:
         runner.shutdown()
         manager.delete(sid)
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(os.environ.get("RUN_SANDBOX_TESTS") != "1", reason="Disposable PostgreSQL only")
+def test_orm_defaults_are_classified_without_replay():
+    settings = Settings()
+    assert settings.postgres_db == "queryflight_test"
+    engine = demo_engine(settings)
+    try:
+        with engine.connect() as c:
+            schema = "qform_" + secrets.token_hex(5)
+            c.exec_driver_sql(f"CREATE SCHEMA {schema}")
+            c.exec_driver_sql(f"SET LOCAL search_path={schema}, pg_catalog")
+            for ddl in [
+                "CREATE TABLE customers(id serial PRIMARY KEY, created_at timestamp DEFAULT now())",
+                "CREATE TABLE products(id bigserial PRIMARY KEY, label varchar(30) DEFAULT "
+                "'private-marker')",
+                "CREATE TABLE orders(id smallserial PRIMARY KEY, customer_id int REFERENCES "
+                "customers, product_id bigint REFERENCES products, amount numeric(10,2) "
+                "DEFAULT 0, created_at timestamptz DEFAULT CURRENT_TIMESTAMP, active boolean "
+                "DEFAULT true)",
+                "CREATE INDEX orders_customer ON orders(customer_id)",
+                "CREATE FUNCTION trap() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RAISE "
+                "EXCEPTION 'not callable'; END $$",
+                "CREATE TABLE unsafe(a int DEFAULT trap(), b int DEFAULT 1+1, c bigint "
+                "DEFAULT nextval('products_id_seq'), d int DEFAULT random()::int)",
+                "CREATE TABLE dependent(id serial, parent int DEFAULT 1 REFERENCES customers "
+                "ON DELETE SET DEFAULT)",
+            ]:
+                c.exec_driver_sql(ddl)
+
+            def inspect(*names):
+                return extract_schema(c, schema, list(names), "external", settings.sandbox)
+
+            good = inspect("customers", "products", "orders")
+            assert good.report.can_create, good.report
+            assert not extract_schema(
+                c, schema, ["customers"], "sandbox", settings.sandbox
+            ).report.can_create
+            assert good.report.constraints == 5
+            assert all(t.columns[0].identity == "d" for t in good.tables)
+            assert "private-marker" not in good.report.model_dump_json()
+            assert sum("omits" in m for m in good.report.limitations) == 5
+            assert len(inspect("unsafe").report.unsupported) == 4
+            assert not inspect("customers", "dependent").report.can_create
+            c.exec_driver_sql("CREATE TABLE patterns(id serial PRIMARY KEY, code text)")
+            for key in ('code COLLATE "C"', "code text_pattern_ops", "code DESC"):
+                c.exec_driver_sql(f"CREATE INDEX pattern ON patterns({key})")
+                assert not inspect("patterns").report.can_create
+                c.exec_driver_sql("DROP INDEX pattern")
+            c.exec_driver_sql('CREATE TABLE localized(code text COLLATE "C" PRIMARY KEY)')
+            assert not inspect("localized").report.can_create
+            c.exec_driver_sql("CREATE TABLE covering(code text, id int, UNIQUE(code) INCLUDE(id))")
+            assert not inspect("covering").report.can_create
+            c.exec_driver_sql("CREATE TABLE keyed(code int NOT NULL)")
+            c.exec_driver_sql("CREATE UNIQUE INDEX standalone ON keyed(code)")
+            c.exec_driver_sql("CREATE TABLE refs(k int REFERENCES keyed(code))")
+            keyed = inspect("refs", "keyed")
+            assert keyed.report.can_create
+            assert [i.name for t in keyed.tables for i in t.indexes] == ["standalone"]
+            c.exec_driver_sql("CREATE TABLE nullkey(code int UNIQUE NULLS NOT DISTINCT)")
+            assert not inspect("nullkey").report.can_create
+
+            from types import SimpleNamespace
+
+            from app.analysis.parser import parse_sql
+            from app.integration.analysis import observe_schema
+
+            def codes():
+                stmt = "SELECT id FROM orders"
+                return [
+                    x["code"]
+                    for x in observe_schema(
+                        c, SimpleNamespace(permitted_schemas=[schema]), stmt, parse_sql(stmt)
+                    )
+                ]
+
+            assert codes().count("foreign_key_review") == 1
+            c.exec_driver_sql("CREATE INDEX composite ON orders(product_id,customer_id)")
+            assert "foreign_key_review" not in codes()
+            for key in (
+                "(customer_id DESC)",
+                "(customer_id) INCLUDE (product_id)",
+                "(customer_id) WHERE active",
+                "((customer_id+1))",
+                "(customer_id, product_id)",
+            ):
+                c.exec_driver_sql(f"CREATE INDEX ON orders {key}")
+            assert "matching_btree_keys" not in codes()
+            c.exec_driver_sql("CREATE INDEX same ON orders(customer_id)")
+            assert codes().count("matching_btree_keys") == 1
+            assert c.exec_driver_sql("SELECT is_called FROM products_id_seq").scalar_one() is False
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(os.environ.get("RUN_SANDBOX_TESTS") != "1", reason="Disposable PostgreSQL only")
+def test_simple_scan_advice_needs_estimates_and_uncovered_key():
+    from app.analysis.parser import parse_sql
+    from app.plans.eligibility import eligible_sql
+    from app.plans.models import PlanLimits
+    from app.plans.router import _scan_context
+
+    settings = Settings()
+    assert settings.postgres_db == "queryflight_test"
+    engine = demo_engine(settings)
+    try:
+        with engine.connect() as c:
+            schema = "qfscan_" + secrets.token_hex(5)
+            c.exec_driver_sql(f"CREATE SCHEMA {schema}")
+            c.exec_driver_sql(f"SET LOCAL search_path={schema},pg_catalog")
+            c.exec_driver_sql("CREATE TABLE orders(id int, customer_id int, status text)")
+            c.exec_driver_sql("INSERT INTO orders SELECT i,i,'ok' FROM generate_series(1,100) i")
+            c.exec_driver_sql("ANALYZE orders")
+
+            def suggested(rows=1, predicate="customer_id=500"):
+                query = eligible_sql(
+                    f"SELECT id FROM orders WHERE {predicate}",
+                    PlanLimits(),
+                    permitted_schemas={schema},
+                    managed_tables=None,
+                )
+                finding = dict(rule_id="QFP001", node_ids=["s"], estimated_metrics={}, evidence=[])
+                scan = dict(
+                    node_type="Seq Scan",
+                    node_id="s",
+                    children=[],
+                    relation="orders",
+                    conditions={"Filter": "redacted"},
+                    estimated_rows=1,
+                )
+                root = dict(node_type="Gather", estimated_rows=rows, children=[scan])
+                _scan_context(c, parse_sql(query.statement), dict(root=root, findings=[finding]))
+                return "recommendation" in finding
+
+            assert not suggested()
+            c.exec_driver_sql(
+                "INSERT INTO orders SELECT i,i,'ok' FROM generate_series(101,20000) i"
+            )
+            c.exec_driver_sql("ANALYZE orders")
+            assert suggested()
+            assert not suggested(20000, "status='ok'")
+            assert not suggested(201)
+            for predicate in (
+                "customer_id>1",
+                "customer_id=id",
+                "id=1 OR customer_id=2",
+                "id=1 LIMIT 1",
+            ):
+                assert not suggested(predicate=predicate)
+            for key in ("(customer_id)", "(customer_id,id)", "(id) WHERE id>0", "(lower(status))"):
+                c.exec_driver_sql(f"CREATE INDEX idx ON orders {key}")
+                assert not suggested()
+                c.exec_driver_sql("DROP INDEX idx")
+    finally:
+        engine.dispose()

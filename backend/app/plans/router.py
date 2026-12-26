@@ -18,6 +18,66 @@ from app.plans.parser import parse_plan
 router = APIRouter(prefix="/api/plans", tags=["Estimated execution plans"])
 
 
+def _scan_context(connection, tree, response):
+    """Enrich only a simple filtered scan. Gather child rows are per worker."""
+    where = tree.args.get("where")
+    if (
+        not where
+        or not isinstance(where.this, exp.EQ)
+        or not isinstance(where.this.this, exp.Column)
+        or not isinstance(where.this.expression, exp.Placeholder)
+        or not all(isinstance(x, exp.Column) for x in tree.expressions)
+        or any(tree.args.get(k) for k in ("limit", "offset", "joins", "distinct", "group", "order"))
+    ):
+        return
+    table = tree.find(exp.Table)
+    column = where.this.this.name
+    root = response["root"]
+    scan = root
+    if root["node_type"] == "Gather" and len(root["children"]) == 1:
+        scan = root["children"][0]
+    if (
+        scan["node_type"] != "Seq Scan"
+        or scan["relation"] != table.name
+        or scan["children"]
+        or "Filter" not in scan["conditions"]
+    ):
+        return
+    output = root["estimated_rows"]
+    if output is None or output <= 0:
+        return
+    row = connection.execute(
+        text(
+            "SELECT c.reltuples, EXISTS (SELECT FROM pg_index i WHERE i.indrelid=c.oid "
+            "AND (i.indkey[0]=a.attnum OR i.indpred IS NOT NULL OR i.indexprs IS NOT NULL "
+            "OR NOT i.indisvalid OR NOT i.indisready)) "
+            "FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
+            "JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped "
+            "WHERE n.nspname=:schema AND c.relname=:table AND a.attname=:column "
+            "AND c.relkind='r' AND NOT c.relhassubclass AND NOT c.relispartition"
+        ),
+        {"schema": table.db, "table": table.name, "column": column},
+    ).one_or_none()
+    if not row or row[0] <= 0 or output > row[0]:
+        return
+    total, covered = row
+    for finding in response["findings"]:
+        if finding["rule_id"] != "QFP001" or scan["node_id"] not in finding["node_ids"]:
+            continue
+        finding["estimated_metrics"].update(table_rows=total, query_rows=output)
+        finding["evidence"].append(
+            f"Estimated query output {output:g} of about {total:,.0f} catalog rows "
+            f"({output / total:.3%}). Estimates can be stale."
+        )
+        finding["missing_evidence"] = ["Actual selectivity, page reads and workload frequency."]
+        if not covered and total >= 10000 and output <= total * 0.01:
+            finding["recommendation"] = (
+                f"No leading index key found for {table.db}.{table.name}.{column}. "
+                f"Test a B-tree on {table.name} ({column}) in the synthetic sandbox. "
+                "Compare plans, timings and index size. Improvement is uncertain."
+            )
+
+
 @router.post(
     "/explain",
     responses={
@@ -73,7 +133,7 @@ async def explain(request: Request):
         return JSONResponse(
             status_code=422,
             content=PlanError(
-                code="invalid_request", message="Provide one bounded managed-demo SQL statement."
+                code="invalid_request", message="Provide one bounded SELECT."
             ).model_dump(),
             headers={"Cache-Control": "no-store"},
         )
@@ -218,6 +278,7 @@ async def explain(request: Request):
                         )
                     response = parse_plan(encoded, version, limits).model_dump(mode="json")
                     if external:
+                        _scan_context(connection, tree, response)
                         response.update(database="external", profile_name=profile.profile.name)
                     return response
 
@@ -265,7 +326,7 @@ async def explain(request: Request):
                 status_code=503,
                 content=PlanError(
                     code="database_error",
-                    message="Managed demo database is unavailable. Retry shortly.",
+                    message="Selected database is unavailable. Check the connection and retry.",
                 ).model_dump(),
                 headers={"Cache-Control": "no-store"},
             )

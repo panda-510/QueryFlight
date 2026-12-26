@@ -23,22 +23,32 @@ const examples = [
   },
 ];
 export function PlanAnalysis({
-  initialSql = "",
+  sql,
+  setSql,
+  invalidateProfile,
   database = "managed_demo",
   profileName,
   profileGeneration,
 }: {
-  initialSql?: string;
+  invalidateProfile: () => void;
+  sql: string;
+  setSql: (value: string) => void;
   database?: "managed_demo" | "external";
   profileName?: string | null;
   profileGeneration?: number;
 }) {
-  const [sql, setSql] = useState(initialSql);
   const [result, setResult] = useState<PlanResponse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const controller = useRef<AbortController | null>(null);
-  useEffect(() => () => controller.current?.abort(), []);
+  const [previousSql, setPreviousSql] = useState(sql);
+  if (sql !== previousSql) {
+    setPreviousSql(sql);
+    setResult(null);
+    setError("");
+    setLoading(false);
+  }
+  useEffect(() => () => controller.current?.abort(), [sql]);
   async function run() {
     controller.current?.abort();
     const current = new AbortController();
@@ -47,9 +57,12 @@ export function PlanAnalysis({
     setError("");
     setResult(null);
     try {
-      setResult(await requestPlan(sql, current.signal, database, profileGeneration));
+      const plan = await requestPlan(sql, current.signal, database, profileGeneration);
+      if (!current.signal.aborted) setResult(plan);
     } catch (e) {
-      if (!current.signal.aborted)
+      if (!current.signal.aborted && database === "external" && e instanceof Error && e.cause === 409) {
+        invalidateProfile();
+      } else if (!current.signal.aborted)
         setError(e instanceof Error ? e.message : "Plan request failed.");
     } finally {
       if (!current.signal.aborted) setLoading(false);
@@ -71,7 +84,7 @@ export function PlanAnalysis({
           This explicit action requests PostgreSQL EXPLAIN JSON. It plans an
           allowlisted SELECT without executing it. Use one supported base-table query,
           simple filters/joins/grouping and supported aggregates. Placeholders
-          need values; choose an example or enter safe synthetic literals.
+          need safe synthetic values. This input and the SQL editor above share one query.
         </p>
         <label
           className="mt-4 block text-sm font-medium"
@@ -127,7 +140,7 @@ export function PlanAnalysis({
         </p>
         {error && (
           <p role="alert" className="mt-3 text-sm text-destructive">
-            {error}
+            {error} {database === "managed_demo" && "For your own tables, select the external database context above."}
           </p>
         )}
       </div>

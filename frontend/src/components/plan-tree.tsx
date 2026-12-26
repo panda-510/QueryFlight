@@ -15,7 +15,8 @@ export function PlanTree({ root }: { root: PlanNode }) {
           onClick={() => setSelected(node.node_id)}
           aria-pressed={selected === node.node_id}
         >
-          <strong>{node.node_type}</strong> ·{" "}
+          <strong>{node.parallel_aware && node.node_type === "Seq Scan" ? "Parallel Seq Scan" : node.node_type}</strong>
+          {node.workers_planned != null && <span> · {node.workers_planned} workers planned</span>} ·{" "}
           {node.relation ?? node.index_name ?? "plan operation"}
           <span className="block break-words text-xs text-muted-foreground">
             Estimated rows: {node.estimated_rows ?? "unavailable"} · Startup
