@@ -16,6 +16,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 METHODS = ("GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE")
 SEQUENCE = "{{qf:sequence}}"
+JSON_SEQUENCE_HELP = (
+    "Use valid JSON before substitution. Put {{qf:sequence}} inside a quoted string, "
+    'for example {"item":"fixture-{{qf:sequence}}"}.'
+)
 WRITES = frozenset(METHODS[3:])
 LIMITS = dict(
     requests=1_000_000,
@@ -252,7 +256,12 @@ def inputs(e):
             "Invalid body method or size.",
         )
         if e.content_type == "application/json":
-            json.loads(content, parse_constant=lambda _: check(False, "Invalid JSON number."))
+            try:
+                json.loads(content, parse_constant=lambda _: check(False, "Invalid JSON number."))
+            except json.JSONDecodeError:
+                if SEQUENCE in e.body:
+                    raise Invalid(JSON_SEQUENCE_HELP) from None
+                raise Invalid("Supply a valid JSON request body.") from None
         if e.content_type == "application/x-www-form-urlencoded":
             check(
                 e.body.isascii()

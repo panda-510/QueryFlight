@@ -912,10 +912,12 @@ export function ApiBenchmark() {
                     spellCheck={false}
                   />
                 </label>
-                <p className="text-muted-foreground">
-                  Use <code>{"{{qf:sequence}}"}</code> in a JSON string, text or
-                  form value for a counter starting at 1. Warm-ups count too. It
-                  resets on each run.
+                <p className="break-words text-muted-foreground">
+                  Use <code>{"{{qf:sequence}}"}</code> in text or a form value
+                  such as <code>{"item={{qf:sequence}}"}</code>. JSON must be
+                  valid before substitution. Use a quoted string such as{" "}
+                  <code>{'{"item":"fixture-{{qf:sequence}}"}'}</code>. The
+                  counter starts at 1 on each run and includes warm-ups.
                 </p>
               </>
             )}

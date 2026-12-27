@@ -13,6 +13,7 @@ from uuid import UUID
 import httpx
 
 import gate_cli
+from app.http_target import JSON_SEQUENCE_HELP
 
 API = "/api/benchmarks"
 
@@ -202,6 +203,14 @@ def main():
     except KeyboardInterrupt:
         return 130
     except httpx.HTTPStatusError as e:
+        # Only print trusted local guidance. Never echo a service error or private body.
+        if e.response.status_code == 409 and len(e.response.content) < 512:
+            try:
+                if e.response.json() == {"message": JSON_SEQUENCE_HELP}:
+                    print(JSON_SEQUENCE_HELP, file=sys.stderr)
+                    return 2
+            except ValueError:
+                pass
         print(
             "Service rejected request. Check configuration, authorization and active job.",
             file=sys.stderr,

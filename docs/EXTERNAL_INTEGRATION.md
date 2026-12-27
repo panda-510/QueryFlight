@@ -33,3 +33,5 @@ Up to five browser profiles plus the optional operator profile share one active 
 ## Isolate HTTP side effects
 
 Follow [API import](API_IMPORT.md). To exercise synthetic data, deploy a separate application instance against a disposable test database you manage. Isolate mail, payment, queues, webhooks and other integrations. Authorize only that test instance. QueryFlight provides no direct application login to its private sandbox and never redirects a running app. Even a cancelled benchmark can leave writes behind.
+
+For a disposable write in API Benchmark, use `{"item":"fixture-{{qf:sequence}}"}` with JSON or `item={{qf:sequence}}` with a URL-encoded form. The body must parse before substitution. An unquoted JSON placeholder such as `{"item":{{qf:sequence}}}` fails validation. The first request uses 1, including warm-ups. The counter restarts for each run. [CLI syntax](CLI.md#sequence-syntax-in-workload-files).
