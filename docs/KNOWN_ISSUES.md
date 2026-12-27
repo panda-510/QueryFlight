@@ -80,7 +80,7 @@ The following describes Day 3 alone; Day 4 adds the Explorer and mounted-demo in
 - Day 7's process-local external profile limitations remain; its merge and publication history are recorded in [evidence/LOG.md](../evidence/LOG.md).
 - Only one environment-configured PostgreSQL profile is active per app process. State is in memory and does not synchronize across multiple workers or replicas; no authentication or public-hosting controls exist.
 - Catalog row estimates may be unavailable or stale when PostgreSQL statistics are missing. QueryFlight does not run `ANALYZE` or scan application tables to fill gaps. It reports bounded metadata caps and limits table pagination to offsets through 10,000.
-- Schema observations are deliberately limited; CTEs, subqueries, quoted identifiers, out-of-scope objects, unknown aliases and ambiguous names produce insufficient context. The feature does not claim missing indexes or predicted index selection.
+- Schema observations are deliberately limited; CTEs, subqueries, quoted identifiers, out-of-scope objects, unknown aliases and ambiguous names produce insufficient context. See [index observation limits](DATABASE_INTEGRATION.md#reading-index-observations).
 - External plans require a separately configured local development/test profile and explicit opt-in. Only eligible read-only base-table SELECT plans are accepted; they remain estimates and never use `EXPLAIN ANALYZE`.
 - The synthetic external fixture uses a self-signed certificate for local Compose testing only. Remote profiles require full TLS verification. Setup time, Firefox/WebKit, real mobile devices, screen-reader behavior and multi-worker deployment were not measured/verified.
 - External Codex review is not claimed unless an actual response is observed after PR creation. Local review by the implementing assistant is not independent approval.
@@ -90,7 +90,7 @@ The following describes Day 3 alone; Day 4 adds the Explorer and mounted-demo in
 - One active sandbox lifecycle per manager process. Dashboard authentication and multi-user/multi-process coordination are not implemented; the default Compose app is one local process on loopback.
 - The sandbox PostgreSQL service is separate, private and resource-limited, but its persistent volume has no enforced disk quota. Operator storage capacity is not guaranteed.
 - The app's sandbox role is a superuser within the isolated sandbox service; credentials are private server configuration. This does not claim hosted tenant isolation. No Docker socket or production/source access is provided to that service.
-- Only the subset in [DATABASE_SANDBOX.md](DATABASE_SANDBOX.md) is recreated. Unsupported objects prevent creation; there is no full schema fidelity, record browsing, synthetic data, benchmark, index experiment or scale simulation.
+- Only the subset in [DATABASE_SANDBOX.md](DATABASE_SANDBOX.md) is recreated. Unsupported objects prevent creation; full schema fidelity and source record browsing remain outside scope. Later milestones added synthetic generation, experiments and scaling.
 - A failed or interrupted resource with missing/mismatched target identity is not automatically dropped. The API refuses unverified cleanup; the documented owner recovery procedure may require direct local catalog inspection. There is no orphan sweeper.
 - The browser database lifecycle runs only once per process-local app workflow. The separate Playwright mobile project is intentionally skipped; the same real workflow resizes to 390×844, checks horizontal overflow and captures the mobile screenshot. Firefox, WebKit, real devices, screen readers and authenticated/public-hosting behavior are unverified.
 - Existing Vite chunk-size advisory and Starlette/httpx test-client deprecation warning remain nonblocking. Local external Codex review status is unconfirmed until a GitHub response is observed.
@@ -136,3 +136,9 @@ The ten-worker local million-attempt run included 95 timeouts at a five-second t
 - A saved grant is subject to revalidation. A captured local demo trace cannot establish external instrumentation. Results represent the last refresh or locally saved measurements. Live jobs remain single-process. Avoid concurrent workspace editing.
 - A relative p95 spread notice can appear even when a performance budget passes. Check matching workload, outcome mix, sample size and actual policy. Resource snapshots and synthetic runs cannot predict production capacity.
 - The packaged application returns HTML with HTTP 404 on unknown extensionless page navigations. Dotted paths and API, asset and documentation namespaces remain reserved. The Vite development server transforms the same page shell with HTTP 200. Use the packaged build to verify production status codes.
+
+## Pre-release hardening
+
+- Server catalog shape recognition is conservative. A valid default can still be unsupported. Identity sequences are fresh and recognized timestamp and constant defaults are omitted.
+- Schema and plan results are snapshots. After a profile change in another tab, refresh the Analyzer. A rejected stale request now clears the old profile and results.
+- QueryFlight is a local, single-user tool. Browser QA uses Chromium desktop and mobile emulation. Human acceptance, cross-browser compatibility and a cold offline install are unverified.

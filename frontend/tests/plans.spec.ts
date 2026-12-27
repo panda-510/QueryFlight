@@ -29,7 +29,9 @@ test("estimated plans are explicit, database generated and responsive", async ({
     const response = await responsePromise;
     expect(response.status()).toBe(200);
     const result = await response.json();
-    await expect(page.getByText(/Estimated plan · .* · PostgreSQL/)).toBeVisible();
+    await expect(
+      page.getByText(/Estimated plan · .* · PostgreSQL/),
+    ).toBeVisible();
     return result as PlanResponse;
   };
   const indexed = await requestPlan("Product by primary key · index lookup");
@@ -44,6 +46,14 @@ test("estimated plans are explicit, database generated and responsive", async ({
     path: `../evidence/screenshots/day-06-${testInfo.project.name}-estimated-index-plan.png`,
     fullPage: true,
   });
+  const editor = page.getByRole("textbox", { name: "SQL query" });
+  await editor.fill("SELECT id FROM orders");
+  await expect(
+    page.getByLabel("SQL input · read-only estimated plan"),
+  ).toHaveValue("SELECT id FROM orders");
+  await expect(page.getByText(/Estimated plan · .* · PostgreSQL/)).toHaveCount(
+    0,
+  );
   const joined = await requestPlan("Order/customer join");
   expect(nodeTypes(joined.root).join(" ")).toMatch(/Join/);
   const aggregated = await requestPlan("Category count and sort");
@@ -52,6 +62,9 @@ test("estimated plans are explicit, database generated and responsive", async ({
   await page
     .getByLabel("SQL input · read-only estimated plan")
     .fill("SELECT pg_sleep(1) FROM orders");
+  await expect(page.getByText(/Estimated plan · .* · PostgreSQL/)).toHaveCount(
+    0,
+  );
   await page.getByRole("button", { name: "Get estimated plan" }).click();
   expect((await failedResponse).status()).toBe(422);
   await expect(page.getByRole("alert")).toContainText("managed-table SELECTs");
@@ -62,4 +75,66 @@ test("estimated plans are explicit, database generated and responsive", async ({
     ),
   ).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test("changing context releases pending schema work and a stale plan clears old results", async ({
+  page,
+}) => {
+  await page.route("**/api/database/status", (route) =>
+    route.fulfill({
+      json: {
+        configured: true,
+        connected: true,
+        profile: "Local fixture",
+        generation: 1,
+        plan_available: true,
+        database: "fixture_db",
+        postgres_version: "17",
+      },
+    }),
+  );
+  await page.goto("/analyzer");
+  const context = page.getByLabel("Database context");
+  await context.selectOption("external");
+  await page
+    .getByRole("textbox", { name: "SQL query" })
+    .fill("SELECT id FROM orders");
+  const analyze = page.getByRole("button", { name: "Analyze with schema" });
+  let release!: () => void;
+  const delay = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/database/analyze", async (route) => {
+    await delay;
+    await route.fulfill({
+      json: {
+        observations: [],
+        limitations: [],
+        profile: "Local fixture",
+        database: "fixture_db",
+      },
+    });
+  });
+  const started = page.waitForRequest("**/api/database/analyze");
+  await analyze.click();
+  await started;
+  await context.selectOption("managed_demo");
+  await context.selectOption("external");
+  release();
+  await expect(analyze).toBeEnabled();
+  await analyze.click();
+  const observations = page.getByRole("heading", {
+    name: /Schema-aware observations/,
+  });
+  await expect(observations).toBeVisible();
+  await page.route("**/api/plans/explain", (route) =>
+    route.fulfill({ status: 409, json: { code: "stale_profile" } }),
+  );
+  await page
+    .getByRole("button", { name: "Get estimated PostgreSQL plan" })
+    .click();
+  await page.getByRole("button", { name: "Get estimated plan" }).click();
+  await expect(page.getByRole("alert")).toContainText("Reload to select");
+  await expect(observations).toHaveCount(0);
+  await expect(analyze).toBeDisabled();
 });

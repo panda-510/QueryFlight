@@ -80,6 +80,7 @@ export async function requestPlan(
       typeof data.message === "string"
         ? data.message
         : "Estimated plan could not be retrieved.",
+      { cause: response.status },
     );
   return data as PlanResponse;
 }

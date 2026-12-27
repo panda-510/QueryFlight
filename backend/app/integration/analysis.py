@@ -106,7 +106,7 @@ def observe_schema(connection, profile, source: str, tree: exp.Expression) -> li
 
     columns_by_oid: dict[int, set[str]] = {}
     columns_capped: set[int] = set()
-    indexes_by_oid: dict[int, list[dict]] = {}
+    indexes_by_oid = {}
     for item in resolved.values():
         if item["kind"] not in {"r", "p"}:
             continue
@@ -120,16 +120,69 @@ def observe_schema(connection, profile, source: str, tree: exp.Expression) -> li
         if len(rows) > 256:
             columns_capped.add(item["oid"])
         columns_by_oid[item["oid"]] = {row[0].lower() for row in rows[:256]}
-        indexes_by_oid[item["oid"]] = connection.execute(
+        indexes = connection.execute(
             text(
                 "SELECT i.relname, array(SELECT a.attname FROM unnest(ix.indkey) "
                 "WITH ORDINALITY k(attnum,ord) JOIN pg_attribute a ON a.attrelid=ix.indrelid "
                 "AND a.attnum=k.attnum WHERE k.ord<=ix.indnkeyatts ORDER BY k.ord) "
+                ", ix.indisvalid AND ix.indisready AND ix.indislive AND ix.indpred IS NULL "
+                "AND ix.indexprs IS NULL AND am.amname='btree', "
+                "NOT ix.indisunique AND NOT ix.indisexclusion AND NOT ix.indisclustered "
+                "AND NOT ix.indisreplident AND i.relkind='i' AND NOT i.relispartition "
+                "AND ix.indnatts=ix.indnkeyatts AND i.reloptions IS NULL "
+                "AND NOT EXISTS(SELECT FROM pg_constraint co WHERE co.conindid=i.oid), "
+                "ix.indkey::text, ix.indclass::text, ix.indcollation::text, "
+                "ix.indoption::text, i.reltablespace "
                 "FROM pg_index ix JOIN pg_class i ON i.oid=ix.indexrelid "
-                "WHERE ix.indrelid=:oid AND ix.indisvalid LIMIT 64"
+                "JOIN pg_am am ON am.oid=i.relam "
+                "WHERE ix.indrelid=:oid ORDER BY i.relname LIMIT 65"
             ),
             {"oid": item["oid"]},
         ).all()
+
+        indexes_by_oid[item["oid"]] = [row for row in indexes[:64] if row[2]]
+        if len(indexes) > 64 or len(resolved) != 1 or item["kind"] != "r":
+            continue
+        seen = {}
+        for index in indexes:
+            if not index[2] or not index[3]:
+                continue
+            signature = tuple(index[4:])
+            previous = seen.setdefault(signature, index[0])
+            if previous != index[0]:
+                observations.append(
+                    {
+                        "code": "matching_btree_keys",
+                        "title": "Matching B-tree definitions",
+                        "detail": "These ordinary indexes have matching ordered keys, operator "
+                        "classes, collations and sorting. Check usage and dependencies before "
+                        "drawing conclusions about redundancy.",
+                        "confidence": "medium",
+                        "evidence": [previous, index[0]],
+                    }
+                )
+        if all(row[2] for row in indexes):
+            foreign_keys = connection.execute(
+                text(
+                    "SELECT a.attname FROM pg_constraint k JOIN pg_attribute a "
+                    "ON a.attrelid=k.conrelid AND a.attnum=k.conkey[1] "
+                    "WHERE k.conrelid=:oid AND k.contype='f' AND k.convalidated "
+                    "AND cardinality(k.conkey)=1 ORDER BY k.conname LIMIT 16"
+                ),
+                {"oid": item["oid"]},
+            ).scalars()
+            for key in foreign_keys:
+                if not any(row[1] and row[1][0] == key for row in indexes):
+                    observations.append(
+                        {
+                            "code": "foreign_key_review",
+                            "title": "Foreign key without a leading B-tree key",
+                            "detail": "Check join frequency and parent updates or deletes. "
+                            "A foreign key alone does not establish a performance problem.",
+                            "confidence": "low",
+                            "evidence": [f"{item['schema']}.{item['name']}.{key}"],
+                        }
+                    )
 
     aliases_in_query = {
         alias.lower() for item in resolved.values() for alias in (item["alias"], item["name"])

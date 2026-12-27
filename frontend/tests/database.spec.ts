@@ -482,3 +482,43 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
   expect(sourceDigest()).toBe(before);
   expect(pageErrors).toEqual([]);
 });
+
+test("a legacy default rejection never suggests changing the source", async ({
+  page,
+}) => {
+  await page.route("**/api/sandbox/preview", (route) =>
+    route.fulfill({
+      json: {
+        source: "managed_demo",
+        schema: "public",
+        selected_tables: ["orders"],
+        supported_tables: [],
+        unsupported: [
+          {
+            table: "orders",
+            object: "default id",
+            reason: "Arbitrary defaults and expressions are not replayed.",
+            action: "Exclude this table or remove the default.",
+          },
+        ],
+        missing_dependencies: [],
+        constraints: 0,
+        indexes: 0,
+        schema_bytes: 2,
+        can_create: false,
+        limitations: [],
+      },
+    }),
+  );
+  await page.goto("/lab");
+  await page
+    .getByLabel("Source tables")
+    .getByLabel(/^orders/)
+    .check();
+  await page.getByRole("button", { name: "Preview compatibility" }).click();
+  await expect(page.getByText(/Leave source defaults unchanged/)).toBeVisible();
+  await expect(page.getByText(/remove the default/i)).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Create isolated sandbox" }),
+  ).toBeDisabled();
+});

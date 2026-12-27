@@ -46,7 +46,11 @@ Deletion requires the matching ledger UUID, generated database name, instance-to
 
 Supported relations are ordinary PostgreSQL base tables in one permitted schema. Supported scalar types are `smallint`, `integer`, `bigint`, `boolean`, `text`, `character varying` with or without a supported length (generated values remain capped at 64 characters), bounded `numeric(p,s)`, `real`, `double precision`, `date`, `timestamp without time zone`, `timestamp with time zone`, `uuid` and `bytea`. Column order/name/nullability and `GENERATED ALWAYS/BY DEFAULT AS IDENTITY` are retained. Validated primary keys, unique constraints, supported same-schema foreign keys, and ordinary valid btree indexes on named columns are recreated. Constraint-backed indexes are not recreated twice. All selected tables are created before foreign keys, so supported cycles are safe. Referenced tables must be explicitly selected and within the same permitted schema.
 
-Unsupported features include non-ordinary relations (including partitioned tables, views, materialized views and foreign tables), custom types/domains, generated columns, defaults or expressions, check/exclusion constraints, unsupported/unvalidated or cross-schema foreign keys, RLS, triggers, partial/expression indexes, non-btree/invalid indexes, custom operator classes, included columns, nondefault ordering/null semantics, and unsupported schema/table bounds. The report identifies unsupported objects and missing table dependencies. Creation is refused when any selected object is unsupported or a selected table has an unselected dependency; it does not silently drop an unsupported constraint or present an inexact result as a full clone.
+On the tested PostgreSQL catalogs, a non-null SMALLSERIAL, SERIAL or BIGSERIAL with the built-in nextval pattern and an owned sequence becomes a fresh sandbox BY DEFAULT identity. Source sequence state, options and default literals are never imported. Recognized NOW() and CURRENT_TIMESTAMP timestamp defaults and a limited set of simple built-in constants are omitted. Review the per-column notices. Synthetic generation supplies explicit values. This does not reproduce application insert behaviour.
+
+Classification reads bounded internal catalog tags and built-in identifiers. It never deparses or evaluates source expressions. Internal representations vary by server version. Unknown shapes, unrelated sequences, arbitrary functions, arithmetic and foreign keys with SET DEFAULT fail closed. Target verification rejects unexpected defaults even if the source classifier would accept them. Review compatibility without changing the source.
+
+Unsupported features include non-ordinary relations (including partitioned tables, views, materialized views and foreign tables), custom types/domains, generated columns, unrecognized defaults or expressions, check/exclusion constraints, unsupported/unvalidated or cross-schema foreign keys, RLS, triggers, partial/expression indexes, non-btree/invalid indexes, non-default operator classes or collations, included columns, nondefault ordering/null semantics, and unsupported schema/table bounds. The report identifies unsupported objects and missing table dependencies. Creation is refused when any selected object is unsupported or a selected table has an unselected dependency; it does not silently drop an unsupported constraint or present an inexact result as a full clone.
 
 The extracted contract intentionally excludes owners/grants, ACLs, sequences except identity behavior, collations, comments, storage parameters, policies, triggers, functions, procedures, views, extensions, data, and arbitrary defaults. This is a small safe subset, not a database replica.
 
@@ -76,3 +80,16 @@ A failed create still reports an error when verified cleanup succeeds. The ledge
 ## Day 9 update
 
 [Deterministic synthetic data](SYNTHETIC_DATA.md) extends the Day 8 empty sandbox with verified generation, polling, cancellation and confirmed clear. Existing legacy sandboxes require recreation. The single-process worker uses soft disk limits and one transaction. See the [verification record](../evidence/LOG.md).
+
+## Troubleshooting a stale compatibility preview
+
+If ordinary serial IDs and a timestamp default all show “Arbitrary defaults and expressions are not replayed”, leave the source unchanged. Check the browser's actual port and compare the running app with the checkout. A clean Git worktree does not update a running container. Use the project, Compose files and private environment that originally started the listener.
+
+```sh
+docker ps --format '{{.Names}} {{.Image}} {{.Ports}}'
+docker compose ps
+docker compose exec -T app sha256sum /app/app/sandbox.py
+shasum -a 256 backend/app/sandbox.py
+```
+
+Only if the intended app is stale, finish jobs and export any in-memory results first. Have the authorized reader login and trusted public CA available for reconnection. From the original Compose project with the same settings run `docker compose up -d --no-deps --build --wait app`. This replaces the app process. It clears in-memory connections, traces and jobs while leaving database volumes in place. Refresh the browser and reconnect explicitly. Verify the active profile, read-only state and schema before previewing again. Never apply source DDL to resolve a compatibility message.

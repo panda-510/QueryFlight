@@ -62,7 +62,7 @@ The default service is `http://127.0.0.1:8000`. Set `QF_SERVICE` if using anothe
 1. Prepare a [dedicated reader](docs/DATABASE_INTEGRATION.md#restricted-login-example) with schema usage and table SELECT privileges. From Overview choose **Connect database**, then enter the connection name, host, port, database, credentials, schemas and timeout.
 2. Use verified TLS with a matching hostname. Supply the public CA certificate if needed. Inspect and confirm the resolved IP, choose **Test and save**, then **Connect**. Re-enter credentials on replacement or restart. Disconnect closes the pool. Remove the profile to release its saved credentials.
 3. Select the external context in SQL Analyzer. Review [schema findings](docs/DATABASE_INTEGRATION.md) and optionally authorize [estimated plans](docs/EXECUTION_PLANS.md). Estimated costs are planner units. They do not measure elapsed time.
-4. In [Performance Lab](docs/DATABASE_SANDBOX.md), select supported tables and their parents. Preview compatibility and create an empty sandbox. [Generate synthetic data](docs/SYNTHETIC_DATA.md) using explicit row counts and a seed.
+4. In [Performance Lab](docs/DATABASE_SANDBOX.md), select supported tables and their parents. Review omitted defaults in the compatibility preview and create an empty sandbox. Owned serials use fresh local identities. [Generate synthetic data](docs/SYNTHETIC_DATA.md) using explicit row counts and a seed.
 5. Compare the same SELECT before and after a temporary [index](docs/INDEX_EXPERIMENTS.md). Check execution samples, plans, build cost and rollback. [Scale Lab](docs/SCALABILITY_SIMULATION.md) compares dataset sizes. Delete the sandbox when finished.
 
 ## Benchmark an API
@@ -102,7 +102,7 @@ The first command exits 0. The second deliberately exits 5 because the same p95 
 
 - Keep the unauthenticated dashboard on loopback and isolate container networks. One process shares up to five temporary profiles, one active external pool and eight dynamic HTTP origins. HTTP origins can resolve to [multiple IPv4 addresses](docs/API_BENCHMARKING.md), with one verified destination per run. PostgreSQL still requires one stable IPv4 answer.
 - PostgreSQL is the only supported target database. SQLite stores local application metadata. Database-only workflows read catalogs and optional estimated plans. Only the private sandbox runs measured SQL experiments.
-- Secrets are supplied at runtime. Do not put credentials in URLs, public IDs, descriptions, screenshots or issue reports. Browser collections disappear on reload. Temporary server registrations disappear on restart. The operator environment is separate.
+- Secrets are supplied at runtime. Do not put credentials in URLs, public IDs, descriptions, screenshots or issue reports. Up to five public collection templates can resume in the browser. Re-enter private headers, values and bodies after reload. Temporary server registrations disappear on restart. The operator environment is separate.
 - No automatic OAuth login, Postman script execution, universal SDK or cross-process trace collection. See [networking and limitations](docs/EXTERNAL_INTEGRATION.md). Linux host-gateway and remote installations remain unverified.
 
 ## Troubleshooting and cleanup

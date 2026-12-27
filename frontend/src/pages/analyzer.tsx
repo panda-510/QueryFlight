@@ -148,6 +148,14 @@ export function Analyzer() {
         setLoading(false);
     }
   }
+  function invalidateProfile() {
+    schemaController.current?.abort();
+    setSchemaLoading(false);
+    setShowPlan(false);
+    setProfile(null);
+    setSchemaResult(null);
+    setSchemaError("The active profile is unavailable or changed. Reload to select the current connection.");
+  }
   async function analyzeAgainstSchema() {
     if (!profile?.connected) return;
     schemaController.current?.abort();
@@ -160,7 +168,9 @@ export function Analyzer() {
       const data = await analyzeWithSchema(source, profile.generation, request.signal);
       if (!request.signal.aborted) setSchemaResult(data);
     } catch (cause) {
-      if (!request.signal.aborted)
+      if (!request.signal.aborted && cause instanceof Error && cause.cause === 409) {
+        invalidateProfile();
+      } else if (!request.signal.aborted)
         setSchemaError(cause instanceof Error ? cause.message : "Schema analysis failed.");
     } finally {
       if (!request.signal.aborted) setSchemaLoading(false);
@@ -209,17 +219,30 @@ export function Analyzer() {
             const context = event.target.value as "managed_demo" | "external";
             schemaController.current?.abort();
             setDatabaseContext(context);
+            setSchemaLoading(false);
+            setShowPlan(false);
             setSchemaResult(null);
             setSchemaError("");
           }}
           className="max-w-full rounded-md border bg-background p-2 text-sm"
         >
           <option value="managed_demo">Managed synthetic demo</option>
+          {databaseContext === "external" && !profile && <option value="external" disabled>External profile unavailable</option>}
           {profile?.configured && <option value="external">{profile.profile} · development database</option>}
         </select>
         {databaseContext === "external" && (
           <span className="text-xs text-muted-foreground">
             {profile?.connected ? `Read-only · ${profile.database} · PostgreSQL ${profile.postgres_version}` : "Not connected · activate in Database Explorer"}
+          </span>
+        )}
+        {databaseContext === "managed_demo" && profile?.connected && (
+          <span className="text-xs text-muted-foreground">
+            {profile.profile} is connected. Select it above to plan against your own tables.
+          </span>
+        )}
+        {databaseContext === "external" && profile?.connected && (
+          <span className="text-xs text-muted-foreground">
+            {profile.plan_available ? "Estimated planning authorized" : "Metadata only"}
           </span>
         )}
         {databaseContext === "external" && !profile?.connected && (
@@ -312,13 +335,15 @@ export function Analyzer() {
       </section>
       {databaseContext === "external" && profile && !profile.plan_available && (
         <p className="mt-3 text-sm text-muted-foreground" role="status">
-          External estimated planning is disabled or the profile is not active. Metadata and schema-aware analysis remain available where connected. Configure explicit plan authorization for a trusted development database in Database Explorer setup.
+          External estimated planning is disabled or the profile is not active. Metadata and schema-aware analysis remain available where connected. For a trusted development database, edit the connection in <Link className="underline" to="/database">Database Explorer</Link>, enable “Allow restricted estimated plans”, save and reconnect. Operator profiles require server configuration.
         </p>
       )}
       {showPlan && (databaseContext === "managed_demo" || profile?.plan_available) && (
         <PlanAnalysis
           key={databaseContext}
-          initialSql={source}
+          sql={source}
+          setSql={edit}
+          invalidateProfile={invalidateProfile}
           database={databaseContext}
           profileName={profile?.profile}
           profileGeneration={profile?.generation}

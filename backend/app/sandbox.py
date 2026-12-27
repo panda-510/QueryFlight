@@ -184,6 +184,45 @@ def _safe_type(value: str) -> str | None:
     return None
 
 
+# PostgreSQL catalog node tags and built-in OIDs only. Never deparse a default
+# (type output functions may run), read its literal bytes or replay source SQL.
+def _default_kind(nodes: list[str], typ: str, owned: bool) -> str | None:
+    serial_cast = {"smallint": ["FUNCEXPR714"], "integer": ["FUNCEXPR480"], "bigint": []}
+    if owned and typ in serial_cast and nodes == serial_cast[typ] + ["FUNCEXPR1574", "CONST2205"]:
+        return "serial"
+    if typ.startswith("timestamp"):
+        cast = ["FUNCEXPR2027"] if typ == "timestamp without time zone" else []
+        if nodes in (cast + ["FUNCEXPR1299"], cast + ["SQLVALUEFUNCTION3"]):
+            return "timestamp"
+    if len(nodes) == 1 and nodes[0] in {
+        "CONST16",
+        "CONST20",
+        "CONST21",
+        "CONST23",
+        "CONST25",
+        "CONST1043",
+        "CONST1082",
+        "CONST1114",
+        "CONST1184",
+        "CONST1700",
+        "CONST2950",
+    }:
+        return "constant"
+    if typ.startswith("character varying(") and nodes == [
+        "FUNCEXPR669",
+        "CONST1043",
+        "CONST23",
+        "CONST16",
+    ]:
+        return "constant"
+    if typ.startswith("numeric(") and nodes in (
+        ["FUNCEXPR1703", "CONST1700", "CONST23"],
+        ["FUNCEXPR1703", "FUNCEXPR1740", "CONST23", "CONST23"],
+    ):
+        return "constant"
+    return None
+
+
 def extract_schema(
     connection, schema: str, selected: list[str], source: str, limits: SandboxSettings
 ) -> ExtractedSchema:
@@ -215,6 +254,7 @@ def extract_schema(
         )
 
     issues: list[CompatibilityIssue] = []
+    omissions: list[str] = []
     missing: set[str] = set()
     tables: list[TableSpec] = []
     total_constraints = 0
@@ -253,7 +293,19 @@ def extract_schema(
         raw_columns = connection.execute(
             text(
                 "SELECT a.attname,format_type(a.atttypid,a.atttypmod),NOT a.attnotnull,"
-                "a.attidentity,a.attgenerated,d.adbin IS NOT NULL,t.typtype,tn.nspname "
+                "a.attidentity,a.attgenerated,d.adbin IS NOT NULL,t.typtype,tn.nspname, "
+                "a.attcollation=t.typcollation, "
+                "ARRAY(SELECT split_part(part,' ',1)||split_part(part,' ',3) "
+                "FROM regexp_split_to_table(CASE WHEN octet_length(d.adbin::text)<=4096 "
+                "THEN d.adbin::text END,'[{]') WITH ORDINALITY AS parts(part,pos) "
+                "WHERE pos>1 ORDER BY pos LIMIT 8), "
+                "EXISTS(SELECT FROM pg_depend dep JOIN pg_class seq ON seq.oid=dep.refobjid "
+                "JOIN pg_depend owner ON owner.objid=seq.oid "
+                "WHERE dep.classid='pg_attrdef'::regclass AND dep.objid=d.oid "
+                "AND dep.refclassid='pg_class'::regclass AND seq.relkind='S' "
+                "AND owner.classid='pg_class'::regclass AND owner.refclassid='pg_class'::regclass "
+                "AND owner.refobjid=a.attrelid AND owner.refobjsubid=a.attnum "
+                "AND owner.deptype='a') "
                 "FROM pg_attribute a JOIN pg_type t ON t.oid=a.atttypid "
                 "JOIN pg_namespace tn ON tn.oid=t.typnamespace "
                 "LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum "
@@ -281,6 +333,9 @@ def extract_schema(
             has_default,
             type_kind,
             type_schema,
+            default_collation,
+            nodes,
+            owned,
         ) in raw_columns[: limits.max_columns_per_table]:
             safe_type = (
                 _safe_type(typ) if type_schema == "pg_catalog" and type_kind == "b" else None
@@ -291,10 +346,19 @@ def extract_schema(
                         table=name,
                         object=f"column {col}",
                         reason=f"Unsupported type: {typ}.",
-                        action="Exclude this table or use a supported built-in type.",
+                        action="Exclude this table or use an independent fixture.",
                     )
                 )
                 continue
+            if not default_collation:
+                issues.append(
+                    CompatibilityIssue(
+                        table=name,
+                        object=f"column {col}",
+                        reason="Explicit non-default column collations are not recreated.",
+                        action="Exclude this table.",
+                    )
+                )
             if generated:
                 issues.append(
                     CompatibilityIssue(
@@ -304,15 +368,26 @@ def extract_schema(
                         action="Exclude this table.",
                     )
                 )
-            if has_default and not identity:
-                issues.append(
-                    CompatibilityIssue(
-                        table=name,
-                        object=f"default {col}",
-                        reason="Arbitrary defaults and expressions are not replayed.",
-                        action="Exclude this table or remove the default.",
+            if has_default and not identity and not generated:
+                kind = None if source == "sandbox" else _default_kind(nodes, safe_type, owned)
+                if kind == "serial" and not nullable:
+                    identity = "d"
+                    omissions.append(
+                        f"{name}.{col} uses a fresh sandbox identity, with no source state."
                     )
-                )
+                elif kind in {"timestamp", "constant"}:
+                    omissions.append(
+                        f"{name}.{col} omits its {kind} default. Generation supplies values."
+                    )
+                else:
+                    issues.append(
+                        CompatibilityIssue(
+                            table=name,
+                            object=f"default {col}",
+                            reason="Unsupported default. No source expressions are run.",
+                            action="Exclude this table or use an independent fixture.",
+                        )
+                    )
             columns.append(
                 ColumnSpec(name=col, data_type=safe_type, nullable=nullable, identity=identity)
             )
@@ -365,20 +440,20 @@ def extract_schema(
                         table=name,
                         object=f"constraint {cname}",
                         reason="Check, exclusion and other constraint types are unsupported.",
-                        action="Exclude this table or simplify its constraints.",
+                        action="Exclude this table or use an independent fixture.",
                     )
                 )
                 continue
-            if not validated or (kind == "f" and match != "s"):
+            if not validated or (kind == "f" and (match != "s" or "d" in (update, delete))):
                 issues.append(
                     CompatibilityIssue(
                         table=name,
                         object=f"constraint {cname}",
                         reason=(
                             "Only validated constraints with default foreign-key match "
-                            "semantics are supported."
+                            "semantics and no SET DEFAULT action are supported."
                         ),
-                        action="Exclude this table or simplify its constraints.",
+                        action="Exclude this table or use an independent fixture.",
                     )
                 )
                 continue
@@ -407,11 +482,15 @@ def extract_schema(
                 "unnest(ix.indkey) WITH ORDINALITY k(attnum,ord) LEFT JOIN pg_attribute a "
                 "ON a.attrelid=ix.indrelid AND a.attnum=k.attnum WHERE k.ord<=ix.indnkeyatts "
                 "ORDER BY k.ord),EXISTS(SELECT 1 FROM pg_constraint con "
-                "WHERE con.conindid=ix.indexrelid),ix.indisvalid,"
+                "WHERE con.conindid=ix.indexrelid AND con.conrelid=ix.indrelid "
+                "AND con.contype IN ('p','u')),ix.indisvalid,"
                 "coalesce((to_jsonb(ix)->>'indnullsnotdistinct')::boolean,false),"
                 "EXISTS(SELECT 1 FROM "
                 "unnest(ix.indclass) op(oid) JOIN pg_opclass opc ON opc.oid=op.oid "
-                "JOIN pg_namespace ns ON ns.oid=opc.opcnamespace WHERE ns.nspname<>'pg_catalog'),"
+                "JOIN pg_namespace ns ON ns.oid=opc.opcnamespace WHERE ns.nspname<>'pg_catalog' "
+                "OR NOT opc.opcdefault) OR EXISTS(SELECT FROM pg_attribute a "
+                "JOIN pg_type t ON t.oid=a.atttypid WHERE a.attrelid=ix.indexrelid "
+                "AND a.attnum>0 AND a.attcollation<>t.typcollation),"
                 "EXISTS(SELECT 1 FROM unnest(ix.indoption) opt(value) WHERE opt.value<>0) "
                 "FROM pg_index ix JOIN pg_class i ON i.oid=ix.indexrelid "
                 "JOIN pg_am am ON am.oid=i.relam WHERE ix.indrelid=:oid "
@@ -446,8 +525,6 @@ def extract_schema(
             custom_opclass,
             ordered,
         ) in raw_indexes[: limits.max_indexes]:
-            if primary or backed:
-                continue
             if (
                 method != "btree"
                 or partial
@@ -467,11 +544,14 @@ def extract_schema(
                         object=f"index {idx}",
                         reason=(
                             "Only valid ordinary btree indexes on named columns with "
-                            "default ordering and null semantics are supported."
+                            "default ordering, operator classes, collations and null semantics "
+                            "are supported."
                         ),
-                        action="Exclude this table or simplify the index.",
+                        action="Exclude this table or use an independent fixture.",
                     )
                 )
+                continue
+            if primary or backed:
                 continue
             indexes.append(IndexSpec(name=idx, columns=list(idxcols), unique=unique))
         if len(issues) == start:
@@ -522,6 +602,7 @@ def extract_schema(
         limitations=[
             "Source records, sequence values, triggers, checks, functions, views and "
             "extensions are not copied.",
+            *omissions,
             "Only this explicitly reported supported subset is recreated; it is not a full clone.",
         ],
     )
@@ -815,15 +896,8 @@ class SandboxManager:
                     sql.SQL(", ").join(columns),
                 )
                 self._execute_ddl(connection, ddl, started)
+            # Foreign keys can reference standalone unique indexes on other tables.
             for table in extracted.tables:
-                for constraint in table.constraints:
-                    if constraint.kind == "f":
-                        ddl = sql.SQL("ALTER TABLE {}.{} ADD {}").format(
-                            sql.Identifier(table.schema_name),
-                            sql.Identifier(table.name),
-                            self._constraint_sql(constraint),
-                        )
-                        self._execute_ddl(connection, ddl, started)
                 for index in table.indexes:
                     columns = sql.SQL(", ").join(sql.Identifier(name) for name in index.columns)
                     unique = sql.SQL("UNIQUE ") if index.unique else sql.SQL("")
@@ -835,6 +909,15 @@ class SandboxManager:
                         columns,
                     )
                     self._execute_ddl(connection, ddl, started)
+            for table in extracted.tables:
+                for constraint in table.constraints:
+                    if constraint.kind == "f":
+                        ddl = sql.SQL("ALTER TABLE {}.{} ADD {}").format(
+                            sql.Identifier(table.schema_name),
+                            sql.Identifier(table.name),
+                            self._constraint_sql(constraint),
+                        )
+                        self._execute_ddl(connection, ddl, started)
         self._verify_target(engine, sandbox_id, extracted)
 
     def _verify_target(self, engine: Engine, sandbox_id: str, extracted: ExtractedSchema):

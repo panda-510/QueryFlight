@@ -158,3 +158,7 @@ The additional authorized Day 16 work extends [draft PR #17](https://github.com/
 Branch feature/day-18-verification branched from the then-unmerged [PR #18](https://github.com/panda-510/QueryFlight/pull/18) head 5239f63. Commit bf44b57 is the Day 18 implementation. It adds workspace status, deterministic result guidance and specific-run handoffs without changing backend execution. Fresh installation, internal-network startup, all 441 backend tests, 67 packaged browser tests and 16 Vite checks passed. One duplicate mobile lifecycle was skipped. [Verification](../evidence/day-18/README.md) · [Independent review](../evidence/day-18/REVIEW.md) · [Case studies](../evidence/day-18/CASE_STUDIES.md).
 
 [PR #19](https://github.com/panda-510/QueryFlight/pull/19) targets develop. Its merge base 5239f63 has the same tree as 32470d7. The owner authorized merging after the route correction and final checks. Commit 50e4f45 restores the React recovery screen on direct document requests while preserving HTTP 404 in Docker. Final local verification passed 442 backend, 71 packaged and 20 Vite tests with one shared-lifecycle skip. [Details and screenshots](../evidence/day-18/README.md#direct-navigation-correction). Human usability acceptance remains open. Stop before Day 19.
+
+## Pre-release hardening
+
+Day 18 merged at ffb147b. [QA and defect register](RELEASE_QA.md) tracks a separate candidate on feature/pre-release-hardening. Day 19 packaging remains pending. The Day 15 freeze and Day 20 deadline remain unchanged.
