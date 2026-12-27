@@ -1,4 +1,5 @@
 import json
+import sys
 import threading
 import time
 from types import SimpleNamespace
@@ -8,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from http_fixture import Fixture, Server, stats
 
+import cli
 from app import benchmarks as b
 from app import http_target as policy
 
@@ -361,6 +363,36 @@ def test_streaming_latency_and_bounded_history():
     c.window(1)
     c.window(14401)
     assert len(c.windows) == 120 and min(c.windows) == 14281
+
+
+@pytest.mark.parametrize("count", [999, 1000])
+@pytest.mark.parametrize("confirmed", [False, True])
+def test_cli_confirmation_boundary(client, origin, monkeypatch, capsys, count, confirmed):
+    args = [
+        "queryflight",
+        "benchmark",
+        "--url",
+        origin + "/ok",
+        "--requests",
+        str(count),
+        "--detach",
+    ]
+    if confirmed:
+        args.append("--confirm")
+    monkeypatch.setattr(sys, "argv", args)
+    before = stats["started"]
+    if count == 1000 and not confirmed:
+        with pytest.raises(ValueError):
+            cli.run(cli.parse(), client)
+        assert "--confirm" in capsys.readouterr().err
+        assert stats["started"] == before
+        return
+
+    result = cli.run(cli.parse(), client)
+    assert result["plan"]["confirmation_required"] is (count == 1000)
+    path = API + "/" + result["id"]
+    client.post(path + "/cancel", json={})
+    assert wait(client, path)["measured"]["in_flight"] == 0
 
 
 def test_large_confirmation_cancel_and_cleanup(client, origin):
