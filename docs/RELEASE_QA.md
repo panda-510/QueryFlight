@@ -63,8 +63,28 @@ Only the isolated fixture harness used owner access for setup and verification. 
 
 ## QF-R01 deployment follow-up
 
-**P0 acceptance reopened.** The prior close applied to the disposable CI environment. A separate developer installation had a different Compose project listening on port 8000. A new browser session and external compatibility API reproduced four default rejections and 0/3 supported tables. The running extractor matched the pre-correction file from ffb147b. Its frontend bundle also predated the changes. The exact old image commit was not labelled.
+**Reopened after the initial CI pass, then closed by the live acceptance below.** The prior close applied to the disposable CI environment. A separate developer installation had a different Compose project listening on port 8000. A new browser session and external compatibility API reproduced four default rejections and 0/3 supported tables. The running extractor matched the pre-correction file from ffb147b. Its frontend bundle also predated the changes. The exact old image commit was not labelled.
 
 The app-only replacement used the original project configuration and retained the same three named mounts and running database container IDs. Health passed and the new module hash matched the checkout. An independent read-only diagnostic ran the corrected extractor on the actual catalog and returned 3/3, five constraints and five indexes. Source row, catalog and sequence hashes matched across the deployment. This diagnostic does not certify the reconnected application's browser lifecycle.
 
 The isolated regression now uses exactly three owned serial defaults and a single customer timestamp default, with no order defaults. It checks all four compatibility notes, creation eligibility and the existing complete lifecycle. A separate desktop/mobile negative test checks safe guidance when an old backend supplies a destructive suggestion. No source records, credentials or private screenshots are included.
+
+### R01 live browser acceptance
+
+**Closed for the verified installation.** Packaged Chromium on localhost port 8000 used the reconnected read-only PostgreSQL 17.12 profile with verify-full TLS. The running sandbox module matched 335e361 and the browser loaded index-e5K_QEFG.js. No fixture, source row export or source DDL was used to create the sandbox.
+
+- Preview changed from 0/3 to 3/3 and enabled creation. Three owned integer serials became fresh identities. The timestamp default was omitted. The isolated database started empty. Generation with seed 42 produced 1,000 customers, 10,000 orders and 100 products. Independent catalog checks found three validated primary keys, two validated foreign keys, zero orphan references, five valid ready indexes and three sequences aligned with generated counts.
+- Static analysis succeeded. Schema analysis reported two foreign-key reviews and one matching B-tree key group. Estimated EXPLAIN for the customer equality filter returned Gather, 11 estimated rows and 14,543.43 total planner cost units. The candidate was orders(customer_id). No source timing was measured.
+- The [standalone experiment](../evidence/release-qa/r01/experiment.png) reported 0.230 ms versus 0.006 ms median execution, 1.835 ms build and 114,688 bytes. Rollback was verified and only the five original sandbox indexes remained.
+
+| Synthetic orders | Total generated | Matched rows on both sides | Baseline median ms | Candidate median ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 2,100 | 1 | 0.021 | 0.003 |
+| 10,000 | 11,100 | 10 | 0.196 | 0.006 |
+| 100,000 | 110,100 | 10 | 2.175 | 0.008 |
+
+Scale Lab verified dataset integrity, result equivalence and cleanup at each point. Three timed samples per side on synthetic data cannot predict production gains. Two separate baseline-only runs produced compatible imports. The [smoke budget](../evidence/release-qa/r01/budget.png) passed at 2.581 ms baseline and 2.148 ms current for the largest scale against a 1,000 ms absolute limit. This checks gate operation only.
+
+Cancellation during third-scale generation left two completed pairs and zero committed rows. No candidate had started at the interrupted point. Two sandbox sequences retained progress as documented. Confirmed clearing reset all three to uncalled at 1. Deletion matched the created sandbox ID, marked the ledger deleted and removed the database from PostgreSQL.
+
+Read-only repeatable-read snapshots matched before creation, after empty creation, after generation and rollback, after scaling and cancellation, and after deletion. Checks covered sorted row hashes for 1,110,000 source rows, public catalog definitions, constraints, indexes, defaults, triggers and sequence states. The earlier pre-reconnection catalog difference was isolated to role grants by excluding that ACL entry in a read-only comparison. No grants were changed by QA. Snapshots verify checkpoints only. Profile-bearing screenshots remain local. Owner confirmation is still required before merge.
