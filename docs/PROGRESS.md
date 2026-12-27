@@ -161,4 +161,4 @@ Branch feature/day-18-verification branched from the then-unmerged [PR #18](http
 
 ## Pre-release hardening
 
-Day 18 merged at ffb147b. [QA and defect register](RELEASE_QA.md) tracks a separate candidate on feature/pre-release-hardening. Day 19 packaging remains pending. The Day 15 freeze and Day 20 deadline remain unchanged.
+Day 18 merged at ffb147b. [PR #20](https://github.com/panda-510/QueryFlight/pull/20) merged at c53e941 after live R01 acceptance. [PR #21](https://github.com/panda-510/QueryFlight/pull/21) merged at 8940c85 with FIX-01 through FIX-04 and the independent QA corrections. All seven checks on dad3fe6 and all three develop checks passed. See the [verification record](../evidence/LOG.md#pr-21-merge-verification) and [defect register](RELEASE_QA.md). Day 19 packaging remains pending. The Day 15 freeze and Day 20 deadline remain unchanged.
