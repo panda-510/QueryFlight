@@ -179,6 +179,7 @@ def checkpoint(folder, destination):
                 str(count),
                 "--concurrency",
                 str(workers),
+                *(("--confirm",) if count == 1000 else ()),
             )
         )
         after = stats()

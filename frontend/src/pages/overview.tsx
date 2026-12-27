@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   Box,
   Database,
+  ListOrdered,
   Play,
   RefreshCw,
   ShoppingBag,
@@ -338,6 +339,11 @@ export function Overview() {
                       ["Products", summary.resource.data.products, Box],
                       ["Customers", summary.resource.data.customers, Users],
                       ["Orders", summary.resource.data.orders, ShoppingBag],
+                      [
+                        "Order items",
+                        summary.resource.data.order_items,
+                        ListOrdered,
+                      ],
                     ] as const
                   ).map(([label, count, Icon]) => (
                     <div

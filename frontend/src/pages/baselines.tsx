@@ -30,7 +30,11 @@ type Rule = {
   tolerance: number;
   required: boolean;
 };
-type Budget = { version: string; id: string; rules: Record<string, Rule> };
+const fields = ["absolute", "relative", "tolerance"] as const;
+type DraftRule = Pick<Rule, "required" | "unit"> & {
+  [key in (typeof fields)[number]]: Rule[key] | string;
+};
+type Budget = { version: string; id: string; rules: Record<string, DraftRule> };
 type Check = { compatible: boolean; differences: string[]; warnings: string[] };
 type Row = {
   metric: string;
@@ -53,7 +57,76 @@ type Cap = {
 type Slot = "baseline" | "current";
 const box = "min-w-0 rounded-lg border bg-card p-5";
 const input =
-  "mt-1 block w-full min-w-0 rounded-md border bg-background px-3 py-2 text-sm font-normal";
+  "mt-1 block w-full min-w-0 rounded-md border bg-background px-3 py-2 text-sm font-normal aria-invalid:border-destructive";
+const labelPattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
+function labelIssue(value: string, name: string) {
+  if (!value.trim()) return "Enter the " + name + ".";
+  if (!labelPattern.test(value))
+    return "Start with a letter or digit. Use only letters, digits, dots, underscores or hyphens.";
+}
+
+// Match the server's decimal round-trip check before JSON.stringify can round a limit.
+function decimalKey(text: string) {
+  const [mantissa, exponent = "0"] = text.toLowerCase().split("e");
+  const [whole, fraction = ""] = mantissa.split(".");
+  const digits = (whole + fraction).replace(/^0+/, "");
+  if (!digits) return "0";
+  return (
+    digits.replace(/0+$/, "") +
+    "e" +
+    (digits.length - fraction.length + Number(exponent))
+  );
+}
+
+function checkBudget(draft: Budget) {
+  const errors: Record<string, string | undefined> = {
+    policy: labelIssue(draft.id, "policy ID"),
+  };
+  if (!Object.values(draft.rules).some((r) => r.required))
+    errors.metrics = "Enable a metric and mark at least one as required.";
+  const rules: Record<string, Rule> = {};
+  for (const [k, r] of Object.entries(draft.rules)) {
+    const rule: Rule = {
+      unit: r.unit,
+      required: r.required,
+      absolute: null,
+      relative: null,
+      tolerance: 0,
+    };
+    for (const field of fields) {
+      const text = String(r[field] ?? "");
+      const id = k + "-" + field;
+      if (!text) {
+        if (field === "tolerance")
+          errors[id] = "Enter a tolerance. Use 0 for none.";
+        continue;
+      }
+      const value = Number(text);
+      const max = r.unit === "%" ? 100 : 1e15;
+      if (!/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text) || value > max)
+        errors[id] =
+          "Enter a number between 0 and " + max.toLocaleString("en-US") + ".";
+      else if (decimalKey(text) !== decimalKey(String(value)))
+        errors[id] = "Use a number that can be saved without rounding.";
+      else if (
+        r.unit === "count" &&
+        field !== "relative" &&
+        !Number.isInteger(value)
+      )
+        errors[id] = "Enter a whole number of events.";
+      else rule[field] = value;
+    }
+    if (!String(r.absolute ?? "") && !String(r.relative ?? "")) {
+      const message = "Enter an absolute limit or a regression limit.";
+      errors[k + "-absolute"] = message;
+      errors[k + "-relative"] = message;
+    }
+    if (rule.tolerance > 0 && rule.relative === null)
+      errors[k + "-tolerance"] = "Set a regression limit or use 0 tolerance.";
+    rules[k] = rule;
+  }
+  return { errors, payload: { ...draft, rules } };
+}
 const fmt = (n: number | null) =>
   n === null ? "—" : Number(n.toPrecision(5)).toString();
 function download(name: string, value: unknown) {
@@ -156,6 +229,49 @@ export function Baselines() {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showLabels, setShowLabels] = useState(false);
+  const [showBudget, setShowBudget] = useState(false);
+  const labels = Object.fromEntries(
+    Object.entries(context).map(([key, value]) => [
+      key,
+      labelIssue(value, key),
+    ]),
+  );
+  const { errors, payload } = checkBudget(budget);
+  function validate(section: "labels" | "budget") {
+    const isLabels = section === "labels";
+    const issues = isLabels ? labels : errors;
+    const first = Object.keys(issues).find((id) => issues[id]);
+    if (!first) return true;
+    setError("");
+    setNote("");
+    if (isLabels) setShowLabels(true);
+    else setShowBudget(true);
+    const control = document.getElementById("gate-" + first);
+    const details = control?.closest("details");
+    if (details) details.open = true;
+    requestAnimationFrame(() => control?.focus());
+    return false;
+  }
+  function attributes(id: string, issue?: string) {
+    return {
+      id: "gate-" + id,
+      "aria-invalid": !!issue,
+      "aria-describedby": issue ? "error-" + id : undefined,
+    };
+  }
+  function feedback(id: string, issue?: string) {
+    return (
+      issue && (
+        <span
+          id={"error-" + id}
+          className="mt-1 block text-xs text-destructive normal-case"
+        >
+          {issue}
+        </span>
+      )
+    );
+  }
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -240,9 +356,13 @@ export function Baselines() {
   function update(next: Budget) {
     reset();
     setBudget(next);
-    void save("budget", next);
+    const checked = checkBudget(next);
+    void save(
+      "budget",
+      Object.values(checked.errors).some(Boolean) ? undefined : checked.payload,
+    );
   }
-  function change(k: string, r?: Rule) {
+  function change(k: string, r?: DraftRule) {
     const rules = { ...budget.rules };
     if (r) rules[k] = r;
     else delete rules[k];
@@ -258,8 +378,8 @@ export function Baselines() {
         <h1 className="text-3xl font-semibold tracking-tight">Baselines</h1>
         <p className="mt-2 text-muted-foreground">
           Compare completed runs against a reviewed reference. Keep public
-          labels free of secrets. Selections and policy resume in this browser.
-          Export to share or archive.
+          labels free of secrets. Selections and valid policies resume in this
+          browser. Export to share or archive.
         </p>
       </header>
       {(history.length > 0 || !!scale || !!experiment) && (
@@ -360,6 +480,9 @@ export function Baselines() {
                 <label key={k} className="capitalize">
                   {k}
                   <input
+                    {...attributes(k, showLabels ? labels[k] : undefined)}
+                    required
+                    aria-label={k}
                     className={input}
                     value={context[k]}
                     maxLength={64}
@@ -367,6 +490,7 @@ export function Baselines() {
                       setContext({ ...context, [k]: e.target.value })
                     }
                   />
+                  {showLabels && feedback(k, labels[k])}
                 </label>
               ))}
             </div>
@@ -453,6 +577,7 @@ export function Baselines() {
                       size="sm"
                       disabled={trace === "missing" || (!trace && !cap?.latest)}
                       onClick={() =>
+                        validate("labels") &&
                         run(async () =>
                           select(
                             slot,
@@ -496,9 +621,13 @@ export function Baselines() {
                   </div>
                   {file("Import " + slot, async (text) => {
                     const raw = JSON.parse(text);
+                    const measurement = ["qf-http-1", "qf-scale-1"].includes(
+                      raw?.version,
+                    );
+                    if (measurement && !validate("labels")) return;
                     await select(
                       slot,
-                      ["qf-http-1", "qf-scale-1"].includes(raw?.version)
+                      measurement
                         ? await api<Sample>(
                             "create",
                             '{"context":' +
@@ -522,16 +651,25 @@ export function Baselines() {
           <p className="my-2 text-muted-foreground">
             Enable at least one required metric. Hard limits always apply.
             Relative limits use percentage points for rates. Tolerance applies
-            only to relative checks.
+            only to relative checks. Invalid edits clear the saved policy but
+            stay in this form until you leave.
           </p>
           <div className="my-4 flex flex-wrap items-end gap-3">
             <label>
               Policy ID
               <input
+                {...attributes(
+                  "policy",
+                  showBudget ? errors.policy : undefined,
+                )}
+                required
+                maxLength={64}
+                aria-label="Policy ID"
                 className={input}
                 value={budget.id}
                 onChange={(e) => update({ ...budget, id: e.target.value })}
               />
+              {showBudget && feedback("policy", errors.policy)}
             </label>
             {file("Import budget", async (text) =>
               update(await api<Budget>("budget", text)),
@@ -539,8 +677,9 @@ export function Baselines() {
             <Button
               variant="outline"
               onClick={() =>
+                validate("budget") &&
                 run(async () => {
-                  await api("budget", budget);
+                  await api("budget", payload);
                   setNote("Budget valid.");
                 })
               }
@@ -550,13 +689,23 @@ export function Baselines() {
             <Button
               variant="outline"
               onClick={() =>
-                run(async () => download("budget", await api("budget", budget)))
+                validate("budget") &&
+                run(async () =>
+                  download("budget", await api("budget", payload)),
+                )
               }
             >
               Export budget
             </Button>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {showBudget && feedback("metrics", errors.metrics)}
+          <div
+            {...attributes("metrics", showBudget ? errors.metrics : undefined)}
+            role="group"
+            aria-label="Budget metrics"
+            tabIndex={-1}
+            className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 aria-invalid:rounded aria-invalid:border aria-invalid:border-destructive"
+          >
             {Object.entries(cap?.metrics ?? {}).map(([k, [name, unit]]) => (
               <label
                 key={k}
@@ -595,8 +744,10 @@ export function Baselines() {
                 className="mt-4 grid min-w-0 items-end gap-3 rounded border p-3 sm:grid-cols-2 xl:grid-cols-4"
               >
                 <legend className="px-1 font-semibold">{name}</legend>
-                {(["absolute", "relative", "tolerance"] as const).map(
-                  (field) => (
+                {fields.map((field) => {
+                  const id = k + "-" + field;
+                  const issue = showBudget ? errors[id] : undefined;
+                  return (
                     <label key={field}>
                       {field === "absolute"
                         ? k === "rps"
@@ -613,27 +764,23 @@ export function Baselines() {
                         : r.unit}
                       )
                       <input
+                        {...attributes(id, issue)}
                         aria-label={name + " " + field}
                         className={input}
-                        type="number"
-                        min="0"
-                        step="any"
+                        inputMode="decimal"
+                        required={field === "tolerance"}
                         value={r[field] ?? ""}
                         onChange={(e) =>
                           change(k, {
                             ...r,
-                            [field]:
-                              e.target.value === ""
-                                ? field === "tolerance"
-                                  ? 0
-                                  : null
-                                : Number(e.target.value),
+                            [field]: e.target.value,
                           })
                         }
                       />
+                      {feedback(id, issue)}
                     </label>
-                  ),
-                )}
+                  );
+                })}
                 <label className="flex items-center gap-2 py-2">
                   <input
                     type="checkbox"
@@ -661,10 +808,14 @@ export function Baselines() {
           <Button
             disabled={!ready}
             onClick={() =>
+              validate("budget") &&
               run(async () => {
                 setReport(undefined);
                 void save("gate", undefined);
-                const r = await api<Report>("evaluate", { ...sources, budget });
+                const r = await api<Report>("evaluate", {
+                  ...sources,
+                  budget: payload,
+                });
                 setCheck(r.compatibility);
                 await save("gate", r);
                 setReport(r);

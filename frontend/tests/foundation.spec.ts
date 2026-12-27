@@ -1,5 +1,34 @@
 import { expect, test } from "@playwright/test";
 
+test("demo dataset shows every seeded table and follows the summary API", async ({
+  page,
+}) => {
+  const summary = await (await page.request.get("/api/demo/summary")).json();
+  expect(summary).toMatchObject({
+    products: 12,
+    customers: 8,
+    orders: 16,
+    order_items: 32,
+  });
+  await page.goto("/");
+  const card = page.getByRole("region", { name: "The demo dataset" });
+  await expect(card.locator("dt")).toHaveText([
+    "Products",
+    "Customers",
+    "Orders",
+    "Order items",
+  ]);
+  await expect(card.locator("dd")).toHaveText(["12", "8", "16", "32"]);
+  await page.route("**/api/demo/summary", (route) =>
+    route.fulfill({ json: { ...summary, order_items: 0 } }),
+  );
+  await page.reload();
+  await expect(card.locator("dd").last()).toHaveText("0");
+  expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+});
+
 test("real demo request, keyboard navigation and responsive shell", async ({
   page,
 }, testInfo) => {

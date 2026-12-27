@@ -88,3 +88,39 @@ Scale Lab verified dataset integrity, result equivalence and cleanup at each poi
 Cancellation during third-scale generation left two completed pairs and zero committed rows. No candidate had started at the interrupted point. Two sandbox sequences retained progress as documented. Confirmed clearing reset all three to uncalled at 1. Deletion matched the created sandbox ID, marked the ledger deleted and removed the database from PostgreSQL.
 
 Read-only repeatable-read snapshots matched before creation, after empty creation, after generation and rollback, after scaling and cancellation, and after deletion. Checks covered sorted row hashes for 1,110,000 source rows, public catalog definitions, constraints, indexes, defaults, triggers and sequence states. The earlier pre-reconnection catalog difference was isolated to role grants by excluding that ACL entry in a read-only comparison. No grants were changed by QA. Snapshots verify checkpoints only. Profile-bearing screenshots remain local. Owner confirmation is still required before merge.
+
+## Focused corrections after PR 20
+
+The release-fix branch starts at c53e941. This cycle preserves the feature freeze. Tests used isolated local projects with synthetic records.
+
+| Finding | Cause and correction | Verification |
+|---|---|---|
+| FIX-01 P1 | The checkpoint omitted explicit confirmation for its 1,000-request trial. Only that trial now adds the flag. The CLI and service still require confirmation. | Actual 999-request runs with and without confirmation both exited 0. At 1,000, omission exited 2 with no traffic. Confirmation exited 0 and all 1,000 completed. |
+| FIX-02 P2 | Overview rendered only three fields of the existing summary. Added the order items row using the same component styling. | PostgreSQL and the summary API both returned 12 products, 8 customers, 16 orders and 32 order items. Browser checks also replaced the count with zero to detect a hardcoded display. |
+| FIX-03 P2 | The browser sent incomplete labels and policies to a shared rejection handler. The form now keeps invalid drafts editable, identifies fields, explains errors, focuses the first issue and submits only valid values. | Desktop and mobile tests observed zero invalid POSTs and successful budget validation and baseline creation. Checks cover blank and whitespace labels, bad characters, missing limits, range errors, invalid tolerance, lossy decimals, zero and reload after removing a rule. |
+| FIX-04 P3 | JSON parsing preceded counter expansion as intended, but syntax failures produced generic messages. Preview and CLI now give fixed guidance without reflecting private inputs. | JSON strings and form values passed CLI preview. Unquoted JSON failed with exit 2. Browser checks retained the invalid text, prevented starting and required confirmation for the corrected write. See [examples](CLI.md#sequence-syntax-in-workload-files). |
+
+A malformed field alone would fit HTTP 422. The existing regression endpoint maps both invalid content and measurement state conflicts through the same HTTP 409 handler. Server validation and the wire contract remain unchanged. Imported files still undergo server validation.
+
+### Measured verification
+
+[CLI checkpoint JSON](../evidence/release-qa/fixes/checkpoint.json) records two local GET /ok runs without warm-ups or injected delay. The fixture had 0.5 CPU and 128 MiB. Independent started and completed deltas matched each trial. Both finished with zero live requests and no errors. These timings describe the local fixture only.
+
+| Requests | Concurrency | HTTP 200 | Measured seconds | Requests/s | p95 ms |
+|---:|---:|---:|---:|---:|---:|
+| 100 | 1 | 100 | 4.2703 | 23.42 | 45.37 |
+| 1,000 | 10 | 1,000 | 4.3243 | 231.25 | 45.16 |
+
+- Docker pytest passed 449 with all three large controls enabled and one Starlette deprecation warning. Ruff lint and formatting passed under the backend configuration. Standard CLI checks passed, including cancellation, SIGINT and exit codes 0, 2, 3, 4 and 130.
+- ESLint, TypeScript and production build passed with the existing Vite chunk advisory. Packaged Chromium passed 79 with one intentional duplicate mobile lifecycle skip. The shared database test exercises both viewport sizes. Five targeted browser cases passed within that suite. Vite passed 14 Baselines and foundation cases through a temporary proxy to the isolated backend.
+- The separate packaged commerce regression passed against a disposable TLS source. The schema, row, index and sequence digest matched across sandbox creation, scaling, budget evaluation and deletion. The original [live acceptance](#r01-live-browser-acceptance) remains applicable. No source integration or isolation code changed. The owner database was not reconnected for this cycle.
+- Independent HTTP and SQL performance controls each returned 0, 5 and 0 for healthy, intentionally regressed and corrected trials. HTTP errors reached 100% in the degraded control. SQL used 2, 6 and 2 queries for equivalent results. The separate healthy base-policy gate passed.
+
+### Packaged browser captures
+
+| Workflow | Before at 1440 px | Corrected at 1440 px | Corrected at 390 px |
+|---|---|---|---|
+| Demo dataset | [Before](../evidence/release-qa/fixes/before-dataset-1440.png) | [Desktop](../evidence/release-qa/fixes/after-dataset-1440.png) | [Mobile](../evidence/release-qa/fixes/after-dataset-390.png) |
+| Public labels | [Before](../evidence/release-qa/fixes/before-labels-1440.png) | [Desktop](../evidence/release-qa/fixes/after-labels-1440.png) | [Mobile](../evidence/release-qa/fixes/after-labels-390.png) |
+| Missing thresholds | [Before](../evidence/release-qa/fixes/before-threshold-1440.png) | [Desktop](../evidence/release-qa/fixes/after-threshold-1440.png) | [Mobile](../evidence/release-qa/fixes/after-threshold-390.png) |
+| Invalid JSON placeholder | [Before](../evidence/release-qa/fixes/before-sequence-1440.png) | [Desktop](../evidence/release-qa/fixes/after-sequence-1440.png) | [Mobile](../evidence/release-qa/fixes/after-sequence-390.png) |

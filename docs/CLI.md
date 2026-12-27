@@ -79,3 +79,16 @@ Use [baseline create, validation, compare and gate](CI_INTEGRATION.md) offline w
 ### Single requests and write methods
 
 The URL shortcut uses GET. For GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS set `endpoint.method` in a workload JSON file. Set `warmup` to zero and run `./queryflight benchmark workload.json --requests 1 --concurrency 1`. Add `--confirm` only after checking the target and write effects. Preview alone sends no endpoint request. The CLI uses the [same request fields and body sequence](API_BENCHMARKING.md#validate-one-request). For secrets use runtime references such as `"value":{"env":"QF_INPUT_CREDENTIAL"}` inside `endpoint.auth`. Keep secret values out of files, shell arguments and public identifiers.
+
+### Sequence syntax in workload files
+
+The body must already be valid for the chosen content type before substitution. For JSON, enter `{"item":"fixture-{{qf:sequence}}"}` as the body. Escape the inner quotes in the workload file.
+
+```json
+{
+  "content_type": "application/json",
+  "body": "{\"item\":\"fixture-{{qf:sequence}}\"}"
+}
+```
+
+For a URL-encoded form, set `content_type` to `application/x-www-form-urlencoded` and `body` to `item={{qf:sequence}}`. The unquoted JSON value in `{"item":{{qf:sequence}}}` is invalid and fails preview with exit code 2. Use `--preview` to validate before confirming a write.

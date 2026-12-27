@@ -50,6 +50,45 @@ def local_service():
             assert not runner.is_alive()
 
 
+def test_sequence_preview_requires_valid_json(tmp_path, monkeypatch):
+    with local_service() as service:
+        monkeypatch.setenv("QF_API_TARGETS", f"{service}=127.0.0.1")
+        path = tmp_path / "workload.json"
+        command = [
+            sys.executable,
+            str(Path(__file__).resolve().parents[1] / "cli.py"),
+            "--service",
+            service,
+            "--json",
+            "benchmark",
+            str(path),
+            "--preview",
+        ]
+        for content_type, body, valid in [
+            ("application/json", '{"item":"fixture-{{qf:sequence}}"}', True),
+            ("application/x-www-form-urlencoded", "item={{qf:sequence}}", True),
+            ("application/json", '{"private-marker":{{qf:sequence}}}', False),
+        ]:
+            endpoint = dict(
+                id="example",
+                name="Example",
+                method="POST",
+                url=service,
+                body=body,
+                content_type=content_type,
+            )
+            path.write_text(json.dumps(dict(endpoint=endpoint)))
+            result = subprocess.run(command, capture_output=True, timeout=15, text=True)
+            assert "private-marker" not in result.stdout + result.stderr
+            if valid:
+                assert result.returncode == 0
+                assert json.loads(result.stdout)["confirmation_required"] is True
+            else:
+                assert result.returncode == 2
+                assert "inside a quoted string" in result.stderr
+                assert not result.stdout
+
+
 @pytest.mark.integration
 @pytest.mark.skipif(os.getenv("RUN_POSTGRES_TESTS") != "1", reason="Disposable PostgreSQL only")
 def test_cli_independent_crud(tmp_path, monkeypatch, caplog):

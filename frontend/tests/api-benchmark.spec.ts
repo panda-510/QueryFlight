@@ -392,6 +392,13 @@ test("single request clears warm-ups and requires a separate write confirmation"
     .getByRole("textbox", { name: "Request body", exact: true })
     .fill('{"label":"{{unknown}}"}');
   await expect(button("Validate and preview")).toBeDisabled();
+  const body = page.getByRole("textbox", { name: "Request body", exact: true });
+  const invalid = '{"item":{{qf:sequence}}}';
+  await body.fill(invalid);
+  await button("Validate and preview").click();
+  await expect(page.getByRole("alert")).toContainText("inside a quoted string");
+  await expect(body).toHaveValue(invalid);
+  await expect(button("Start benchmark")).toHaveCount(0);
   await page
     .getByRole("textbox", { name: "Request body", exact: true })
     .fill('{"label":"test-{{qf:sequence}}"}');
