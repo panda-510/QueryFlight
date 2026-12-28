@@ -1,0 +1,57 @@
+56
+GET POST /api/setup/connections
+POST /api/setup/resolve
+POST /api/setup/connections/{action}
+GET /api/setup/targets
+POST /api/setup/targets/recover
+POST /api/setup/targets/{action}
+POST /api/setup/import
+GET /api/benchmarks/capabilities
+POST /api/benchmarks/preview
+POST /api/benchmarks/{key}/start
+GET /api/benchmarks/{key}
+POST /api/benchmarks/{key}/cancel
+GET /api/benchmarks/{key}/export
+GET /api/regressions/capabilities
+GET /api/regressions/reports/{key}/export
+GET /api/regressions/reports/{key}
+POST /api/regressions/{operation}
+GET /api/simulations/capabilities
+POST /api/simulations/preview
+POST /api/simulations/{key}/start
+GET /api/simulations/{key}
+POST /api/simulations/{key}/cancel
+GET /api/simulations/{key}/export
+POST /api/experiments/candidates
+POST /api/experiments
+GET /api/experiments/{key}
+POST /api/experiments/{key}/cancel
+GET /api/traces
+GET /api/traces/{trace_id}
+POST /api/analysis/sql
+POST /api/plans/explain
+GET /api/database/profiles
+GET /api/database/status
+POST /api/database/connection/verify
+POST DELETE /api/database/connection
+GET /api/database/schemas
+GET /api/database/tables
+GET /api/database/tables/{schema}/{table}
+POST /api/database/analyze
+GET /api/sandbox/status
+GET /api/sandbox/sources
+GET /api/sandbox/tables
+POST /api/sandbox/preview
+POST /api/sandbox
+GET DELETE /api/sandbox/{sandbox_id}
+GET /api/sandbox/{sid}/dataset
+POST /api/sandbox/{sid}/dataset/preview
+POST /api/sandbox/{sid}/dataset/start
+POST /api/sandbox/{sid}/dataset/{job}/cancel
+DELETE /api/sandbox/{sid}/dataset/{job}
+GET /api/health/live
+GET /api/health/ready
+GET /api/demo/summary
+GET /api/demo/products
+GET /api/demo/orders
+GET /api/demo/orders/{order_id}

@@ -1,0 +1,23 @@
+health/live 200
+health/ready 200
+demo/summary 200
+demo/products 200 12
+demo/orders 200 16
+demo/orders/1 200
+demo/orders/999999 404
+/unknown-ui 404 text/html; charset=utf-8
+/api/missing 404 application/json
+/assets/missing.js 404 application/json
+/docs 200 text/html; charset=utf-8
+wrong method 404
+origin mismatch 403
+SELECT * FROM a,b 200 None ['QF001', 'QF002'] 6bb39754a4f80b38 not_runtime_verified
+DELETE FROM never_present_synthetic_table 200 None ['QF003'] 15f5f443e6d2654b not_runtime_verified
+SELECT id FROM a WHERE lower(name) LIKE '%x' OFFSET 10000 200 None ['QF004', 'QF006', 'QF007'] 0cc7fc080368fe6b not_runtime_verified
+SELECT DISTINCT COUNT(*) FROM a 200 None ['QF005'] f9a630eecdb9294a not_runtime_verified
+SELECT id FROM orders WHERE id = 7 200 None [] 6ce11a6d3cbf4d86 not_runtime_verified
+SELECT id FROM orders WHERE id = 42 200 None [] 6ce11a6d3cbf4d86 not_runtime_verified
+SELECT FROM 422 invalid_sql []  None
+CREATE TABLE no_such_table (id INT) 422 unsupported_sql []  None
+SELECT 1; SELECT 2 422 statement_count []  None
+rules ['QF001', 'QF002', 'QF003', 'QF004', 'QF005', 'QF006', 'QF007']
