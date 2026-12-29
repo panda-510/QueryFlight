@@ -25,7 +25,7 @@ test("unknown document survives refresh and client history with a way home", asy
 });
 
 test("API, assets and unsupported methods retain their own errors", async ({ request }) => {
-  const headers = { Accept: "text/html" };
+  const headers = { "X-QueryFlight": "1", Accept: "text/html" };
   const api = await request.get("/api/not-a-route", { headers });
   expect(api.status()).toBe(404);
   expect(await api.json()).toEqual({ detail: "Not Found" });

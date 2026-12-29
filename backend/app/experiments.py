@@ -41,7 +41,8 @@ class ExperimentRoute(APIRoute):
                     )
                 if (
                     int(length)
-                    and request.headers.get("content-type", "").split(";")[0] != "application/json"
+                    and request.headers.get("content-type", "").split(";")[0].strip().lower()
+                    != "application/json"
                 ):
                     return JSONResponse(
                         {"code": "invalid_body", "message": "Use JSON."}, status_code=415

@@ -57,7 +57,7 @@ test("database-only mode explores and analyzes a real read-only PostgreSQL profi
     (await priorSandbox.json()).state,
   );
 
-  await page.request.delete("/api/database/connection");
+  await page.request.delete("/api/database/connection", { headers: { "X-QueryFlight": "1" } });
   await page.goto("/database");
   await expect(
     page.getByRole("heading", { name: "Database Explorer" }),

@@ -35,6 +35,7 @@ const examples = [
   { name: "Write safety", sql: "UPDATE orders SET status = 'shipped';" },
 ];
 const editorExtensions = [
+  EditorView.cspNonce.of(document.querySelector<HTMLMetaElement>('meta[name="editor-style"]')?.content ?? ""),
   sql({ dialect: PostgreSQL }),
   EditorView.contentAttributes.of({ "aria-label": "SQL query" }),
 ];

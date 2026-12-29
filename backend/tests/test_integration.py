@@ -44,7 +44,9 @@ def engine(settings):
 
 @pytest.fixture
 def client(settings, engine):
-    with TestClient(create_app(settings)) as client:
+    with TestClient(
+        create_app(settings), base_url="http://localhost", headers={"X-QueryFlight": "1"}
+    ) as client:
         yield client
 
 

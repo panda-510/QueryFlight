@@ -20,6 +20,7 @@ import { RuntimeComparison } from "@/components/runtime-comparison";
 import { cn } from "@/lib/utils";
 
 const sqlExtensions = [
+  EditorView.cspNonce.of(document.querySelector<HTMLMetaElement>('meta[name="editor-style"]')?.content ?? ""),
   sql({ dialect: PostgreSQL }),
   EditorView.lineWrapping,
   EditorView.contentAttributes.of({

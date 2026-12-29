@@ -28,7 +28,7 @@ def client():
     finally:
         engine.dispose()
     app = create_app(settings)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost", headers={"X-QueryFlight": "1"}) as client:
         yield client
 
 
