@@ -99,3 +99,15 @@ def test_parser_rejects_malformed_child_shapes_and_bounds_tree():
             "17",
             limits,
         )
+
+
+@pytest.mark.parametrize("clause", ["ORDER BY 1", "ORDER BY (1) DESC", "GROUP BY 1"])
+def test_ordinals_are_not_rewritten_as_constants(clause):
+    with pytest.raises(PlanFailure, match="column names"):
+        eligible_sql(f"SELECT id FROM orders {clause}", PlanLimits())
+
+
+def test_named_order_retains_bound_pagination():
+    result = eligible_sql("SELECT id FROM orders ORDER BY id LIMIT 1", PlanLimits())
+    assert "ORDER BY id LIMIT %(qf_0)s" in result.statement
+    assert result.parameters == {"qf_0": 1}

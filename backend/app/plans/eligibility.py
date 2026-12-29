@@ -150,6 +150,15 @@ def eligible_sql(
             node.args.get("quoted") or not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", node.name)
         ):
             raise PlanFailure("identifiers", "Use simple lowercase, unquoted demo identifiers.")
+        # A bound value loses the positional meaning of a PostgreSQL sort/group key.
+        if isinstance(node, (exp.Order, exp.Group)):
+            for key in node.expressions:
+                target = key.this if isinstance(key, exp.Ordered) else key
+                if isinstance(target.unnest(), exp.Literal):
+                    raise PlanFailure(
+                        "unsupported_sql",
+                        "Use column names instead of ORDER BY or GROUP BY positions.",
+                    )
         if isinstance(node, exp.Join):
             if node.args.get("method") or node.args.get("kind") not in {
                 None,

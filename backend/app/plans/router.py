@@ -187,18 +187,20 @@ async def explain(request: Request):
                         for table in tree.find_all(exp.Table):
                             result = connection.execute(
                                 text(
-                                    "SELECT c.relkind, c.relrowsecurity, c.relforcerowsecurity "
+                                    "SELECT c.relkind, c.relrowsecurity, c.relforcerowsecurity, "
+                                    "c.relispartition OR EXISTS (SELECT FROM pg_inherits h "
+                                    "WHERE h.inhparent=c.oid OR h.inhrelid=c.oid) "
                                     "FROM pg_class c "
                                     "JOIN pg_namespace n ON n.oid=c.relnamespace "
                                     "WHERE n.nspname=:schema AND c.relname=:table"
                                 ),
                                 {"schema": table.db, "table": table.name},
                             ).one_or_none()
-                            if result is None or result[0] not in {"r", "p"}:
+                            if result is None or result[0] != "r" or result[3]:
                                 raise PlanFailure(
                                     "unsupported_object",
-                                    "Estimated plans support eligible base tables only; "
-                                    "views and other objects are unavailable.",
+                                    "Select an ordinary base table without partitioning "
+                                    "or inheritance. Views are unsupported.",
                                 )
                             if result[1] or result[2]:
                                 raise PlanFailure(
@@ -229,6 +231,7 @@ async def explain(request: Request):
                                     "JOIN pg_namespace n ON n.oid=c.relnamespace "
                                     "WHERE n.nspname=:schema AND c.relname=:table) "
                                     "AND (am.amname <> 'btree' OR ix.indpred IS NOT NULL "
+                                    "OR NOT ix.indisvalid OR NOT ix.indisready "
                                     "OR ix.indexprs IS NOT NULL OR EXISTS ("
                                     "SELECT 1 FROM unnest(ix.indclass) op(oid) "
                                     "JOIN pg_opclass opc ON opc.oid=op.oid "
@@ -301,9 +304,20 @@ async def explain(request: Request):
                 headers={"Cache-Control": "no-store"},
             )
         except DBAPIError as error:
+            state = getattr(error.orig, "sqlstate", None)
+            if state in {"42601", "42702", "42703", "42803", "42804", "42883", "42P01", "22P02"}:
+                return JSONResponse(
+                    status_code=422,
+                    content=PlanError(
+                        code="invalid_query",
+                        message="Check PostgreSQL syntax, relation and column names, "
+                        "value types and grouping.",
+                    ).model_dump(),
+                    headers={"Cache-Control": "no-store"},
+                )
             message = (
                 "Planning timed out; use a simpler query."
-                if getattr(error.orig, "sqlstate", None) in {"57014", "55P03"}
+                if state in {"57014", "55P03"}
                 else (
                     "Configured development database rejected the query or is unavailable. "
                     "Check table and column names."

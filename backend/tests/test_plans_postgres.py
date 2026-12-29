@@ -30,7 +30,9 @@ def client():
         provision_role(settings)
     finally:
         admin.dispose()
-    with TestClient(create_app(settings)) as client:
+    with TestClient(
+        create_app(settings), base_url="http://localhost", headers={"X-QueryFlight": "1"}
+    ) as client:
         yield client, settings
 
 
@@ -104,3 +106,11 @@ def test_estimated_plan_api_rejects_invalid_requests_without_query_text(client):
         response = http.post("/api/plans/explain", json={"sql": query})
         assert response.status_code == 422
         assert "private" not in response.text
+
+
+@pytest.mark.parametrize("suffix", ["ORDER BY 1", "WHERE id IN ()"])
+def test_invalid_or_ambiguous_plan_is_input_error(client, suffix):
+    http, _ = client
+    result = http.post("/api/plans/explain", json={"sql": "SELECT id FROM orders " + suffix})
+    assert result.status_code == 422
+    assert suffix not in result.text
