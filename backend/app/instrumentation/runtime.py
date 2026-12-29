@@ -10,9 +10,9 @@ from weakref import WeakKeyDictionary
 
 from sqlalchemy import event
 
-from app.instrumentation.collector import Collector
-from app.instrumentation.models import RequestStart, RequestTrace, SourceLocation, SQLTrace
-from app.instrumentation.sql import SQLNormalizer
+from .collector import Collector
+from .models import RequestStart, RequestTrace, SourceLocation, SQLTrace
+from .sql import SQLNormalizer
 
 
 @dataclass
@@ -169,9 +169,18 @@ class Instrumentation:
                 if frame is None:
                     break
                 path = Path(frame.f_code.co_filename)
-                if path.is_absolute() and path.is_relative_to(self.source_root):
+                if path.is_absolute():
+                    try:
+                        path = path.resolve()
+                    except (OSError, RuntimeError, ValueError):
+                        frame = frame.f_back
+                        continue
+                if path.is_relative_to(self.source_root):
                     relative = path.relative_to(self.source_root).as_posix()
-                    if path.parent != Path(__file__).parent:
+                    excluded = {".venv", "venv", "site-packages", "dist-packages"}
+                    if path.parent != Path(__file__).resolve().parent and excluded.isdisjoint(
+                        path.parts
+                    ):
                         return SourceLocation(
                             file=relative[:256],
                             line=frame.f_lineno,

@@ -1,3 +1,5 @@
+import hmac
+import secrets
 from collections import OrderedDict
 from hashlib import sha256
 from threading import Lock
@@ -6,8 +8,10 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.tokens import TokenType
 
-from app.analysis.fingerprint import VERSION, fingerprint
-from app.analysis.parser import parse_sql
+from ..analysis.fingerprint import VERSION, fingerprint
+from ..analysis.parser import parse_sql
+
+_QUOTED_KEY = secrets.token_bytes(32)
 
 
 class SQLNormalizer:
@@ -43,6 +47,7 @@ class SQLNormalizer:
                 )
             }
             parts = []
+            quoted = []
             end = 0
             for token in sqlglot.tokenize(statement, read="postgres"):
                 gap = statement[end : token.start]
@@ -52,6 +57,7 @@ class SQLNormalizer:
                 elif token.token_type == TokenType.NUMBER:
                     parts.append("0")
                 elif token.token_type == TokenType.IDENTIFIER:
+                    quoted.append(token.text.encode())
                     parts.append('"redacted_identifier"')
                 else:
                     parts.append(statement[token.start : token.end + 1])
@@ -77,7 +83,17 @@ class SQLNormalizer:
                 return node
 
             digest, normalized = fingerprint(tree.transform(sanitize))
-            result = (normalized, digest, "qf-runtime-v2/" + VERSION)
+            version = "qf-runtime-v2/" + VERSION
+            if quoted:
+                # Keep the public rendering redacted. Separate shapes locally without
+                # publishing a reusable dictionary of hashes of sensitive names.
+                shape = hmac.new(_QUOTED_KEY, digest.encode(), sha256)
+                for name in quoted:
+                    shape.update(len(name).to_bytes(4, "big"))
+                    shape.update(name)
+                digest = shape.hexdigest()
+                version = "qf-runtime-v3-local/" + VERSION
+            result = (normalized, digest, version)
             if len(normalized) > 4096:
                 result = (None, None, None)
         except Exception:
