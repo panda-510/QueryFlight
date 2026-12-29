@@ -23,3 +23,13 @@ Explicit confirmation covers writes at every size and any workload of at least 1
 ### Day 17 HTTP configuration review
 
 Single-request validation goes through the same preview, pin revalidation, explicit write confirmation and limits as larger trials. Workers share the verified TLS context and each owns a reusable one-connection transport. Retries, redirects and destination failover remain disabled. The only generated value is a decimal request ordinal substituted for `{{qf:sequence}}` in the bounded body. The token is longer than the largest replacement. It cannot interpolate environment variables or change the destination, headers or credentials. Never use predictable ordinals as secrets. A write can take effect even if the client times out or cancels. Verify effects independently before any repeat. See [local CRUD and privacy checks](../evidence/day-17/HTTP.md).
+
+## Inbound management contract
+
+Use a single worker, no public reverse proxy, and a loopback browser address. The ASGI policy covers mounted routes, HTML, assets, documentation and API calls. Host must be localhost, 127.0.0.1 or [::1] with an optional valid port. An Origin, when sent, must exactly match the request scheme and authority. Fetch Metadata must be absent, same-origin or none. Mutations including bodyless cancellation and DELETE require `X-QueryFlight: 1`. Use application/json for request bodies. Existing size and profile generation checks still apply. Do not add cross-origin permissions. Requests from native local processes can set these headers, so retain the single-operator boundary.
+
+API and error responses use no-store. Frame denial, nosniff, no-referrer and a same-origin CSP apply to the packaged app. The editor receives a fresh style nonce per page. The locally bundled Swagger bootstrap uses a script hash. Vite is development tooling and does not reproduce packaged HTML headers.
+
+The app runs as UID 10001 with capabilities dropped, privilege escalation disabled, a read-only root and a 64 MiB temporary filesystem. Metadata persists on /data. Limit the app to two CPUs, 1 GiB and 256 processes by default. The private PostgreSQL sandbox has separate limits. Keep metadata and browser profiles private. Local workspace encryption does not protect against scripts executing with your origin's authority.
+
+On partial browser cleanup stop other tabs, clear site data in browser settings and reload. Saved server approvals require separate revocation. Managed CA files are removed on profile disposal and graceful shutdown. Abrupt native process termination can leave temporary directories. Inspect ownership before removing any abandoned application file. Never sweep shared temporary storage.

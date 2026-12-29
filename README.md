@@ -100,6 +100,12 @@ The first command exits 0. The second deliberately exits 5 because the same p95 
 
 ## Security and limits
 
+Use [the local request contract](docs/SECURITY.md#inbound-management-contract) for direct calls. The app runs non-root with 2 CPUs, 1 GiB and 64 MiB temporary storage. The sandbox database has a separate one-CPU, 768 MiB limit. Check free space before generating data. The [verified controls](evidence/final-hardening/PERFORMANCE.md) used disposable local targets.
+
+Use PostgreSQL 12+ with a [standalone reader](docs/DATABASE_INTEGRATION.md), an IPv4 DNS alias without underscores and verified TLS off loopback. Effective PUBLIC create or column write permissions can prevent connection. Partition families, inheritance and complex constraints or indexes can prevent accurate recreation. Never edit source tables for compatibility. For a host package called `app` use [checkout-root imports](docs/RUNTIME.md#integration) and the [independent example](evidence/final-hardening/HOST.md). Keep one backend worker.
+
+Review [import limits](docs/API_IMPORT.md#when-an-operation-is-disabled). Use verified HTTPS for authentication. Custom CA upload is PostgreSQL-specific. HTTP custom CA upload, OAuth exchanges and multipart workloads are unsupported.
+
 - Keep the unauthenticated dashboard on loopback and isolate container networks. One process shares up to five temporary profiles, one active external pool and eight dynamic HTTP origins. HTTP origins can resolve to [multiple IPv4 addresses](docs/API_BENCHMARKING.md), with one verified destination per run. PostgreSQL still requires one stable IPv4 answer.
 - PostgreSQL is the only supported target database. SQLite stores local application metadata. Database-only workflows read catalogs and optional estimated plans. Only the private sandbox runs measured SQL experiments.
 - Secrets are supplied at runtime. Do not put credentials in URLs, public IDs, descriptions, screenshots or issue reports. Up to five public collection templates can resume in the browser. Re-enter private headers, values and bodies after reload. Temporary server registrations disappear on restart. The operator environment is separate.
@@ -110,7 +116,7 @@ The first command exits 0. The second deliberately exits 5 because the same p95 
 | Symptom | Action |
 | --- | --- |
 | Port already allocated | Set `APP_PORT` and `POSTGRES_PORT` to free ports before starting. Update the browser URL and CLI service accordingly. |
-| Permission denied under /app/app | The non-root container needs readable source files. Clone with a standard 022 umask, keeping secrets separately restricted. |
+| Permission denied under /app/app | Rebuild the hardened app image and check mount permissions. The non-root container needs readable source files. Clone with a standard 022 umask, keeping secrets separately restricted. |
 | App unhealthy | Check `docker compose ps` and private local logs. Changing a password in .env does not rotate credentials in an existing volume. |
 | Cannot reach a target | Container localhost refers to the container. Use a shared network alias or Docker Desktop host.docker.internal. Check DNS, CA trust, hostname and grants. |
 | Profile changed or import rejected | Reload and reselect the profile. Use direct specification documents, remove unsupported references or configure the endpoint manually. |

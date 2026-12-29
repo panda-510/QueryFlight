@@ -1,5 +1,7 @@
 # Scale Lab
 
+Direct API callers must use [local action headers](SECURITY.md#inbound-management-contract), including `X-QueryFlight: 1` for POST and DELETE. The dashboard supplies them.
+
 Measure a single eligible SELECT against independently reproducible synthetic datasets on local PostgreSQL. Results describe this machine and workload only. No source application rows, runtime AI or network services are required.
 
 ## Run the guided demo

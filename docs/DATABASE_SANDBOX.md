@@ -1,5 +1,7 @@
 # Day 8 — isolated PostgreSQL schema sandbox
 
+Direct API callers must use [local action headers](SECURITY.md#inbound-management-contract), including `X-QueryFlight: 1` for POST and DELETE. The dashboard supplies them.
+
 ## Purpose and boundary
 
 The Performance Lab recreates a supported subset of source catalog metadata in a separate disposable PostgreSQL database. It copies no application records, executes no source DDL, and does not run query benchmarks. The source can be the fixed managed demo or the already configured and explicitly connected Day 7 PostgreSQL profile. Browser requests can select a source context/schema/table set, but cannot provide a database destination, URL, host, credentials, SQL or Docker command.
