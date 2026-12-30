@@ -1,10 +1,13 @@
+import base64
+import hashlib
+import secrets
 from contextlib import asynccontextmanager
 from threading import BoundedSemaphore
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.openapi.docs import get_swagger_ui_html
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
@@ -25,6 +28,7 @@ from app.health import router as health_router
 from app.instrumentation import MemoryCollector
 from app.instrumentation.demo import create_app as create_runtime_demo
 from app.integration.router import router as database_router
+from app.local_policy import CSP, LocalPolicy, protect
 from app.onboarding import Setup
 from app.onboarding import router as setup_router
 from app.plans.database import plan_engine
@@ -98,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="QueryFlight", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None
     )
+    app.add_middleware(LocalPolicy)
     app.state.trace_collector = collector
     app.state.explorer_settings = config
     app.state.plan_slots = BoundedSemaphore(config.plan_limits.concurrency)
@@ -128,14 +133,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         @app.get("/docs", include_in_schema=False)
         def api_docs():
-            return get_swagger_ui_html(
+            page = get_swagger_ui_html(
                 openapi_url="/openapi.json",
                 title="QueryFlight API",
                 swagger_js_url="/docs-assets/swagger-ui-bundle.js",
                 swagger_css_url="/docs-assets/swagger-ui.css",
                 swagger_favicon_url="/docs-assets/favicon-32x32.png",
-                swagger_ui_parameters={"validatorUrl": None},
+                swagger_ui_parameters={"validatorUrl": None, "queryConfigEnabled": False},
             )
+            # Swagger uses the same local action contract as the dashboard.
+            settings_js = b"""SwaggerUIBundle({
+                requestInterceptor: (request) => {
+                    const url = new URL(request.url, location.href);
+                    if (url.origin !== location.origin) throw Error("Local API only");
+                    if (url.pathname.startsWith("/api/")) request.headers["X-QueryFlight"] = "1";
+                    return request;
+                },"""
+            page = HTMLResponse(bytes(page.body).replace(b"SwaggerUIBundle({", settings_js, 1))
+            # Only FastAPI's local Swagger bootstrap needs inline script permission.
+            bootstrap = bytes(page.body).split(b"<script>", 1)[1].split(b"</script>", 1)[0]
+            digest = base64.b64encode(hashlib.sha256(bootstrap).digest()).decode()
+            page.headers["Content-Security-Policy"] = f"{CSP} 'sha256-{digest}'"
+            return page
+
+    # Starlette's server-error layer sits outside user middleware and re-raises
+    # the original exception after sending this sanitized response.
+    @app.exception_handler(500)
+    async def internal_error(request: Request, _exc: Exception):
+        response = JSONResponse({"detail": "Internal server error"}, status_code=500)
+        protect(response.headers, request.scope["path"], 500)
+        return response
 
     @app.exception_handler(SQLAlchemyError)
     async def database_error(_request: Request, _exc: SQLAlchemyError):
@@ -145,21 +172,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.mount("/assets", StaticFiles(directory=config.static_dir / "assets"), name="assets")
 
     if (config.static_dir / "index.html").is_file():
+        shell = (config.static_dir / "index.html").read_text(encoding="utf-8")
+
+        def page_response(status: int) -> HTMLResponse:
+            # CodeMirror injects theme CSS dynamically. Bind it to this document only.
+            nonce = secrets.token_urlsafe(24)
+            policy = CSP.replace("style-src 'self'", f"style-src 'self' 'nonce-{nonce}'")
+            return HTMLResponse(
+                shell.replace("<head>", f'<head><meta name="editor-style" content="{nonce}">', 1),
+                status_code=status,
+                headers={
+                    "Cache-Control": "no-store",
+                    "Content-Security-Policy": policy,
+                    "Vary": "Accept, Sec-Fetch-Dest",
+                },
+            )
 
         @app.exception_handler(404)
         async def missing_page(request: Request, exc: HTTPException):
             if _page_navigation(request):
-                return FileResponse(
-                    config.static_dir / "index.html",
-                    status_code=404,
-                    headers={"Cache-Control": "no-store", "Vary": "Accept, Sec-Fetch-Dest"},
-                )
+                return page_response(404)
             return await http_exception_handler(request, exc)
 
         def frontend():
-            return FileResponse(
-                config.static_dir / "index.html", headers={"Cache-Control": "no-cache"}
-            )
+            return page_response(200)
 
         for route in (
             "/",

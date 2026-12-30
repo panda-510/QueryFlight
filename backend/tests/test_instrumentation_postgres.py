@@ -46,7 +46,7 @@ def instrumented(settings):
 
 def test_demo_association_order_and_failure(settings):
     app = create_app(settings)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost", headers={"X-QueryFlight": "1"}) as client:
         response = client.get("/healthy").json()
         assert response["value"] == 1
         assert response["trace_id"] == app.state.collector.snapshot()[-1].trace_id
@@ -76,7 +76,7 @@ def test_duplicate_registration_removal_and_outside_request(instrumented):
             connection.execute(text("SELECT 1"))
         return {}
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost", headers={"X-QueryFlight": "1"}) as client:
         client.get("/")
         assert len(collector.snapshot()[-1].queries) == 1
         runtime.detach(engine)
@@ -100,7 +100,10 @@ def test_concurrent_sync_requests_do_not_mix(instrumented):
             connection.execute(text("SELECT 1" if kind == 1 else "SELECT 1, 2"))
         return {"id": _current.get().start.trace_id}
 
-    with TestClient(app) as client, ThreadPoolExecutor(2) as pool:
+    with (
+        TestClient(app, base_url="http://localhost", headers={"X-QueryFlight": "1"}) as client,
+        ThreadPoolExecutor(2) as pool,
+    ):
         a = pool.submit(client.get, "/query/1")
         b = pool.submit(client.get, "/query/2")
         assert a.result().json()["id"] != b.result().json()["id"]
@@ -122,7 +125,7 @@ def test_db_failure_preserved_and_next_request_clean(instrumented):
             connection.execute(text("SELECT 1/0" if fail else "SELECT 1"))
         return {}
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost", headers={"X-QueryFlight": "1"}) as client:
         with pytest.raises(DBAPIError):
             client.get("/query/1")
         assert client.get("/query/0").status_code == 200
@@ -150,7 +153,7 @@ def test_parameters_literals_capacity_and_background(instrumented):
         tasks.add_task(background)
         return {}
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost", headers={"X-QueryFlight": "1"}) as client:
         client.get("/")
     trace = collector.snapshot()[0]
     assert len(trace.queries) == 3 and trace.dropped_queries == 3
@@ -173,12 +176,12 @@ def test_analysis_and_collector_fail_open(instrumented, monkeypatch):
         with engine.connect() as connection:
             return {"value": connection.scalar(text("SELECT 1"))}
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost", headers={"X-QueryFlight": "1"}) as client:
         assert client.get("/").json() == {"value": 1}
     assert collector.snapshot()[0].dropped_queries == 1
     monkeypatch.undo()
     monkeypatch.setattr(collector, "sql_executed", broken)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost", headers={"X-QueryFlight": "1"}) as client:
         assert client.get("/").json() == {"value": 1}
     assert len(collector.snapshot()[-1].queries) == 1
 
@@ -235,7 +238,7 @@ def test_opt_in_application_source(instrumented):
             connection.execute(text("SELECT 1"))
         return {}
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost", headers={"X-QueryFlight": "1"}) as client:
         client.get("/")
     source = collector.snapshot()[0].queries[0].source
     assert source.file == "test_instrumentation_postgres.py"
@@ -252,7 +255,7 @@ def test_dashboard_shared_demo_collector_and_explorer(settings):
     from app.main import create_app as dashboard
 
     app = dashboard(settings.model_copy(update={"trace_query_limit": 2}))
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost", headers={"X-QueryFlight": "1"}) as client:
         assert client.get("/api/traces").json()["retained_count"] == 0
         assert client.get("/api/runtime-demo/healthy").status_code == 200
         assert client.get("/api/runtime-demo/multiple").status_code == 200

@@ -22,6 +22,7 @@ RUN uv sync --frozen --no-dev && useradd --create-home --uid 10001 queryflight &
 COPY backend/app ./app
 COPY --from=frontend /frontend/dist ./static
 ENV PATH="/app/.venv/bin:$PATH" STATIC_DIR=/app/static DOCS_DIR=/app/static/docs METADATA_PATH=/data/metadata.db
+RUN chmod -R a+rX,go-w ./app ./static && chmod 700 /data
 USER queryflight
 EXPOSE 8000
-CMD ["sh", "-c", "python -m app.bootstrap && exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "umask 077 && python -m app.bootstrap && exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000"]

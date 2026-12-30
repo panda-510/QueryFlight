@@ -7,6 +7,8 @@ from urllib.parse import parse_qsl, urlsplit
 
 import yaml
 
+from app.http_target import allowed_header
+
 METHODS = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}
 TYPES = ("application/json", "text/plain", "application/x-www-form-urlencoded")
 VAR = re.compile(r"\{\{([a-zA-Z0-9_.-]{1,64})\}\}")
@@ -53,7 +55,16 @@ def parse(raw):
             require(all(isinstance(k, str) and len(k) <= 256 for k in node))
             if "$ref" in node:
                 ref = node["$ref"]
-                require(ref.startswith("#/") and len(ref) <= 256 and len(node) == 1)
+                require(isinstance(ref, str) and ref.startswith("#/") and len(ref) <= 256)
+                if len(node) > 1:
+                    # Only inert reference annotations. Never merge schema constraints.
+                    require(str(doc.get("openapi", "")).startswith("3.1."))
+                    for key, annotation in node.items():
+                        if key != "$ref":
+                            require(
+                                key in ("summary", "description") and isinstance(annotation, str)
+                            )
+                            expand(annotation, depth + 1)
                 value = doc
                 for part in ref[2:].split("/"):
                     value = value[part.replace("~1", "/").replace("~0", "~")]
@@ -81,6 +92,10 @@ def parse(raw):
             require(isinstance(fields["base"], str) and isinstance(fields["key"], str))
             if fields["kind"] in ("query", "header"):
                 require(re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", fields["key"]))
+            names = [name.lower() for name in fields["headers"]]
+            if fields["kind"] == "header":
+                names.append(fields["key"].lower())
+            require(len(names) == len(set(names)) and all(allowed_header(name) for name in names))
             require(not fields["body"] or method not in ("GET", "HEAD"))
             path = fields["path"]
             require(
@@ -212,6 +227,10 @@ def authentication(s):
     raise ValueError
 
 
+def media(value):
+    return value.split(";", 1)[0].strip().lower()
+
+
 def postman(r, inherited, script):
     require(not script)
     url = r["url"]
@@ -235,26 +254,31 @@ def postman(r, inherited, script):
     )
     if isinstance(url, dict) and "query" in url:
         query = pairs(url["query"])
-    headers = pairs(r.get("header", []))
-    content = "application/json"
-    for k in list(headers):
-        if k.lower() == "content-type":
-            headers.pop(k)
-            content = next(h["value"] for h in r["header"] if h["key"] == k).split(";")[0]
-        if k.lower() == "authorization":
-            raise ValueError
+    active = [entry for entry in r.get("header", []) if not entry.get("disabled")]
+    headers = pairs(active)
+    require(len({k.lower() for k in headers}) == len(headers))
+    explicit = None
+    for entry in active:
+        if entry["key"].lower() == "content-type":
+            headers.pop(entry["key"])
+            explicit = media(entry["value"])
+            require(explicit in TYPES)
+    content = explicit or TYPES[0]
     auth, key = authentication(r.get("auth", inherited) or {})
     body = ""
     b = r.get("body") or {}
     if b:
         if b["mode"] == "urlencoded":
+            require(explicit in (None, TYPES[2]))
             content = TYPES[2]
             body = "&".join(k + "=" + v for k, v in pairs(b["urlencoded"]).items())
         elif b["mode"] == "raw":
             raw = b["raw"]
-            if b.get("options", {}).get("raw", {}).get(
-                "language"
-            ) == "json" or raw.lstrip().startswith(("{", "[")):
+            require(explicit != TYPES[2])
+            is_json = b.get("options", {}).get("raw", {}).get("language") == "json"
+            if explicit == TYPES[0] or (
+                not explicit and (is_json or raw.lstrip().startswith(("{", "[")))
+            ):
                 body = json.dumps(shape(json.loads(raw, object_pairs_hook=unique)))
             else:
                 content = "text/plain"
@@ -303,14 +327,14 @@ def openapi(d, ops, op, path):
         k = p["name"]
         where = p["in"]
         if where == "body":
-            content = op.get("consumes", d.get("consumes", [content]))[0]
+            content = media(op.get("consumes", d.get("consumes", [content]))[0])
             body = schema_body(p, content)
         elif where in ("header", "query"):
             (headers if where == "header" else query)[k] = placeholder(k)
         else:
             require(where == "path" and "{" + k + "}" in path)
     if "requestBody" in op:
-        types = op["requestBody"]["content"]
+        types = unique([(media(k), v) for k, v in op["requestBody"]["content"].items()])
         content = next(t for t in TYPES if t in types)
         body = schema_body(types[content], content)
     statuses = [k for k in op["responses"] if re.fullmatch(r"2\d\d", k)]

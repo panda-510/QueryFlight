@@ -150,7 +150,9 @@ def test_external_profile_metadata_analysis_plan_and_disconnect(external_demo, t
     configured = settings.model_copy(
         update={"external_database": profile, "metadata_path": tmp_path / "database.sqlite"}
     )
-    with TestClient(create_app(configured)) as client:
+    with TestClient(
+        create_app(configured), base_url="http://localhost", headers={"X-QueryFlight": "1"}
+    ) as client:
         status = client.get("/api/database/status")
         assert status.status_code == 200
         assert status.json()["configured"] and not status.json()["connected"]
@@ -292,3 +294,152 @@ def test_privileged_existing_role_is_rejected(external_demo):
     manager = DatabaseProfileManager(profile)
     with pytest.raises(ProfileError, match="administrative"):
         manager.verify()
+
+
+@pytest.mark.parametrize("privilege", ["INSERT", "UPDATE"])
+def test_column_write_grant_is_rejected(external_demo, privilege):
+    from app.database_integration import verify_profile
+
+    settings, profile, schema, role, _ = external_demo
+    admin = demo_engine(settings)
+    reader = profile_engine(profile)
+    try:
+        with admin.begin() as conn:
+            conn.exec_driver_sql(f"GRANT {privilege} (status) ON {schema}.orders TO {role}")
+        with pytest.raises(ProfileError) as error:
+            verify_profile(reader, profile)
+        assert error.value.code == "unsafe_permissions"
+    finally:
+        reader.dispose()
+        admin.dispose()
+
+
+def test_inheritance_excluded_from_planning_and_recreation(external_demo, tmp_path):
+    from app.sandbox import extract_schema
+
+    settings, profile, schema, role, _ = external_demo
+    admin = demo_engine(settings)
+    tables = ["events", "events_leaf", "parent_data", "child_data"]
+    try:
+        with admin.begin() as conn:
+            conn.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+            conn.exec_driver_sql("CREATE TABLE events (id int) PARTITION BY RANGE (id)")
+            conn.exec_driver_sql("CREATE TABLE events_leaf PARTITION OF events DEFAULT")
+            conn.exec_driver_sql("ALTER TABLE events_leaf ENABLE ROW LEVEL SECURITY")
+            conn.exec_driver_sql("CREATE INDEX ON events_leaf USING gin ((ARRAY[id]))")
+            conn.exec_driver_sql("CREATE TABLE parent_data (id int)")
+            conn.exec_driver_sql("CREATE TABLE child_data () INHERITS (parent_data)")
+            conn.exec_driver_sql(f"GRANT SELECT ON ALL TABLES IN SCHEMA {schema} TO {role}")
+            report = extract_schema(conn, schema, tables, "external", settings.sandbox).report
+            assert not report.can_create and not report.supported_tables
+            assert {i.table for i in report.unsupported if i.object == "relation"} == set(tables)
+    finally:
+        admin.dispose()
+    configured = settings.model_copy(
+        update={"external_database": profile, "metadata_path": tmp_path / "database.sqlite"}
+    )
+    with TestClient(
+        create_app(configured), base_url="http://localhost", headers={"X-QueryFlight": "1"}
+    ) as client:
+        connected = client.post("/api/database/connection", json={"profile": profile.name})
+        assert connected.status_code == 200
+
+        def plan(column, table):
+            return client.post(
+                "/api/plans/explain",
+                json={"sql": f"SELECT {column} FROM {schema}.{table}", "database": "external"},
+            )
+
+        for table in tables:
+            response = plan("id", table)
+            assert response.status_code == 422
+            assert response.json()["code"] == "unsupported_object"
+            assert "inheritance" in response.json()["message"]
+        invalid = plan("missing_private_column", "orders")
+        assert invalid.status_code == 422
+        assert invalid.json()["code"] == "invalid_query"
+        assert "missing_private_column" not in invalid.text
+        assert plan("id", "orders").status_code == 200
+
+
+def test_column_specific_delete_action_is_not_silently_changed(external_demo):
+    from app.sandbox import extract_schema
+
+    settings, _, schema, _, _ = external_demo
+    admin = demo_engine(settings)
+    try:
+        with admin.begin() as conn:
+            if conn.dialect.server_version_info < (15,):
+                pytest.skip("Column-specific SET NULL requires PostgreSQL 15+")
+            conn.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+            conn.exec_driver_sql("CREATE TABLE owners (tenant int, id int, PRIMARY KEY(tenant,id))")
+            conn.exec_driver_sql(
+                "CREATE TABLE entries (tenant int, owner_id int, "
+                "FOREIGN KEY (tenant,owner_id) REFERENCES owners(tenant,id) "
+                "ON DELETE SET NULL (owner_id))"
+            )
+            report = extract_schema(
+                conn, schema, ["owners", "entries"], "external", settings.sandbox
+            ).report
+            assert not report.can_create
+            assert any("column-specific" in issue.reason for issue in report.unsupported)
+    finally:
+        admin.dispose()
+
+
+@pytest.mark.parametrize(
+    "case,expected",
+    [
+        ("member", "role_membership"),
+        ("public", "unsafe_permissions"),
+        ("unreadable", "insufficient_permissions"),
+    ],
+)
+def test_effective_profile_permissions(external_demo, case, expected):
+    from app.database_integration import verify_profile
+
+    settings, profile, schema, role, _ = external_demo
+    admin = demo_engine(settings)
+    reader = profile_engine(profile)
+    try:
+        with admin.begin() as conn:
+            if case == "member":
+                conn.exec_driver_sql(f"CREATE ROLE {role}_group NOLOGIN")
+                conn.exec_driver_sql(f"GRANT {role}_group TO {role}")
+            elif case == "public":
+                conn.exec_driver_sql(f"GRANT CREATE ON SCHEMA {schema} TO PUBLIC")
+            else:
+                conn.exec_driver_sql(f"REVOKE SELECT ON {schema}.orders FROM {role}")
+        with pytest.raises(ProfileError) as error:
+            verify_profile(reader, profile)
+        assert error.value.code == expected
+    finally:
+        reader.dispose()
+        if case == "member":
+            with admin.begin() as conn:
+                conn.exec_driver_sql(f"DROP ROLE IF EXISTS {role}_group")
+        admin.dispose()
+
+
+def test_rich_schema_fails_closed(external_demo):
+    from app.sandbox import extract_schema
+
+    settings, _, schema, _, _ = external_demo
+    admin = demo_engine(settings)
+    try:
+        with admin.connect() as conn:
+            conn.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+            conn.exec_driver_sql("CREATE TYPE state AS ENUM ('pending','done')")
+            conn.exec_driver_sql(
+                "CREATE TABLE rich_items (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),"
+                "tags text[], doc jsonb, status state, price int CHECK(price > 0))"
+            )
+            conn.exec_driver_sql("CREATE INDEX ON rich_items USING gin (doc)")
+            conn.exec_driver_sql("CREATE INDEX ON rich_items (price) INCLUDE (id)")
+            report = extract_schema(
+                conn, schema, ["rich_items"], "external", settings.sandbox
+            ).report
+            assert not report.can_create and not report.supported_tables
+            assert len(report.unsupported) >= 6
+    finally:
+        admin.dispose()

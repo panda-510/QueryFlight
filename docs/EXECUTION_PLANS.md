@@ -1,5 +1,7 @@
 # Estimated PostgreSQL plans
 
+Direct API callers must use [local action headers](SECURITY.md#inbound-management-contract), including `X-QueryFlight: 1` for POST and DELETE. The dashboard supplies them.
+
 ## User flow
 
 On **SQL Analyzer**, choose **Get estimated PostgreSQL plan** to reveal the separate managed-demo form. Static SQL analysis still parses only. It does not contact PostgreSQL. The explicit **Get estimated plan** action sends one query to `POST /api/plans/explain` and returns PostgreSQL's JSON plan tree.

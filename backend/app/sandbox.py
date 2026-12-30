@@ -239,7 +239,9 @@ def extract_schema(
     relations = connection.execute(
         text(
             "SELECT c.oid,c.relname,c.relkind,c.relrowsecurity OR c.relforcerowsecurity, "
-            "EXISTS(SELECT 1 FROM pg_trigger t WHERE t.tgrelid=c.oid AND NOT t.tgisinternal) "
+            "EXISTS(SELECT 1 FROM pg_trigger t WHERE t.tgrelid=c.oid AND NOT t.tgisinternal), "
+            "c.relispartition OR EXISTS(SELECT FROM pg_inherits h "
+            "WHERE h.inhparent=c.oid OR h.inhrelid=c.oid) "
             "FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
             "WHERE n.nspname=:schema AND c.relname=ANY(:names) ORDER BY c.relname LIMIT :cap"
         ),
@@ -260,14 +262,14 @@ def extract_schema(
     total_constraints = 0
     total_indexes = 0
     for name in selected:
-        oid, _, relkind, rls, triggers = by_name[name]
+        oid, _, relkind, rls, triggers, inherited = by_name[name]
         start = len(issues)
-        if relkind != "r":
+        if relkind != "r" or inherited:
             issues.append(
                 CompatibilityIssue(
                     table=name,
                     object="relation",
-                    reason="Only ordinary base tables are supported.",
+                    reason="Select ordinary tables without partitioning or inheritance.",
                     action="Select an ordinary table.",
                 )
             )
@@ -401,7 +403,8 @@ def extract_schema(
                 "unnest(con.confkey) WITH ORDINALITY k(attnum,ord) JOIN pg_attribute a "
                 "ON a.attrelid=con.confrelid AND a.attnum=k.attnum ORDER BY k.ord),"
                 "con.confupdtype,con.confdeltype,con.condeferrable,con.condeferred,"
-                "con.confmatchtype,con.convalidated "
+                "con.confmatchtype,con.convalidated, "
+                "(to_jsonb(con)->>'confdelsetcols') IS NOT NULL "
                 "FROM pg_constraint con LEFT JOIN pg_class rc ON rc.oid=con.confrelid "
                 "LEFT JOIN pg_namespace rn ON rn.oid=rc.relnamespace "
                 "WHERE con.conrelid=:oid ORDER BY con.conname LIMIT :cap"
@@ -433,6 +436,7 @@ def extract_schema(
                 deferred,
                 match,
                 validated,
+                partial_action,
             ) = row
             if kind not in {"p", "u", "f"}:
                 issues.append(
@@ -444,14 +448,18 @@ def extract_schema(
                     )
                 )
                 continue
-            if not validated or (kind == "f" and (match != "s" or "d" in (update, delete))):
+            if (
+                partial_action
+                or not validated
+                or (kind == "f" and (match != "s" or "d" in (update, delete)))
+            ):
                 issues.append(
                     CompatibilityIssue(
                         table=name,
                         object=f"constraint {cname}",
                         reason=(
                             "Only validated constraints with default foreign-key match "
-                            "semantics and no SET DEFAULT action are supported."
+                            "semantics and no SET DEFAULT or column-specific action are supported."
                         ),
                         action="Exclude this table or use an independent fixture.",
                     )

@@ -164,6 +164,13 @@ test("API documentation loads without external requests", async ({
   await expect(page.locator(".swagger-ui .info .title")).toContainText(
     "QueryFlight",
   );
+  const operation = page.locator(".opblock-post").filter({ hasText: "/api/analysis/sql" }).first();
+  await operation.locator(".opblock-summary").click();
+  await operation.getByRole("button", { name: "Try it out" }).click();
+  await operation.locator("textarea").first().fill(JSON.stringify({ sql: "SELECT 1" }));
+  const result = page.waitForResponse("**/api/analysis/sql");
+  await operation.getByRole("button", { name: "Execute", exact: true }).click();
+  expect((await result).status()).toBe(200);
   expect(externalRequests).toEqual([]);
 });
 

@@ -26,7 +26,10 @@ router = APIRouter(prefix="/api/analysis", tags=["Static SQL analysis"])
 async def analyze_sql(request: Request):
     headers = {"Cache-Control": "no-store"}
     try:
-        if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
+        if (
+            request.headers.get("content-type", "").split(";")[0].strip().lower()
+            != "application/json"
+        ):
             return JSONResponse(
                 status_code=415,
                 headers=headers,

@@ -2,7 +2,7 @@ from collections import deque
 from threading import Lock
 from typing import Protocol
 
-from app.instrumentation.models import RequestStart, RequestTrace, SQLTrace
+from .models import RequestStart, RequestTrace, SQLTrace
 
 
 class Collector(Protocol):

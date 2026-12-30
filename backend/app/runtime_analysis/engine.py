@@ -5,9 +5,9 @@ from math import fsum, isfinite
 
 from sqlglot import exp
 
-from app.analysis.parser import parse_sql
-from app.instrumentation.models import RequestTrace
-from app.runtime_analysis.models import DetectionConfig, QueryGroup, RuntimeAnalysis, RuntimeFinding
+from ..analysis.parser import parse_sql
+from ..instrumentation.models import RequestTrace
+from .models import DetectionConfig, QueryGroup, RuntimeAnalysis, RuntimeFinding
 
 VERSION = "qf-runtime-rules-v1"
 MAX_EVENTS = 100
