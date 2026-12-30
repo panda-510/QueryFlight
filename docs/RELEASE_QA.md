@@ -1,5 +1,9 @@
 # Pre-release acceptance record
 
+**Current checkpoint** · PR 22 merged at `123c242` with the approved `07b5568` tree. [Final hardening](../evidence/final-hardening/README.md) supersedes earlier suite totals. The [90-capability audit](../evidence/acceptance/README.md) covered `8940c85` only. Earlier PR status and pending-work notes below are historical.
+
+## Prior review records
+
 The hardening branch starts at the Day 18 merge `ffb147b`. Implementation and regression tests are in `ad96fe5b4e5a3bbd18192d9bfe137d7f62fded80`. The [reproduction procedure](TESTING.md#disposable-commerce-acceptance) uses only disposable local fixtures. Day 19 packaging, licensing and release decisions remain separate. Check the draft PR for final-head CI. The independent reviewers were Codex sessions, with no external human sign-off.
 
 ## Defect register

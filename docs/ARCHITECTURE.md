@@ -1,4 +1,120 @@
 # Architecture
+
+## Local deployment
+
+```mermaid
+flowchart LR
+  UI[React and TypeScript] -->|same origin| API[FastAPI on loopback]
+  CLI[CLI] --> API
+  CLI --> G[Offline file gate]
+  API --> M[(SQLite metadata)]
+  API --> D[(Demo PostgreSQL)]
+  API -->|catalog and optional plan| X[(Restricted source)]
+  API -->|private network| S[(Sandbox PostgreSQL)]
+  API -->|real traffic| H[Authorized HTTP service]
+```
+
+[Compose services](../compose.yaml) run the web UI and management API together. One trusted operator and one server process own active grants, jobs and bounded trace history. SQLite stores local metadata. Static SQL analysis parses without executing. No external AI service participates.
+
+## Request instrumentation and SQL attribution
+
+```mermaid
+sequenceDiagram
+  participant H as Host FastAPI
+  participant C as Request context
+  participant E as SQLAlchemy engine
+  participant T as Bounded collector
+  H->>C: Bind trace ID
+  H->>E: Application SQL
+  E->>C: Cursor interval and sanitized shape
+  H->>T: Complete trace
+  H->>C: Reset context on exit
+  T-->>H: Read snapshot for detail analysis
+```
+
+[The adapter](RUNTIME.md) runs inside the application. Cursor time omits pool wait and result consumption. Repeated fingerprints support investigation without establishing equal values.
+
+## External database trust boundary
+
+```mermaid
+flowchart LR
+  P[Operator or temporary profile] --> V[Check destination and TLS policy]
+  V --> R[Verify role and read-only session]
+  R --> C[Bounded catalog reads]
+  R --> Q[Eligible SELECT only]
+  Q --> E[Optional estimated EXPLAIN]
+  E --> F[Sanitized plan]
+  C --> A[Allowed structural metadata]
+```
+
+Choose verified TLS for external hosts. [Access checks](DATABASE_INTEGRATION.md) constrain a restricted reader. Separating the source keeps generation, index DDL and measured execution off its records, privileges and storage. Planning can still consume resources and take locks.
+
+## Sandbox lifecycle
+
+```mermaid
+flowchart TD
+  A[Preview supported metadata] --> B[Reserve and record identity]
+  B --> C[Create marked private database]
+  C --> D[Recreate supported empty structure]
+  D --> E[Generate and verify]
+  E --> F[Experiments or clear]
+  F --> G[Check identity and ownership]
+  C -->|partial failure| G
+  G -->|verified| H[Delete owned database and record outcome]
+  G -->|mismatch| I[Refuse deletion]
+```
+
+[Recovery](DATABASE_SANDBOX.md) must respect the ledger and ownership checks. Never replay arbitrary source expressions or remove source defaults.
+
+## Synthetic generation and index trial
+
+```mermaid
+flowchart LR
+  S[Seed and table counts] --> P[Check resources and dependency order]
+  P --> W[Generate batches]
+  W --> V[Verify dataset]
+  V --> A[Measure original]
+  A --> B[Build temporary B-tree]
+  B --> C[Measure candidate and check results]
+  C --> R[Roll back index and verify cleanup]
+```
+
+[Scale Lab](SCALABILITY_SIMULATION.md) repeats measurements at selected sizes and replaces synthetic data with confirmation. The sandbox is disposable. A rolled-back trial does not promote an index into the source.
+
+## HTTP lifecycle
+
+```mermaid
+flowchart TD
+  I[Manual or imported request] --> A[Authorize origin and validate addresses]
+  A --> P[Pin one address and preserve hostname]
+  P --> C[Validate workload and require applicable confirmation]
+  C --> W[Optional warm-up]
+  W --> M[Bounded measured workers]
+  M --> R[Summarize outcomes and close transports]
+  M -->|cancel| X[Stop work and release resources]
+```
+
+[HTTP calls](API_BENCHMARKING.md) reach the actual service, including its own databases, payments and webhooks. A SQL sandbox cannot intercept them. Isolate those dependencies separately. Cancellation cannot undo completed calls.
+
+## Regression and CI
+
+```mermaid
+flowchart LR
+  B[Reviewed baseline] --> G[Offline compatibility check]
+  C[Current observation] --> G
+  G -->|comparable| E[Evaluate trusted policy]
+  G -->|insufficient or incompatible| I[Exit 6]
+  E --> P[Pass or required failure]
+  P --> A[GitHub Actions check]
+  A --> R[Repository branch rules]
+```
+
+[Enforcement](CI_INTEGRATION.md) depends on trusted inputs, evaluator integrity and repository settings. An ordinary workflow cannot protect itself against all changes.
+
+## Historical design notes
+
+These entries describe decisions at each milestone. Current limits and supported integrations are summarized [here](../CONTRIBUTING.md#support-matrix).
+
 Use existing stack if compatible; otherwise React/Vite TypeScript, FastAPI, SQLAlchemy 2, PostgreSQL, SQLite metadata, Docker Compose. Prefer a single web origin (serve built frontend from backend or reverse proxy). Separate demo target app from profiler API logically; avoid unnecessary microservices.
 Tracing: ASGI middleware + ContextVar request ID with reset in finally; SQLAlchemy before/after cursor events with monotonic clocks, error cleanup and parameter redaction. Capture bounded query samples and normalized fingerprints. Store request ID, endpoint, duration, status, query count and query durations; never store raw credentials or parameter values.
 Analysis: repeated fingerprints within one request are N+1 candidates, not proof; use structured PostgreSQL EXPLAIN JSON for controlled SELECTs. EXPLAIN ANALYZE actually executes queries: use only trusted fixture queries with timeouts.

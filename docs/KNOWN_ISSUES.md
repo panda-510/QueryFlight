@@ -1,4 +1,9 @@
 # Known issues
+
+Current limits are in [the security guide](SECURITY.md), [integration matrix](../CONTRIBUTING.md#support-matrix) and [hardening findings](../evidence/final-hardening/README.md). The isolated mobile focus failure remains unexplained despite successful repeats. Older entries below retain their original status at the time.
+
+## Milestone history
+
 Current requirements assessment: 2026-12-18. Historical workflow entries are retained below.
 
 ## Product update constraints

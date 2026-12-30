@@ -1,14 +1,23 @@
-# Demo scenarios
+# A four-minute, thirty-second demo
 
-## Available after Day 4
+Use the hardened checkout for rehearsal. The linked audit screenshots show the earlier `8940c85` build. [Newer hardening controls](MEASUREMENTS.md) verify the same core workflows separately.
 
-Start the documented Compose environment. Open Overview → **Explore runtime demo** → **Generate demo traffic**. Select a captured request, expand its SQL, copy sanitized SQL or open it in SQL Analyzer. This generates three real, fixed local requests through the mounted Day 3 app: one query, three queries and an intentional SQL failure/HTTP 503. Read-only trace retrieval shares its bounded collector in the same process. See [REQUEST_EXPLORER.md](REQUEST_EXPLORER.md) for limits, timing meanings and process boundaries. No terminal interaction is needed after startup, no arbitrary target is accepted, and no performance values are hardcoded.
+**Question** · Can we catch extra database work before it reaches users?
 
-## Planned later scenarios — not implemented
+Prepare [the disposable stack](TESTING.md#prepare-the-demo-stack) before starting the clock. Use a fresh browser profile at http://127.0.0.1:8088 and the registered TLS fixture. Keep [the detailed rehearsal](../evidence/acceptance/OWNER.md) and the screenshots below open in spare tabs. Use public labels only. This is a script, with no recorded presentation or timed human acceptance claimed.
 
-The scenarios below describe the longer-term laboratory and regression workflow, not currently available demo capabilities. Do not present them as working or replace them with simulated metrics.
+| Time | Show and do | Say or check |
+|---|---|---|
+| 0:00–0:25 | [Overview](../evidence/acceptance/f-home-1440.png). Point to the seeded orders and the actual connection state. | “An endpoint can return the right five orders and still make six database calls. How do we detect that before a merge?” |
+| 0:25–1:00 | Explore demo → Compare lazy and eager loading. Expand [the lazy trace](../evidence/acceptance/f-comparison-1440.png) and open query 2 in SQL Analyzer. | “These requests return equivalent results. Repeating a lookup suggests N+1. Here we can compare six calls to two directly.” Keep both traces. |
+| 1:00–1:35 | Database → Test connection → Connect. Inspect app.sandbox_subjects. Performance Lab → external source → app → sandbox_subjects only → preview → create. | “A restricted reader inspects structure. This empty database is separate. We can test a second question safely. Does an index help a filter as the table grows?” |
+| 1:35–2:15 | Preview and generate 1,000 skewed rows, seed 73. In Experiments paste the query below, review region_id, run and check rollback. | “Read the actual verdict. [The recorded trial](../evidence/acceptance/b-index.png) switched scans but saved only 0.031 ms. That was too small to call meaningful.” |
+| 2:15–2:55 | Scale Lab → same table, SQL and key → 1,000 and 10,000 → preview and confirm replacement of this disposable data. Show [the chart](../evidence/acceptance/b-scale.png) and result checks. | “The recorded 10,000-row medians were 0.252 and 0.005 ms. These are synthetic samples. This is no production forecast.” |
+| 2:55–3:55 | Baselines → eager trace. Enter orders, shop-v1, local, eager for workload, dataset, environment and revision. Create. Select lazy, change revision to lazy, Use current → SQL queries → maximum 2 → preview → evaluate. | “Back to the original endpoint. [Six exceeds two](../evidence/acceptance/e-budget.png). The offline CLI can turn this into exit 5 for a required check.” |
+| 3:55–4:30 | Delete only the identified sandbox, verify deleted, disconnect. Show [source evidence](../evidence/acceptance/b.md), [repository](https://github.com/panda-510/QueryFlight/tree/develop) and [setup](../README.md#setup). | “Before and after source digests matched in the audit. Everything here runs locally. Use the reviewed checkout, generate private configuration and start Compose.” |
 
-1. N+1: orders endpoint loads related customers lazily; compare with eager loading. Show measured query count and same response semantics.
-2. Missing index: filter orders by fixed selective predicate at increasing dataset sizes; capture plan and latency; create allowlisted index in disposable DB; repeat same workload and report actual result even if slower.
-3. Regression: save baseline from optimized endpoint, run inefficient variant under matching conditions, show threshold result and evidence. No fabricated values.
-Demo script: open overview → trace → finding → scale chart → index experiment → baseline comparison. Record actual run IDs and environment. Reset synthetic fixture before demo. Keep a local runnable fallback if hosting fails.
+```sql
+SELECT id, label FROM sandbox_subjects WHERE region_id = 42
+```
+
+If a step stalls, switch to its linked screenshot and label it as a previous run. If traces expire, run the two offline [gate commands](EXTERNAL_INTEGRATION.md#protect-the-result) separately. These are recorded HTTP p95 examples with exits 0 and 5. Never claim a live result from a screenshot. Stop on failed identity or cleanup checks and follow [recovery instructions](DATABASE_SANDBOX.md). Shut down the rehearsal project after the talk.

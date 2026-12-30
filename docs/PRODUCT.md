@@ -1,5 +1,11 @@
 # Product vision and scope
 
+**Current scope** · See the [supported modes](../README.md#choose-your-integration) and [accepted capabilities](../evidence/acceptance/MATRIX.md). PostgreSQL experiments use synthetic rows. HTTP requests reach the authorized target. Traces require in-process integration.
+
+## Historical vision and proposed requirements
+
+The following planning record includes aspirations beyond the frozen product. See the [final security and integration assessment](../evidence/final-hardening/README.md) for later corrections and the current release boundary.
+
 QueryFlight — Test your backend at tomorrow’s scale, today.
 
 QueryFlight aims to be a plug-and-play, local-first performance engineering platform that individuals and companies can integrate into existing projects with minimal effort. The intended lifecycle is detect → analyze → simulate → optimize → verify → prevent performance regressions before production. This is product direction, not a claim of complete implementation.

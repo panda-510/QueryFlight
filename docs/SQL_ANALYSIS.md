@@ -2,7 +2,7 @@
 
 Direct API callers must use [local action headers](SECURITY.md#inbound-management-contract), including `X-QueryFlight: 1` for POST and DELETE. The dashboard supplies them.
 
-Day 2 adds a database-independent static analyzer. It parses supplied SQL without executing it, connecting to a target, running EXPLAIN, saving query history or calling external services. Use synthetic examples; the response contains submitted literals in AST fragments and is not a redaction service. Local Compose binds only to loopback.
+The static analyzer is database-independent. Optional schema context and [estimated plans](EXECUTION_PLANS.md) use separate authorized operations. It parses supplied SQL without executing it, connecting to a target, running EXPLAIN, saving query history or calling external services. Use synthetic examples; the response contains submitted literals in AST fragments and is not a redaction service. Local Compose binds only to loopback.
 
 ## Execution flow and boundaries
 
@@ -54,6 +54,6 @@ No findings does not prove a query valid, safe or fast. No benchmark, improvemen
 
 ## UI and verification
 
-Open `/analyzer`, choose a synthetic example or type SQL, then Analyze SQL. Results show versioned fingerprints, expandable query structure/AST and findings grouped by severity with expandable evidence. All assets are local. The established light theme is used; there is no dark theme to verify.
+Open `/analyzer`, choose a synthetic example or type SQL, then Analyze SQL. Results show versioned fingerprints, expandable query structure/AST and findings grouped by severity with expandable evidence. All assets are local. Check both themes and keyboard focus. See the [browser audit](../evidence/acceptance/f.md).
 
 Backend tests: `cd backend && uv run --frozen pytest -q`. PostgreSQL regressions: `docker compose --profile test run --build --rm test`. UI: start Compose, then `cd frontend && npm run test:e2e`. Tests cover AST extraction, PostgreSQL constructs, fingerprint invariants, each rule's positive/negative cases, CTE scope, request bounds, real spawned worker results, busy/timeout/cleanup behavior and API contracts. Browser tests distinguish real API analysis/errors from deliberately intercepted loading/busy/stale-response scenarios. Actual results and screenshots are recorded in `evidence/LOG.md`.
