@@ -166,3 +166,7 @@ Day 18 merged at ffb147b. [PR #20](https://github.com/panda-510/QueryFlight/pull
 ## Final release hardening · owner-directed corrections
 
 Separate branch from the PR 21 merge. Verified HTTP boundaries, PostgreSQL eligibility, import behavior, independent instrumentation and resource cleanup. [Acceptance evidence](../evidence/final-hardening/README.md) records failed attempts, scope and measurements. No feature milestone, release or merge is implied.
+
+## Day 19 · developer adoption and evidence
+
+Owner approved PR 22 after the 23-finding review. [Merge 123c242](https://github.com/panda-510/QueryFlight/commit/123c2428e3c8d95769b7896561b4d6ac91661ace) exactly matches 07b5568. All seven feature checks and [three post-merge jobs](https://github.com/panda-510/QueryFlight/actions/runs/52776736440) passed. [Evidence guide](../evidence/README.md) distinguishes the earlier acceptance matrix from hardening. Documentation, [demo](DEMO.md), [launch copy](LAUNCH.md) and [submission preparation](SUBMISSION.md) await owner review. No Day 20 release activity started.

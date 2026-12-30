@@ -10,7 +10,7 @@ A slow endpoint can hide repeated SQL, an expensive scan or a rate limit. Trace 
 
 ## Setup
 
-Install Git, Docker with Compose v2 or newer, and Python 3 for the local secret-generation step. Use a trusted machine with free loopback ports 8000 and 5433. The first build needs internet access. These shell examples use a POSIX terminal.
+Until public access is enabled, cloning requires repository access. Install Git, Docker with Compose v2 or newer, and Python 3 for the local secret-generation step. Use a trusted machine with free loopback ports 8000 and 5433. The first build needs internet access. These shell examples use a POSIX terminal.
 
 ```sh
 umask 022
@@ -18,7 +18,7 @@ git clone --branch develop --single-branch https://github.com/panda-510/QueryFli
 cd QueryFlight
 ```
 
-In a **fresh checkout** create four distinct random values. Keep the resulting file private. This command refuses to replace an existing configuration.
+For a future release archive, enter its extracted directory and start here. In a **fresh checkout** create four distinct random values. Keep the resulting file private. This command refuses to replace an existing configuration.
 
 ```sh
 (
@@ -40,11 +40,11 @@ docker compose ps
 
 Open [QueryFlight](http://127.0.0.1:8000). Check [readiness](http://127.0.0.1:8000/api/health/ready) and [the seeded shop](http://127.0.0.1:8000/api/demo/summary). A new shop has 12 products, 8 customers, 16 orders and 32 order items. Choose **Explore demo** to try the instrumented application. In **SQL Analyzer**, try `SELECT * FROM orders` for a static finding without executing SQL.
 
-[Installation audit](evidence/acceptance/a.md) measured 15.248 seconds with prerequisites and warm caches. Allow time for downloads. Cold offline setup and five-minute human onboarding remain unverified.
+The [earlier installation audit](evidence/acceptance/a.md) measured 15.248 seconds with prerequisites and warm caches. Allow time for downloads. Cold offline setup and five-minute human onboarding remain unverified.
 
 ### CLI
 
-Install [uv](https://docs.astral.sh/uv/) to synchronize the locked backend environment. The repository wrapper uses that environment. Docker alone does not install the host CLI.
+Use Python 3.12–3.14 for the backend. Install [uv](https://docs.astral.sh/uv/) to synchronize the locked backend environment. The repository wrapper uses that environment. Docker alone does not install the host CLI.
 
 ```sh
 (cd backend && uv sync --frozen)
@@ -76,13 +76,17 @@ The first two workflows are independent and require no application source edits.
 
 [Architecture diagrams](docs/ARCHITECTURE.md) · [Measured results and failed trials](docs/MEASUREMENTS.md) · [Acceptance matrix](evidence/acceptance/MATRIX.md)
 
-## Example from an independent application
+## Independent application example · Day 15
 
 We tested the [Full Stack FastAPI Template 0.12.0](https://github.com/fastapi/full-stack-fastapi-template/tree/84c5a9e11a9e58262599e3d772f5386924e02ca7) backend with PostgreSQL 17.12. A restricted profile inspected its real item and user tables. A temporary B-tree on `item.created_at` changed the synthetic latest-items plan from a sequential scan and sort to an index scan. Median execution time was 4.708 ms before and 0.007 ms after on 50,000 synthetic items. The index took 9.74 ms to build. This measures an isolated SQL experiment, not an application speedup.
 
 Two authenticated list runs each returned 50 HTTP 200s with zero timeouts. The second run had p95 of 5.17 ms and p99 of 5.95 ms. [Reproduce the example](examples/day-15/README.md) or [inspect the acceptance evidence](evidence/day-15/README.md).
 
-A separate local HTTP control completed one million requests with ten workers at 3,716.808 successful responses/s. [Trial conditions](evidence/day-17/HTTP.md) matter. Neither measurement predicts production capacity.
+The [hardened Docker control](evidence/final-hardening/PERFORMANCE.md) completed **1,000,000 loopback requests** with ten workers, zero failures or timeouts and 2,875.996 successful responses/s. A separate single-column PostgreSQL control committed 1,000,000 distinct synthetic keys in 3.620475 s. These controlled workloads do not predict production capacity.
+
+## Catch a regression
+
+Save a baseline from the eager trace. Compare the lazy version for the same workload, dataset and environment against a maximum of two queries. Six calls fail that budget. [Replay recorded HTTP controls](docs/EXTERNAL_INTEGRATION.md#protect-the-result) or [wire the gate into CI](docs/CI_INTEGRATION.md).
 
 ## Security and limits
 
@@ -94,7 +98,7 @@ Review [import limits](docs/API_IMPORT.md#when-an-operation-is-disabled). Use ve
 
 - Keep the unauthenticated dashboard on loopback and isolate container networks. One process shares up to five temporary profiles, one active external pool and eight dynamic HTTP origins. HTTP origins can resolve to [multiple IPv4 addresses](docs/API_BENCHMARKING.md), with one verified destination per run. PostgreSQL still requires one stable IPv4 answer.
 - PostgreSQL is the only supported target database. SQLite stores local application metadata. Database-only workflows read catalogs and optional estimated plans. Only the private sandbox runs measured SQL experiments.
-- Secrets are supplied at runtime. Do not put credentials in URLs, public IDs, descriptions, screenshots or issue reports. Up to five public collection templates can resume in the browser. Re-enter private headers, values and bodies after reload. Temporary server registrations disappear on restart. The operator environment is separate.
+- Secrets are supplied at runtime. Do not put credentials in URLs, public IDs, descriptions, screenshots or issue reports. Up to five public collection templates can resume in the browser. Re-enter private headers, values and bodies after reload. Temporary registrations disappear on restart. Explicitly [saved HTTP approvals](docs/SECURITY.md#saved-origins) persist and require address revalidation. Revoke them separately from clearing the browser.
 - No automatic OAuth login, Postman script execution, universal SDK or cross-process trace collection. See [networking and limitations](docs/EXTERNAL_INTEGRATION.md). Linux host-gateway and remote installations remain unverified.
 
 ## Troubleshooting and cleanup
@@ -108,6 +112,8 @@ Review [import limits](docs/API_IMPORT.md#when-an-operation-is-disabled). Use ve
 | Profile changed or import rejected | Reload and reselect the profile. Use direct specification documents, remove unsupported references or configure the endpoint manually. |
 
 Pause with `docker compose stop` and resume with `docker compose start`. Run `docker compose down` to stop and preserve volumes. Restart with `docker compose up --wait`. Only for a disposable project, `docker compose down --volumes` deletes its database and metadata volumes. Never remove unrelated projects or volumes.
+
+See [retained audit resources](docs/TESTING.md#retained-pre-hardening-acceptance-volumes) for cleanup on the original test host.
 
 ## Development and license
 

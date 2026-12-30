@@ -4,7 +4,7 @@
 
 ## Historical vision and proposed requirements
 
-The following planning record includes aspirations beyond the frozen product.
+The following planning record includes aspirations beyond the frozen product. See the [final security and integration assessment](../evidence/final-hardening/README.md) for later corrections and the current release boundary.
 
 QueryFlight — Test your backend at tomorrow’s scale, today.
 

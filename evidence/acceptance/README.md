@@ -1,5 +1,7 @@
 # QueryFlight · final product acceptance before Day 19
 
+**Historical baseline only** · This audit predates PR 22. [Hardening verification](../final-hardening/README.md) tested the changed boundaries and repeated the large controls separately. The 90-row matrix has not been rerun on the merge commit.
+
 **GO for Day 19 documentation and demonstration work.** Stop comprehensive testing here unless a new material defect or code change invalidates a result. This decision covers the frozen local product. Licensing, publication and submission are separate owner decisions.
 
 [Feature matrix](MATRIX.md) · [Installation report](a.md) · [Owner walk-through](OWNER.md) · [Historical release QA](../../docs/RELEASE_QA.md) · [Codex log](../LOG.md)

@@ -1,8 +1,16 @@
 # Reading the measurements
 
-These are recorded trials. Day 19 reused them. The [audit](../evidence/acceptance/README.md) ran against 8940c85 on [macOS ARM64 with Docker](../evidence/acceptance/a.md). The [Compose configuration](../compose.yaml) caps sandbox PostgreSQL at one CPU and 768 MiB and the HTTP fixture at 0.5 CPU and 128 MiB. Host activity and caches can affect timing. Blank resource data should be treated as unknown.
+Day 19 reused recorded trials. The earlier application audit and the later hardened controls ran on different revisions. The [audit](../evidence/acceptance/README.md) ran against 8940c85 on [macOS ARM64 with Docker](../evidence/acceptance/a.md). The [Compose configuration](../compose.yaml) caps sandbox PostgreSQL at one CPU and 768 MiB and the HTTP fixture at 0.5 CPU and 128 MiB. Host activity and caches can affect timing. Blank resource data should be treated as unknown.
 
-## Acceptance measurements
+## Latest controls · PR 22
+
+The [hardened environment](../evidence/final-hardening/PERFORMANCE.md) supersedes earlier release headline numbers. A 2 CPU, 1 GiB Docker worker on macOS ARM64 exercised a separate synthetic receiver. The [raw HTTP report](../evidence/final-hardening/http-1000000.json) records 1,000,000 successful two-byte loopback GETs, ten workers and zero failures or timeouts in 347.706 s. Goodput was 2,875.996/s and approximate p50/p90/p95/p99 were 2.764/5.638/7.294/12.449 ms. No warm-ups, pacing or retries. The [receipt record](../evidence/final-hardening/resources-1000000.json) shows ten connections and none left active.
+
+PostgreSQL 17.12 with 1 CPU and 768 MiB committed 1,000,000 distinct synthetic integer keys in 500 batches in 3.620475 s through join and commit. Database size was 68,515,507 bytes. Wider trials refused the default 2 GiB budget and passed under the documented 4 GiB test budget. Both controls were slower than earlier measurements under different conditions. Neither establishes a causal effect of hardening.
+
+A separate commerce fixture verified matching source digests, rollback and paired medians at 1,000, 10,000 and 100,000 synthetic rows. At 100,000 rows the fixed-order execution medians were 3.032 and 0.010 ms. This does not measure an HTTP improvement. Current HTTP and SQL gates returned 0, 5 and 0 for healthy, deliberately regressed and corrected results.
+
+## Earlier acceptance measurements · 8940c85
 
 | Question | Controlled comparison | Observation and limit |
 |---|---|---|

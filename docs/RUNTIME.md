@@ -4,12 +4,12 @@ Historical Day 3 foundation: an opt-in, local SQLAlchemy/PostgreSQL instrumentat
 
 ## Independent host
 
-Use a disposable, authorized development FastAPI process with a synchronous SQLAlchemy 2 PostgreSQL engine. Sync the [locked environment](../README.md#cli). In a separate test harness place the following in `trace_demo.py` at the checkout root and replace the host import with your application module. Avoid a conflicting top-level `app` package. Run `PYTHONPATH="$PWD/backend" backend/.venv/bin/python trace_demo.py` from the root. Keep database configuration in the host's verified private configuration. Use one worker and known side-effect-free test routes only.
+Use a disposable, authorized development FastAPI process with a synchronous SQLAlchemy 2 PostgreSQL engine. Sync the [locked environment](../README.md#cli). In a separate test harness place the following in `trace_demo.py` at the checkout root and replace the host import with your application module. Run `PYTHONPATH="$PWD" backend/.venv/bin/python trace_demo.py` from the root. For a fully runnable host including an independent `app` package, follow [the verified reproduction](../evidence/final-hardening/HOST.md#reproduction). Keep database configuration in the host's verified private configuration. Use one worker and known side-effect-free test routes only.
 
 ```python
 from fastapi.testclient import TestClient
-from app.instrumentation import Instrumentation, MemoryCollector, TraceMiddleware
-from app.runtime_analysis import analyze
+from backend.app.instrumentation import Instrumentation, MemoryCollector, TraceMiddleware
+from backend.app.runtime_analysis import analyze
 from my_service import api, engine  # host FastAPI object and its existing engine
 
 collector = MemoryCollector(capacity=100)

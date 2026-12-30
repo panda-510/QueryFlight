@@ -1,5 +1,7 @@
 # QueryFlight UI
 
+Current browser coverage includes the [hardened packaged suite](../evidence/final-hardening/README.md). Earlier screen captures document their original builds.
+
 ## Day 16 workspace standard
 
 This section supersedes the historical theme and navigation notes below. The shared shell has twelve routes grouped by workflow. Overview resumes or skips a three-path guide. Connections links live status to the existing editors. Settings includes local cleanup. Budgets remain part of Baselines. Dark is the initial palette. Use the header sun or moon button to change it. Both palettes set native color-scheme and the CodeMirror theme. Use semantic surfaces, foreground, input, link, focus, status and action tokens in frontend/src/index.css. Use the shared button, visible keyboard focus, native confirmation prompts and labeled controls. Avoid raw colors, nested main landmarks and page-specific shell padding. Use scrollable regions for wide data and the compact mobile navigation.

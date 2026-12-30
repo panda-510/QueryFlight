@@ -25,7 +25,7 @@ The owner-approved static-analysis milestone supersedes the original Day 2 traci
 
 ## Proposed integration acceptance checks
 
-These are future verification requirements, not executed tests or current capabilities:
+Historical planning checklist. For actual outcomes see the [acceptance matrix](../evidence/acceptance/MATRIX.md) and [subsequent hardening](../evidence/final-hardening/README.md).
 
 - Verify each mode independently: database-only with no SDK and least-privilege PostgreSQL access; API-only with no application modification and no SQL/N+1 attribution claims; full instrumentation using Day 3 contracts and supported-driver coverage.
 - Test authorized targets, request/concurrency/time budgets, explicit state-changing configuration, timeouts and failure cleanup. Run writes, index changes and optimization measurements only on isolated fixtures; hosted tests reject arbitrary target URLs/database connections.
@@ -215,3 +215,24 @@ npx playwright test -c playwright.acceptance.ts
 ```
 
 Use PLAYWRIGHT_BASE_URL when selecting a different loopback port. The source snapshot helper runs only in the test harness with synthetic rows. It hashes ordered row content and counts, schema dump including indexes and constraints, and sequence positions and is_called flags before and after deletion. Compare two separate baseline-only scale exports. Paired index runs are excluded from the budget importer. See the [QA record](RELEASE_QA.md).
+
+## Retained pre-hardening acceptance volumes
+
+This host retained 18 isolated volumes after the [8940c85 audit](../evidence/acceptance/README.md#safety-and-source-preservation). The Compose project labels were checked again during Day 19. These are separate from the later PR 22 test resources, which were removed. The following inventory is specific to the original audit host. New installations do not need these volumes.
+
+| Compose owner | Scope | Volumes |
+|---|---|---:|
+| qfgatea | Fresh setup | 4 |
+| qfgateaoff | Prepared offline startup | 4 |
+| qfgateb | TLS database fixture | 6 |
+| qfgated | HTTP controls | 4 |
+
+Each project has external CA, metadata, PostgreSQL and sandbox storage. The database fixture also owns the external demo database and private certificate volumes. Treat their contents as private. Do not export or publish them. Inspect labels and container references without opening files.
+
+```sh
+for project in qfgatea qfgateaoff qfgateb qfgated; do
+  docker volume ls -q --filter "label=com.docker.compose.project=$project"
+done
+```
+
+No volumes were removed during Day 19. If the owner later authorizes permanent removal, check each exact volume with `docker volume inspect --format '{{index .Labels "com.docker.compose.project"}}' "$volume"` and `docker ps -a --filter "volume=$volume"`. Confirm the label, intended contents, absence of consumers and retention decision before `docker volume rm "$volume"` for that named volume only. Stop on any mismatch. Never use global pruning for this task.

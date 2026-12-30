@@ -2,6 +2,8 @@
 
 For a complete rehearsal without external accounts use the [private Compose fixture](TESTING.md#prepare-the-demo-stack) and [walkthrough](../evidence/acceptance/OWNER.md). For your own non-production application follow the steps below.
 
+Use one management process. Direct API clients must follow [the inbound policy](SECURITY.md#inbound-management-contract). Keep credentials out of shell history. The browser and CLI send the required local action header.
+
 ## Inspect your PostgreSQL database
 
 1. Prepare a [dedicated reader](DATABASE_INTEGRATION.md#restricted-login-example) with schema usage and table SELECT privileges. From Overview choose **Connect database**, then enter the connection name, host, port, database, credentials, schemas and timeout.
@@ -24,6 +26,10 @@ GET, HEAD, OPTIONS, POST, PUT, PATCH and DELETE work through the dashboard and C
 
 ![Authenticated inventory list benchmark](../evidence/day-15/benchmark-1440.png)
 
+### Rehearse without your own endpoint
+
+Start [the disposable profiles](TESTING.md#prepare-the-demo-stack). Import [OpenAPI YAML](../examples/integration/openapi.yaml) or [Postman JSON](../examples/integration/postman.json). Use the operator-registered `http://api-fixture:9090` base in place of the sample server. Run GET `/ok` for 10 calls, concurrency 1, no warm-ups and expected status 200. Compare `/limited` under the same expectation. Inspect HTTP 429 counts and successful throughput. Check the response mix before diagnosing a bottleneck. Export the sanitized report and stop the disposable profiles after use.
+
 ## Measure inside your application
 
 Follow the [in-process example](RUNTIME.md#independent-host). Only this mode associates requests with individual SQL calls. Browser imports and database grants cannot turn it on.
@@ -32,7 +38,7 @@ Follow the [in-process example](RUNTIME.md#independent-host). Only this mode ass
 
 In **Baselines**, create a candidate from a completed result. Label the workload, dataset, environment and revision. Review and export it. Repeat under comparable conditions, load the baseline, choose the current result and evaluate a budget. Change the public workload ID whenever private inputs or endpoint semantics change. Review baselines before accepting them into CI.
 
-Replay the recorded HTTP comparison offline after CLI setup.
+After [CLI setup](../README.md#cli), run these commands separately from the repository root to replay an offline HTTP comparison.
 
 ```sh
 ./queryflight gate evidence/day-15/baseline.json evidence/day-15/current.json examples/day-15/pass.json
@@ -41,13 +47,11 @@ Replay the recorded HTTP comparison offline after CLI setup.
 
 The first command exits 0. The second deliberately exits 5 because the same p95 exceeds 1 ms. See [budget semantics](PERFORMANCE_BUDGETS.md), [GitHub Actions integration](CI_INTEGRATION.md) and the [working workflow](../.github/workflows/performance.yml).
 
-Run from the repository root after [CLI setup](../README.md#cli). [Exit codes](CLI.md) distinguish success (0), input or access errors (2), unavailable service (3), execution failure (4), policy failure (5), incompatible or insufficient evidence (6) and interruption (130). A completed HTTP run can include errors. Require the gate in branch rules and protect the evaluator, workflow, reference, policy and measured inputs. A contributor who can replace the evaluator or invent a result can defeat an ordinary check. See the [CI trust model](CI_INTEGRATION.md).
-
-## Connection details
+[Exit codes](CLI.md) distinguish success (0), input or access errors (2), unavailable service (3), execution failure (4), policy failure (5), incompatible or insufficient evidence (6) and interruption (130). A completed HTTP run can include errors. Require the gate in branch rules and protect the evaluator, workflow, reference, policy and measured inputs. A contributor who can replace the evaluator or invent a result can defeat an ordinary check. See the [CI trust model](CI_INTEGRATION.md).
 
 Start with [local setup](../README.md#setup). Use one trusted operator and one server process on loopback. Keep Docker networks private. Anyone with access to the management service can use its active permissions. Browser origin checks cannot authenticate local processes or protect an exposed server. Never point the lab at production.
 
-## Choose a starting point
+## Network and workspace boundaries
 
 - **Connect database** opens Database Explorer. Inspect PostgreSQL catalogs and recreate a supported structure in an isolated sandbox. No application changes are needed.
 - **Import APIs** opens API Collections. **Benchmark endpoint** opens the same editor without an import. API-only requests go to the real application. They have no automatic SQL attribution or sandbox isolation.

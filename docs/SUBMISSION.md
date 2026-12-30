@@ -1,0 +1,20 @@
+# Build with Codex · submission preparation
+
+**Private review draft.** The future versioned GitHub release will supply a local Docker workflow. No public hosted service, published release or completed submission exists in this record.
+
+| Required field | Prepared content | Owner check |
+|---|---|---|
+| Project Title | QueryFlight — Local-first API & SQL Performance Lab | Confirm spelling and final title. |
+| GitHub Repository Link | [panda-510/QueryFlight](https://github.com/panda-510/QueryFlight) | Approve public access and ensure the default branch displays the approved README. |
+| Codex Evidence Pack Link | [Evidence landing page on the Day 19 branch](https://github.com/panda-510/QueryFlight/tree/feature/day-19-documentation/evidence) | Review only. After release, use the evidence directory on the verified immutable tag or commit. Validate in a signed-out browser. |
+| Live Project URL or Runnable Release Link | Pending authorized versioned GitHub release | Copy the actual published release permalink only after testing its archive. Do not submit a draft PR, localhost or an invented URL. |
+
+## Runnable release handoff
+
+After separate Day 20 approval, follow the [Git workflow](GIT.md) for the reviewed release commit and proposed v0.1.0. Attach a source archive containing the Compose and Docker files, CLI wrapper with executable permissions, both lockfiles, .env.example, test fixtures, documentation, evidence and approved notices. Exclude local environments, generated secrets, caches, personal material, database volumes and developer logs.
+
+Record the exact commit, version, archive SHA-256, platform, prerequisites and known limits. Verify a fresh extraction with [Setup](../README.md#setup) beginning at private configuration, readiness and seed counts, CLI status, [demo](DEMO.md), expected regression exits and safe shutdown. Verify actual release downloads, license terms and evidence navigation without repository membership. Update [Ship](../evidence/README.md#eight-stages-of-engineering) with the real release evidence. Do not claim cold offline installation.
+
+## Owner decisions
+
+Approve the [license and attribution review](THIRD_PARTY.md), confirm redistribution rights and confidentiality, choose a private security reporting channel and authorize visibility and release actions separately. Review [manual interaction captures](../evidence/INTERACTIONS.md#manual-interaction-capture-list), [PDF](../evidence/QueryFlight-evidence.pdf), [demo](DEMO.md) and [announcement](LAUNCH.md). No post or submission is authorized here.

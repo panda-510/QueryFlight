@@ -26,7 +26,7 @@ Authoritative owner-approved schedule as of 2026-12-25. Day 15 closes feature de
 | 16 | Comprehensive functional and integration testing | Merged in [PR #17](https://github.com/panda-510/QueryFlight/pull/17) at 1e699b5. Owner-approved UI consistency, guided setup, grouped navigation, connection management, persistent workspace and API approvals, integration compatibility and regression verification. See [Day 16](../evidence/day-16/README.md) |
 | 17 | Security review and performance verification | Owner-approved scalable HTTP benchmarking, observability, deterministic request bodies, single-request validation, HTTP method and configuration verification against disposable PostgreSQL, related UX and safety verification. [Measurement record](../evidence/day-17/README.md) |
 | 18 | Docker packaging and installation verification | [Verification record](../evidence/day-18/README.md) — fresh checkout, prepared offline runtime, regression and safety checks, owner-authorized presentation guidance and independent review. Human usability acceptance pending |
-| 19 | Documentation, demonstration and Codex evidence pack | Planned — reconcile supported capabilities, limitations, actual runs and submission links |
+| 19 | Documentation, demonstration and Codex evidence pack | Documentation and evidence prepared for owner review. [Submission fields](SUBMISSION.md) await final public URLs. |
 | 20 | Final acceptance, release and submission | Planned — final acceptance and authorized release/submission within the absolute deadline |
 
 ## Dependencies and scope controls
