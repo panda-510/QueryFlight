@@ -321,3 +321,35 @@ test("Overview separates expired grants from current setup and recovers from una
   await expect(snapshot).toContainText("approved ·");
   await expect(snapshot).toContainText("No saved HTTP measurements");
 });
+
+test("aborted IndexedDB clear warns and still resets preferences", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  const clear = page.getByRole("button", { name: "Clear browser workspace" });
+  await expect(clear).toBeVisible();
+  await page.evaluate(() => {
+    localStorage.setItem("qf.clearTest", "1");
+    sessionStorage.setItem("qf.clearTest", "1");
+    sessionStorage.setItem("other", "1");
+    const original = IDBObjectStore.prototype.clear;
+    IDBObjectStore.prototype.clear = function () {
+      const request = original.call(this);
+      this.transaction.abort();
+      return request;
+    };
+  });
+  page.once("dialog", (d) => d.accept());
+  await clear.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toContainText(
+    "Workspace clearing incomplete",
+  );
+  expect(
+    await page.evaluate(() => [
+      localStorage.getItem("qf.clearTest"),
+      sessionStorage.getItem("qf.clearTest"),
+      sessionStorage.getItem("other"),
+    ]),
+  ).toEqual([null, null, "1"]);
+});

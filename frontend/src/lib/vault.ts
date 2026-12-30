@@ -5,6 +5,7 @@ const encoder = new TextEncoder();
 let db: IDBDatabase;
 let key: CryptoKey;
 let queue = Promise.resolve();
+let clearing = false;
 export let warning = "";
 function failed() {
   warning =
@@ -67,6 +68,7 @@ export function read<T>(name: string, fallback: T): T {
   return (cache.get(name) as T | undefined) ?? fallback;
 }
 export function save(name: string, value: unknown) {
+  if (clearing) return queue;
   if (value === undefined) cache.delete(name);
   else cache.set(name, value);
   queue = queue
@@ -85,14 +87,31 @@ export function save(name: string, value: unknown) {
   return queue;
 }
 export async function clearWorkspace() {
+  if (clearing) return;
+  clearing = true;
   await queue;
+  let incomplete = false;
   try {
     await committed(store().clear().transaction!);
-    for (const storage of [localStorage, sessionStorage])
+    cache.clear();
+  } catch {
+    incomplete = true;
+  }
+  for (const kind of ["localStorage", "sessionStorage"] as const) {
+    try {
+      const storage = window[kind];
       for (const name of Object.keys(storage))
         if (name.startsWith("qf.")) storage.removeItem(name);
-    location.replace("/settings");
-  } catch {
-    failed();
+    } catch {
+      incomplete = true;
+    }
   }
+  if (incomplete) {
+    // Never resume writes with a key whose record may have been erased.
+    warning =
+      "Workspace clearing incomplete. Saving is paused. Close other tabs, clear this site's data in browser settings and reload.";
+    window.dispatchEvent(new Event("workspace-error"));
+    return;
+  }
+  location.replace("/settings");
 }

@@ -453,3 +453,58 @@ def test_grant_restart_revalidation_and_revoke(client, monkeypatch, tmp_path):
     restart()
     assert client.get("targets").json() == {"targets": {}}
     engine.dispose()
+
+
+def test_public_ca_lifetime(client, monkeypatch):
+    service = client.app.state.setup
+    body = dict(
+        name="Demo",
+        host="10.1.2.3",
+        ip="10.1.2.3",
+        port=5432,
+        username="reader",
+        password="unused",
+        database="example",
+        schemas="app",
+        confirm=True,
+        ca="-----BEGIN CERTIFICATE-----\nYQ==\n-----END CERTIFICATE-----",
+    )
+    seen = []
+
+    def verify(self):
+        cert = self.profile.sslrootcert
+        seen.append(cert)
+        assert cert.read_text() == body["ca"]
+        if len(seen) == 1:
+            raise ProfileError("connection_timeout", "Timed out.", 504)
+
+    monkeypatch.setattr(DatabaseProfileManager, "verify", verify)
+
+    def save(**kwargs):
+        return client.post("connections", json={**body, **kwargs})
+
+    assert save(generation=0).status_code == 409
+    assert not seen[0].parent.exists()
+    first = save(generation=0).json()["active"]
+    assert seen[-1].stat().st_mode & 0o077 == 0
+    second = save(generation=1, replace=first).json()["active"]
+    assert not seen[1].exists() and seen[2].exists()
+    with monkeypatch.context() as patch:
+
+        def refuse(*args, **kwargs):
+            raise PermissionError("sensitive path")
+
+        patch.setattr(setup.Path, "unlink", refuse)
+        response = client.post(
+            "connections/remove", json=dict(key=second, generation=2, confirm=True)
+        )
+        assert response.status_code == 409 and "sensitive path" not in response.text
+        assert second in service.profiles
+    response = client.post(
+        "connections/remove",
+        json=dict(key=second, generation=service.status()["generation"], confirm=True),
+    )
+    assert response.is_success and not seen[2].parent.exists()
+    assert save(generation=service.status()["generation"]).is_success
+    service.close()
+    assert not seen[-1].parent.exists()

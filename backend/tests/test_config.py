@@ -22,7 +22,9 @@ def test_liveness_does_not_need_database(tmp_path: Path):
         metadata_path=tmp_path / "metadata.db",
         static_dir=tmp_path / "missing",
     )
-    with TestClient(create_app(settings)) as client:
+    with TestClient(
+        create_app(settings), base_url="http://localhost", headers={"X-QueryFlight": "1"}
+    ) as client:
         assert client.get("/api/health/live").json() == {"status": "ok"}
         assert client.get("/api/no-such-route").status_code == 404
 
@@ -35,7 +37,9 @@ def test_frontend_routes_do_not_mask_api_errors(tmp_path: Path):
         metadata_path=tmp_path / "metadata.db",
         static_dir=tmp_path,
     )
-    with TestClient(create_app(settings)) as client:
+    with TestClient(
+        create_app(settings), base_url="http://localhost", headers={"X-QueryFlight": "1"}
+    ) as client:
         assert "test frontend" in client.get("/traces").text
         assert client.get("/api/unknown").status_code == 404
         assert client.get("/assets/missing.js").status_code == 404
@@ -48,7 +52,9 @@ def test_api_docs_use_only_local_assets(tmp_path: Path):
         metadata_path=tmp_path / "metadata.db",
         docs_dir=tmp_path,
     )
-    with TestClient(create_app(settings)) as client:
+    with TestClient(
+        create_app(settings), base_url="http://localhost", headers={"X-QueryFlight": "1"}
+    ) as client:
         response = client.get("/docs")
         assert response.status_code == 200
         assert 'src="/docs-assets/swagger-ui-bundle.js"' in response.text
@@ -77,7 +83,7 @@ def test_missing_page_only_serves_html_for_unmatched_document_get(tmp_path):
     def matched():
         raise HTTPException(404, "owned by endpoint", headers={"X-Owner": "test"})
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost", headers={"X-QueryFlight": "1"}) as client:
         headers = {"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"}
         for path in ["/missing", "/nested/lost/?page=1"]:
             result = client.get(path, headers=headers)

@@ -66,7 +66,7 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     ...init,
     cache: "no-store",
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: { "X-QueryFlight": "1", "Content-Type": "application/json", ...init?.headers },
   });
   const result = (await response.json().catch(() => null)) as
     | (T & { message?: string })

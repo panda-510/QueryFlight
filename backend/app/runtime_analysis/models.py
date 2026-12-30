@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.instrumentation.models import SourceLocation
+from ..instrumentation.models import SourceLocation
 
 
 class DetectionConfig(BaseModel):

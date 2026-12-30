@@ -1,5 +1,7 @@
 # Test an index on synthetic data
 
+Direct API callers must use [local action headers](SECURITY.md#inbound-management-contract), including `X-QueryFlight: 1` for POST and DELETE. The dashboard supplies them.
+
 Use the local [sandbox setup](DATABASE_SANDBOX.md) and [data generator](SYNTHETIC_DATA.md). Keep the unauthenticated dashboard on loopback and use one application process.
 
 1. Start a fresh local database-demo fixture with the documented environment. Verify and connect the external demo profile in Database Explorer.

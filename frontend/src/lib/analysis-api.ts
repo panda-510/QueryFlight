@@ -63,7 +63,7 @@ export async function analyzeSql(
 ): Promise<Analysis> {
   const response = await fetch("/api/analysis/sql", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "X-QueryFlight": "1", "Content-Type": "application/json" },
     body: JSON.stringify({ sql }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
   });

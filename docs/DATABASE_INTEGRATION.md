@@ -1,5 +1,9 @@
 # Database-only PostgreSQL integration
 
+Use PostgreSQL 12+ with one stable IPv4 answer. The disposable Compose check exercised PostgreSQL 17.12 via `external-db` and a matching CA. Use a DNS-compatible alias such as `my-app-db` instead of underscores. In Docker, localhost is the container. A host gateway or remote development host requires a reachable interface, a certificate matching the exact name, and trusted CA with verify-full. A public CA certificate is sufficient for private trust. Never upload a private key. Arbitrary remote networks are unverified.
+
+Use a standalone role without inherited memberships. Check effective PUBLIC grants and column-level write grants as well as table privileges. If PUBLIC can create objects, ask the database owner for a separate restricted development schema. Never change a shared installation to pass a check. Metadata visibility does not imply eligibility. External plans and sandbox recreation reject partition and inheritance families. Use ordinary, independent test tables. Name SQL ordering and grouping columns explicitly. Unsupported JSONB, arrays, enums, CHECKs, GIN, INCLUDE and partial referential actions must not be stripped from a real schema to simulate compatibility.
+
 Start with [Connect database](EXTERNAL_INTEGRATION.md#connect-postgresql) for browser setup. The original environment profile remains optional. It works without changes to the target application's source and does not provide HTTP-to-SQL attribution, ORM source tracing or runtime N+1 detection. The managed synthetic shop and Day 1–6 workflows remain available separately.
 
 ## Supported profile

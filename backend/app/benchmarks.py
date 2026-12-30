@@ -3,7 +3,6 @@
 import asyncio
 import math
 import platform
-import re
 import time
 from collections import Counter
 from contextlib import AsyncExitStack
@@ -28,6 +27,7 @@ from app.http_target import (
     authorize,
     check,
 )
+from app.local_policy import rejection
 from app.regression import HTTP_METHOD, LARGE_METHOD
 
 SEQUENCE_BYTES = SEQUENCE.encode("ascii")
@@ -492,25 +492,17 @@ class LocalRoute(APIRoute):
         handler = super().get_route_handler()
 
         async def handle(request):
-            host = request.headers.get("host", "")
-            origin = request.headers.get("origin")
-
             def failure(message, status):
                 return JSONResponse(
                     {"message": message}, status_code=status, headers={"Cache-Control": "no-store"}
                 )
 
-            if (
-                not re.fullmatch(r"(localhost|127\.0\.0\.1|\[::1\])(:[0-9]{1,5})?", host)
-                or (origin and origin != f"{request.url.scheme}://{host}")
-                or request.headers.get("sec-fetch-site", "same-origin")
-                not in ("same-origin", "none")
-            ):
-                return failure("Use the local QueryFlight origin.", 403)
+            # These routers are also mounted independently in integration hosts.
+            issue = rejection(request.scope)
+            if issue:
+                return failure(issue[1], issue[0])
             if request.method == "POST":
                 length = request.headers.get("content-length", "")
-                if request.headers.get("x-queryflight") != "1":
-                    return failure("Local action header required.", 403)
                 if (
                     not length.isdecimal()
                     or len(length) > len(str(self.max_bytes))
@@ -518,11 +510,6 @@ class LocalRoute(APIRoute):
                     or "transfer-encoding" in request.headers
                 ):
                     return failure(f"Use fixed JSON up to {self.max_bytes // 1024} KiB.", 413)
-                if (
-                    int(length)
-                    and request.headers.get("content-type", "").split(";")[0] != "application/json"
-                ):
-                    return failure("Use JSON.", 415)
             try:
                 response = await handler(request)
                 response.headers["Cache-Control"] = "no-store"

@@ -142,3 +142,7 @@ The ten-worker local million-attempt run included 95 timeouts at a five-second t
 - Server catalog shape recognition is conservative. A valid default can still be unsupported. Identity sequences are fresh and recognized timestamp and constant defaults are omitted.
 - Schema and plan results are snapshots. After a profile change in another tab, refresh the Analyzer. A rejected stale request now clears the old profile and results.
 - QueryFlight is a local, single-user tool. Browser QA uses Chromium desktop and mobile emulation. Human acceptance, cross-browser compatibility and a cold offline install are unverified.
+
+## Final hardening observations
+
+See the [release matrix](../evidence/final-hardening/README.md) for verified restrictions. Plan and sandbox users need ordinary tables without inheritance. Quoted runtime groups are scoped to one process. Browser workspace cleanup failures pause saving. Abrupt native termination can leave a temporary CA directory. A mobile budget-focus assertion failed once during concurrent verification, then passed three isolated repeats and two full suites. No cause established. The existing Vite chunk advisory remains open.

@@ -12,7 +12,7 @@ from typing import Annotated, Literal
 from urllib.parse import quote, urlsplit
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 METHODS = ("GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE")
 SEQUENCE = "{{qf:sequence}}"
@@ -62,6 +62,13 @@ BLOCKED = {
 }
 
 
+def allowed_header(name: str) -> bool:
+    key = name.lower()
+    return key not in BLOCKED and not key.startswith(
+        ("proxy-", "sec-", "x-forwarded", "x-original", "x-rewrite")
+    )
+
+
 class Invalid(Exception):
     pass
 
@@ -98,6 +105,11 @@ class Endpoint(Input):
     )
     timeout: float = Field(default=5, ge=0.05, le=30)
     expected: list[int] = Field(default_factory=lambda: [200], min_length=1, max_length=32)
+
+    @field_validator("content_type", mode="before")
+    @classmethod
+    def normalize_media(cls, value):
+        return value.lower() if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def statuses(self):
@@ -199,9 +211,7 @@ def inputs(e):
     for key, value in e.headers.items():
         k = key.lower()
         check(
-            k not in headers
-            and k not in BLOCKED
-            and not k.startswith(("proxy-", "sec-", "x-forwarded", "x-original", "x-rewrite")),
+            k not in headers and allowed_header(k),
             "Remove duplicate, routing or reserved headers.",
         )
         headers[k] = value
@@ -241,11 +251,7 @@ def inputs(e):
             else:
                 k = a.key.lower()
                 check(
-                    k not in BLOCKED
-                    and k not in headers
-                    and not k.startswith(
-                        ("proxy-", "sec-", "x-forwarded", "x-original", "x-rewrite")
-                    ),
+                    allowed_header(k) and k not in headers,
                     "Reserved API key header.",
                 )
                 headers[k] = a.value
@@ -283,9 +289,15 @@ def inputs(e):
 
 def operator_targets() -> dict[str, str]:
     try:
-        return dict(
-            pair.split("=", 1) for pair in os.getenv("QF_API_TARGETS", "").split(",") if pair
-        )
+        targets = {}
+        for pair in os.getenv("QF_API_TARGETS", "").split(","):
+            if pair.strip():
+                origin, pin = (part.strip() for part in pair.split("=", 1))
+                check(
+                    origin and pin and origin not in targets, "Check operator target configuration."
+                )
+                targets[origin] = pin
+        return targets
     except ValueError:
         raise Invalid("Check operator target configuration.") from None
 

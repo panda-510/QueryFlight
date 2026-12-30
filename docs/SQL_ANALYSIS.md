@@ -1,5 +1,7 @@
 # Static PostgreSQL SQL analysis
 
+Direct API callers must use [local action headers](SECURITY.md#inbound-management-contract), including `X-QueryFlight: 1` for POST and DELETE. The dashboard supplies them.
+
 Day 2 adds a database-independent static analyzer. It parses supplied SQL without executing it, connecting to a target, running EXPLAIN, saving query history or calling external services. Use synthetic examples; the response contains submitted literals in AST fragments and is not a redaction service. Local Compose binds only to loopback.
 
 ## Execution flow and boundaries

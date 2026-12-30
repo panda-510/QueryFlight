@@ -160,10 +160,22 @@ class Setup:
         self.attempts.append(now)
 
     def close(self):
-        self.manager.select(self.original)
-        self.profiles.clear()
-        if self.directory:
-            self.directory.cleanup()
+        try:
+            self.manager.select(self.original)
+        finally:
+            self.profiles.clear()
+            if self.directory:
+                self.directory.cleanup()
+                self.directory = None
+
+    def _discard_ca(self, cert):
+        try:
+            cert.unlink(missing_ok=True)
+            if self.directory and not any(cert.parent.iterdir()):
+                self.directory.cleanup()
+                self.directory = None
+        except OSError:
+            raise Invalid("Temporary CA cleanup failed. Refresh connections and retry.") from None
 
     def status(self):
         return dict(
@@ -193,9 +205,10 @@ class Setup:
         )
 
     def remove(self, key):
-        old = self.profiles.pop(key)
+        old = self.profiles[key]
         if old.sslrootcert and old.sslrootcert.is_absolute():
-            old.sslrootcert.unlink(missing_ok=True)
+            self._discard_ca(old.sslrootcert)
+        del self.profiles[key]
 
     async def save(self, b):
         check(
@@ -233,9 +246,12 @@ class Setup:
             )
             if not self.directory:
                 self.directory = tempfile.TemporaryDirectory()
-            cert = Path(self.directory.name) / key
-            cert.write_text(b.ca)
         try:
+            if b.ca:
+                fd, path = tempfile.mkstemp(dir=self.directory.name)
+                cert = Path(path)
+                with os.fdopen(fd, "w") as out:
+                    out.write(b.ca)
             profile = ExternalDatabaseProfile(
                 **b.model_dump(exclude={"ca", "ip", "confirm", "replace", "generation"}),
                 sslrootcert=cert,
@@ -244,15 +260,14 @@ class Setup:
             if not cert and b.sslmode == "verify-full":
                 profile.sslrootcert = Path("system")
             await run_in_threadpool(DatabaseProfileManager(profile).verify)
-        except BaseException:
-            if cert:
-                cert.unlink(missing_ok=True)
-            raise
-        self.manager.select(profile)
-        self.profiles[key] = profile
-        self.active = key
-        if b.replace:
-            self.remove(b.replace)
+            if b.replace:
+                self.remove(b.replace)
+            self.manager.select(profile)
+            self.profiles[key] = profile
+            self.active = key
+        finally:
+            if cert and key not in self.profiles:
+                self._discard_ca(cert)
 
 
 @contextmanager
@@ -475,6 +490,7 @@ async def preview(body: Document, request: Request):
                 sys.executable,
                 "-m",
                 "app.import_document",
+                cwd=Path(__file__).resolve().parents[1],
                 env={"PYTHONDONTWRITEBYTECODE": "1"},
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,

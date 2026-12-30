@@ -162,3 +162,7 @@ Branch feature/day-18-verification branched from the then-unmerged [PR #18](http
 ## Pre-release hardening
 
 Day 18 merged at ffb147b. [QA and defect register](RELEASE_QA.md) tracks a separate candidate on feature/pre-release-hardening. Day 19 packaging remains pending. The Day 15 freeze and Day 20 deadline remain unchanged.
+
+## Final release hardening · owner-directed corrections
+
+Separate branch from the PR 21 merge. Verified HTTP boundaries, PostgreSQL eligibility, import behavior, independent instrumentation and resource cleanup. [Acceptance evidence](../evidence/final-hardening/README.md) records failed attempts, scope and measurements. No feature milestone, release or merge is implied.

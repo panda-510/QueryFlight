@@ -239,3 +239,65 @@ def test_literals_reclassified_by_parser_are_sanitized(sql):
     result = normalizer.normalize(sql)
     assert "private-field" not in str(result) + str(normalizer._cache)
     assert result[0] is not None
+
+
+def test_quoted_shape_separation_and_omission():
+    normalizer = SQLNormalizer()
+    a = normalizer.normalize('SELECT id FROM "private_one" WHERE id = 1')
+    b = normalizer.normalize('SELECT id FROM "private_two" WHERE id = 1')
+    assert a[0] == b[0] and a[1] and b[1] and a[1] != b[1]
+    assert a == SQLNormalizer().normalize('SELECT id FROM "private_one" WHERE id = 2')
+    assert "private_" not in repr((a, b, normalizer._cache))
+    assert normalizer.normalize("SHOW search_path") == (None, None, None)
+
+
+def test_canonical_source_frame_selection(tmp_path):
+    root = tmp_path / "src"
+    root.mkdir()
+    alias = tmp_path / "alias"
+    alias.symlink_to(root)
+    (root / "escape").symlink_to(tmp_path)
+    runtime = Instrumentation(MemoryCollector(), source_root=alias)
+
+    def inspect(path):
+        return eval(compile("runtime._source()", str(path), "eval"), {"runtime": runtime})
+
+    assert inspect(alias / "caller.py").file == "caller.py"
+    assert inspect(root / "escape" / "external.py") is None
+    assert inspect(root / ".venv" / "lib" / "module.py") is None
+    assert inspect(root / "lib" / "site-packages" / "module.py") is None
+
+
+def test_host_app_package_is_independent(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    (tmp_path / "backend").symlink_to(Path(__file__).resolve().parents[1])
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app/__init__.py").write_text("host = True")
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import app; from backend.app.instrumentation import Instrumentation; "
+            "from backend.app.runtime_analysis import analyze; assert app.host",
+        ],
+        cwd=tmp_path,
+        env={"PYTHONDONTWRITEBYTECODE": "1"},
+        check=True,
+    )
+
+
+def test_document_worker_uses_own_package(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from app.onboarding import Document, preview
+
+    monkeypatch.chdir(tmp_path)
+    setup = SimpleNamespace(lock=asyncio.Lock(), limit=lambda: None)
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(setup=setup)))
+    body = Document(
+        text='{"openapi":"3.0.0","info":{"title":"demo","version":"1"},"paths":{"/ok":{"get":{}}}}'
+    )
+    assert "/ok" in str(asyncio.run(preview(body, request)))

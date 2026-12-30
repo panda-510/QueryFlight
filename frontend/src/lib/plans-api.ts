@@ -68,7 +68,7 @@ export async function requestPlan(
   const response = await fetch("/api/plans/explain", {
     method: "POST",
     headers: {
-      "Content-Type": "application/json",
+      "X-QueryFlight": "1", "Content-Type": "application/json",
       ...(database === "external" ? { "X-Profile-Generation": String(generation) } : {}),
     },
     body: JSON.stringify({ sql, database }),
