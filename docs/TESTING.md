@@ -146,6 +146,55 @@ For prepared offline verification, build the app image in advance and have postg
 
 Use a separate browser project for the database-demo and api-demo profiles. Run the complete Playwright suite in a disposable source copy because screenshot tests write milestone-specific paths. Exercise all routes with QF_CAPTURE_UI=1. Compare desktop and mobile output before preserving selected screenshots. Use the [participant protocol](USABILITY_ACCEPTANCE.md) separately.
 
+## Prepare the demo stack
+
+Use a second, fresh clone with the [setup prerequisites](../README.md#setup) plus uv. Skip the basic .env and startup blocks. In the repository root with **no** existing .env, use this version of the CI generator with exclusive file creation. Use a new project name, free ports and no inherited configuration overrides. Stop on any error.
+
+```sh
+(
+  umask 077
+python3 - <<'PY'
+import secrets
+from pathlib import Path
+
+values = {
+    "QF_API_TARGETS": "http://api-fixture:9090=fixture",
+    "POSTGRES_PASSWORD": secrets.token_urlsafe(32),
+    "PLAN_DB_PASSWORD": secrets.token_urlsafe(32),
+    "SANDBOX_ADMIN_PASSWORD": secrets.token_urlsafe(32),
+    "SANDBOX_INSTANCE_TOKEN": secrets.token_urlsafe(32),
+    "EXTERNAL_FIXTURE_OWNER_PASSWORD": secrets.token_urlsafe(32),
+    "EXTERNAL_DATABASE__NAME": "Existing application dev",
+    "EXTERNAL_DATABASE__ENVIRONMENT": "development",
+    "EXTERNAL_DATABASE__HOST": "external-db",
+    "EXTERNAL_DATABASE__PORT": "5432",
+    "EXTERNAL_DATABASE__DATABASE": "queryflight_external",
+    "EXTERNAL_DATABASE__USERNAME": "queryflight_reader",
+    "EXTERNAL_DATABASE__PASSWORD": secrets.token_urlsafe(32),
+    "EXTERNAL_DATABASE__SCHEMAS": "app",
+    "EXTERNAL_DATABASE__ALLOW_ESTIMATED_PLANS": "true",
+    "EXTERNAL_DATABASE__SSLMODE": "verify-full",
+    "EXTERNAL_DATABASE__SSLROOTCERT": "/run/external-ca/server.crt",
+}
+with Path(".env").open("x") as out:
+    for key, value in values.items():
+        print(f"{key}={value}", file=out)
+PY
+)
+```
+
+Then start both disposable profiles. Keep this shell for the session.
+
+```sh
+export COMPOSE_PROJECT_NAME=qfownercheck APP_PORT=8088 POSTGRES_PORT=5588
+export QF_SERVICE=http://127.0.0.1:8088
+docker compose --profile database-demo --profile api-demo up --build --wait --wait-timeout 180
+(cd backend && uv sync --frozen)
+./queryflight --json status
+```
+
+Open [the temporary installation](http://127.0.0.1:8088) in a fresh browser profile. Follow the [walkthrough](../evidence/acceptance/OWNER.md) from step 2. Use `docker compose --profile database-demo --profile api-demo down` in this project after deleting the sandbox. Volumes remain. Keep the private .env with them. The browser test suite below uses separate default ports and a different project.
+
 ## Disposable commerce acceptance
 
 Use a **fresh** project with a distinct Compose project name and private fixture secrets. The normal README configuration alone will not initialize external-db. In a disposable checkout with no .env file, use the Python block in the “Create ephemeral local configuration” step of [Compose browser CI](../.github/workflows/ci.yml) under umask 077. This supplies separate random fixture owner and reader passwords, the app schema, external-db host, verify-full CA path, explicit fixture planning permission and HTTP fixture registration. Never point these tests at an existing project.

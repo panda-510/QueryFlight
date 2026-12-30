@@ -2,6 +2,37 @@
 
 Historical Day 3 foundation: an opt-in, local SQLAlchemy/PostgreSQL instrumentation module. Existing Day 1/2 application routes and frontend remain unchanged. At that milestone there was no Request Explorer or trace retrieval API. Day 4 now mounts this demo in the dashboard process and reads a shared collector; see [REQUEST_EXPLORER.md](REQUEST_EXPLORER.md). Later milestones added [N+1 observations](RUNTIME_INTELLIGENCE.md) and separately authorized [estimated plans](EXECUTION_PLANS.md). Trace storage remains in memory.
 
+## Independent host
+
+Use a disposable, authorized development FastAPI process with a synchronous SQLAlchemy 2 PostgreSQL engine. Sync the [locked environment](../README.md#cli). In a separate test harness place the following in `trace_demo.py` at the checkout root and replace the host import with your application module. Avoid a conflicting top-level `app` package. Run `PYTHONPATH="$PWD/backend" backend/.venv/bin/python trace_demo.py` from the root. Keep database configuration in the host's verified private configuration. Use one worker and known side-effect-free test routes only.
+
+```python
+from fastapi.testclient import TestClient
+from app.instrumentation import Instrumentation, MemoryCollector, TraceMiddleware
+from app.runtime_analysis import analyze
+from my_service import api, engine  # host FastAPI object and its existing engine
+
+collector = MemoryCollector(capacity=100)
+adapter = Instrumentation(collector, max_active=100, max_queries=100)
+api.add_middleware(TraceMiddleware, instrumentation=adapter)
+adapter.attach(engine)
+try:
+    with TestClient(api) as client:
+        # Substitute two equivalent routes over a fixed synthetic dataset.
+        lazy = client.get("/orders/lazy")
+        eager = client.get("/orders/eager")
+        lazy.raise_for_status()
+        eager.raise_for_status()
+        assert lazy.json() == eager.json()
+        for trace in collector.snapshot():
+            assert not trace.dropped_queries
+            print(len(trace.queries), [f.rule_id for f in analyze(trace).findings])
+finally:
+    adapter.detach(engine)
+```
+
+Attach once before the first request. If the host creates or disposes the engine in lifespan, use the lifespan pattern below instead. Inspect each trace's ordered `queries` locally. Compare list-plus-child lookups with eager loading over the same records. QFR001 indicates a possible N+1 pattern. Check the calling code and result equality. The [independent run](../evidence/acceptance/c.md) used a shared collector with a trusted reader. A separately running dashboard cannot ingest these traces. Use [the built-in comparison](REQUEST_EXPLORER.md) for a ready-made UI example.
+
 ## Integration
 
 ```python

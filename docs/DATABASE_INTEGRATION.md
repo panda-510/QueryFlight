@@ -48,6 +48,8 @@ GRANT USAGE ON SCHEMA app TO queryflight_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA app TO queryflight_reader;
 ```
 
+In an authorized development database use `\password queryflight_reader` in psql to set the password interactively. Grant only the intended relations in shared schemas. Check effective PUBLIC privileges with the database owner before testing. Never edit source defaults for sandbox compatibility.
+
 The role must not inherit any other roles. QueryFlight verifies its connected database, PostgreSQL version, effective read-only session, role privileges, memberships, schema grants and relation grants before enabling operations. It fails closed if a required property cannot be verified. The exact grants needed may vary with the target's schema ownership and default privileges; QueryFlight will not modify them.
 
 ## Explore and analyze

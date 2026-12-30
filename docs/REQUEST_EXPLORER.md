@@ -1,10 +1,10 @@
-# Request Explorer — Day 4
+# Request Explorer
 
-Request Explorer is a read-only view of actual completed HTTP traces and their recorded SQL cursor events. It reuses Day 3 instrumentation and the Day 2 Analyzer. It does not execute SQL, detect N+1, provide a benchmark runner or collect production traffic.
+Request Explorer is a read-only view of actual completed HTTP traces and their recorded SQL cursor events. It reuses Day 3 instrumentation and the Day 2 Analyzer. Detail views include [runtime findings](RUNTIME_INTELLIGENCE.md) for possible N+1, repeated fingerprints and slow SQL. Choose Compare lazy and eager loading for a measured comparison. Trace retrieval executes no workload SQL.
 
 ## Guided local demonstration
 
-Start the environment using the existing README setup (`docker compose up --build --wait --wait-timeout 180`). Open the dashboard, choose **Explore runtime demo**, then **Generate demo traffic**. The browser performs exactly three sequential predefined local GET requests: healthy, multiple queries and intentional failure. The action disables itself while running, has a 15-second timeout per request, stops on an unexpected response and reports partial failures. It accepts no user-supplied URL or SQL. It is a bounded demonstration, not a workload runner or rate-limit system.
+Start the environment using the existing README setup (`docker compose up --build --wait --wait-timeout 180`). Open the dashboard, choose **Explore demo**, then **Generate demo traffic**. The browser performs exactly three sequential predefined local GET requests: healthy, multiple queries and intentional failure. The action disables itself while running, has a 15-second timeout per request, stops on an unexpected response and reports partial failures. It accepts no user-supplied URL or SQL. It is a bounded demonstration, not a workload runner or rate-limit system.
 
 Select a request to inspect HTTP duration, recorded query count, cumulative SQL duration, completion and ordered SQL events. Expand a query to inspect/copy its sanitized representation, fingerprint and available source location. **Open in SQL Analyzer** transfers only sanitized SQL in browser navigation state; analysis remains user-triggered and parser-only. Unsupported sanitized placeholders may produce a clear parser error; original values are never reconstructed. No extra terminal interaction is needed after startup.
 
@@ -61,7 +61,7 @@ Day 3 redaction remains unchanged: no parameters, headers, cookies, response bod
 
 React text rendering and the read-only CodeMirror viewer treat SQL/metadata as untrusted text. SQL is displayed without another rewriting/formatting pass. Long statements scroll/wrap inside expandable inspection; only opened queries mount syntax editors. Copy reports success or clipboard failure. Analyzer handoff never restores literals, automatically runs SQL or equates static findings with measured performance.
 
-List/detail loads use timeouts and cancellation; obsolete responses cannot overwrite a new selection. Search/filter submission, pagination and manual refresh avoid polling. Loading, empty, no matches, API failure and evicted detail states are explicit. Existing light-theme tokens/components and keyboard focus are reused; no dark theme has been introduced.
+List/detail loads use timeouts and cancellation; obsolete responses cannot overwrite a new selection. Search/filter submission, pagination and manual refresh avoid polling. Loading, empty, no matches, API failure and evicted detail states are explicit. Both themes share tokens and keyboard focus styling.
 
 ## Key files and verification
 

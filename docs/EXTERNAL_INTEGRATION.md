@@ -1,5 +1,50 @@
 # Connect a development application
 
+For a complete rehearsal without external accounts use the [private Compose fixture](TESTING.md#prepare-the-demo-stack) and [walkthrough](../evidence/acceptance/OWNER.md). For your own non-production application follow the steps below.
+
+## Inspect your PostgreSQL database
+
+1. Prepare a [dedicated reader](DATABASE_INTEGRATION.md#restricted-login-example) with schema usage and table SELECT privileges. From Overview choose **Connect database**, then enter the connection name, host, port, database, credentials, schemas and timeout.
+2. Use verified TLS with a matching hostname. Supply the public CA certificate if needed. Inspect and confirm the resolved IP, choose **Test and save**, then **Connect**. Re-enter credentials on replacement or restart. Disconnect closes the pool. Remove the profile to release its saved credentials.
+3. Select the external context in SQL Analyzer. Review [schema findings](DATABASE_INTEGRATION.md) and optionally authorize [estimated plans](EXECUTION_PLANS.md). Estimated costs are planner units. They do not measure elapsed time.
+4. In [Performance Lab](DATABASE_SANDBOX.md), select supported tables and their parents. Review omitted defaults in the compatibility preview and create an empty sandbox. Owned serials use fresh local identities. [Generate synthetic data](SYNTHETIC_DATA.md) using explicit row counts and a seed.
+5. Compare the same SELECT before and after a temporary [index](INDEX_EXPERIMENTS.md). Check execution samples, plans, build cost and rollback. [Scale Lab](SCALABILITY_SIMULATION.md) compares dataset sizes. Delete the sandbox when finished.
+
+## Benchmark an API
+
+1. Run a dedicated test instance with isolated data, payments, mail and webhooks. Open **Import APIs**, enter its exact HTTP(S) origin, inspect the address and confirm. The grant covers all supported routes and methods on that origin. Revoke it when finished.
+2. Preview a direct Swagger/OpenAPI document or upload JSON, YAML or a Postman collection. Review unsupported operations, select endpoints, set a base URL and assign a public workload ID. [Supported subsets and examples](API_IMPORT.md) cover Swagger 2.0, OpenAPI 3.0/3.1 and Postman v2 collections.
+3. Alternatively, choose **Benchmark endpoint** and enter the method and URL manually. Supply runtime variables, headers, expected statuses and any body. Choose no auth, Basic, bearer or an API key. Prefer verified HTTPS and header-based keys. Obtain tokens separately.
+4. Choose a preset or set requests, concurrency, rate, warm-ups and timeouts. Validate the preview. Confirm writes and any workload totaling at least 1,000 calls explicitly. Start one endpoint at a time and export the result. Cancellation cannot undo completed writes.
+5. Read p95 and p99 alongside failures and sample count. With 50 requests, nearest-rank p99 is the slowest observation. A small local run cannot establish production reliability.
+
+The [HTTP benchmark](API_BENCHMARKING.md#choosing-a-workload) accepts up to **1,000,000 total requests including warm-ups** with up to 50 workers. Use **Single request** for a first live call. Only increase the workload on a service approved for that volume. Check goodput alongside total throughput. HTTP 429 responses count as failures even when they arrive quickly. Large trials use approximate percentiles. A single worker completed 1,000,000 loopback calls in 378.355 seconds with all receipts independently counted. Two early concurrent trials included timeouts. After isolating worker connections, ten workers completed all 1,000,000 calls in 269.048 measured seconds at the original five-second timeout. These results apply only to the local two-byte fixture. See the [controlled loopback measurements and resource limits](../evidence/day-17/README.md).
+
+GET, HEAD, OPTIONS, POST, PUT, PATCH and DELETE work through the dashboard and CLI workload files. For a disposable write target, try a JSON body such as `{"label":"fixture-{{qf:sequence}}"}`. Each attempt receives its own number. The [request guide](API_BENCHMARKING.md#validate-one-request) covers body formats, parameters and credentials. See [independent PostgreSQL CRUD verification](../evidence/day-17/HTTP.md).
+
+![Authenticated inventory list benchmark](../evidence/day-15/benchmark-1440.png)
+
+## Measure inside your application
+
+Follow the [in-process example](RUNTIME.md#independent-host). Only this mode associates requests with individual SQL calls. Browser imports and database grants cannot turn it on.
+
+## Protect the result
+
+In **Baselines**, create a candidate from a completed result. Label the workload, dataset, environment and revision. Review and export it. Repeat under comparable conditions, load the baseline, choose the current result and evaluate a budget. Change the public workload ID whenever private inputs or endpoint semantics change. Review baselines before accepting them into CI.
+
+Replay the recorded HTTP comparison offline after CLI setup.
+
+```sh
+./queryflight gate evidence/day-15/baseline.json evidence/day-15/current.json examples/day-15/pass.json
+./queryflight gate evidence/day-15/baseline.json evidence/day-15/current.json examples/day-15/fail.json
+```
+
+The first command exits 0. The second deliberately exits 5 because the same p95 exceeds 1 ms. See [budget semantics](PERFORMANCE_BUDGETS.md), [GitHub Actions integration](CI_INTEGRATION.md) and the [working workflow](../.github/workflows/performance.yml).
+
+Run from the repository root after [CLI setup](../README.md#cli). [Exit codes](CLI.md) distinguish success (0), input or access errors (2), unavailable service (3), execution failure (4), policy failure (5), incompatible or insufficient evidence (6) and interruption (130). A completed HTTP run can include errors. Require the gate in branch rules and protect the evaluator, workflow, reference, policy and measured inputs. A contributor who can replace the evaluator or invent a result can defeat an ordinary check. See the [CI trust model](CI_INTEGRATION.md).
+
+## Connection details
+
 Start with [local setup](../README.md#setup). Use one trusted operator and one server process on loopback. Keep Docker networks private. Anyone with access to the management service can use its active permissions. Browser origin checks cannot authenticate local processes or protect an exposed server. Never point the lab at production.
 
 ## Choose a starting point

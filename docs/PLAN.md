@@ -1,5 +1,7 @@
 # Strict 20-day roadmap
 
+**Day 19 checkpoint** · The owner accepted the [preparation audit](../evidence/acceptance/README.md). Documentation and adoption preparation only. Day 15 remains the feature freeze. Day 20 remains pending and the absolute deadline.
+
 Authoritative owner-approved schedule as of 2026-12-25. Day 15 closes feature development. Five release milestones remain after the freeze. QueryFlight must be completed, tested, documented, packaged and submitted within these 20 days. **Day 15 is the final feature freeze. Day 20 is the absolute internal release and submission deadline.** There is no additional buffer or deadline extension. Day numbers are project milestones; no calendar start date is inferred.
 
 ## Authoritative daily milestones
