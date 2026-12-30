@@ -6,7 +6,7 @@
 |---|---|---|
 | Project Title | QueryFlight — Local-first API & SQL Performance Lab | Confirm spelling and final title. |
 | GitHub Repository Link | [panda-510/QueryFlight](https://github.com/panda-510/QueryFlight) | Approve public access and ensure the default branch displays the approved README. |
-| Codex Evidence Pack Link | [Evidence landing page on the Day 19 branch](https://github.com/panda-510/QueryFlight/tree/feature/day-19-documentation/evidence) | Review only. After release, use the evidence directory on the verified immutable tag or commit. Validate in a signed-out browser. |
+| Codex Evidence Pack Link | [Evidence landing page on the reviewed documentation snapshot](https://github.com/panda-510/QueryFlight/tree/9a3905e156255a705ebb0342e445855ecc8a2cd6/evidence) | Review only. After release, use the evidence directory on the verified immutable tag or commit. Validate in a signed-out browser. |
 | Live Project URL or Runnable Release Link | Pending authorized versioned GitHub release | Copy the actual published release permalink only after testing its archive. Do not submit a draft PR, localhost or an invented URL. |
 
 ## Runnable release handoff
