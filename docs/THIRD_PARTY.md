@@ -1,8 +1,8 @@
-# Licensing review for the owner
+# QueryFlight licensing and third-party notices
 
-**Pending decision.** No project license has been granted here. The repository was private at inspection. Before inviting public reuse, confirm authorship, employer permissions, customer confidentiality, screenshot rights and contributor consent. A scan cannot establish title. See [GitHub licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
+Aditya Panda confirmed the rights to distribute the original work and approved [Apache License 2.0](../LICENSE) for QueryFlight. See [NOTICE](../NOTICE). The project license covers original code, documentation and presentation material. Third-party components retain their own copyright and license terms.
 
-Consider [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) for broad commercial adoption with an express contributor patent grant (`3) and established redistribution and notice terms (`4). [MIT](https://opensource.org/license/mit) is a shorter alternative. The owner must decide, identify the copyright holder and authorize any project license file. This is a packaging checklist, not legal clearance.
+Preserve required notices and attribution when distributing the source or presentation. The [upstream license](https://www.apache.org/licenses/LICENSE-2.0) describes redistribution in section 4. This inventory covers the reviewed source candidate. It does not clear prebuilt container images or separately bundled third-party binaries.
 
 ## Scope of the inventory
 

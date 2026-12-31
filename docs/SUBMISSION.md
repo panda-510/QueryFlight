@@ -17,4 +17,4 @@ Record the exact commit, version, archive SHA-256, platform, prerequisites and k
 
 ## Owner decisions
 
-Approve the [license and attribution review](THIRD_PARTY.md), confirm redistribution rights and confidentiality, choose a private security reporting channel and authorize visibility and release actions separately. Review [manual interaction captures](../evidence/INTERACTIONS.md#manual-interaction-capture-list), [PDF](../evidence/QueryFlight-evidence.pdf), [demo](DEMO.md) and [announcement](LAUNCH.md). No post or submission is authorized here.
+The owner approved [Apache 2.0 and attribution](THIRD_PARTY.md) and confirmed redistribution rights. Before publication, check confidentiality, choose a private security reporting channel and authorize visibility and release actions separately. Review [manual interaction captures](../evidence/INTERACTIONS.md#manual-interaction-capture-list), [PDF](../evidence/flight-recorder/QueryFlight.pdf), [demo](DEMO.md) and [announcement](LAUNCH.md). No post or submission is authorized here.
