@@ -19,7 +19,7 @@
 | 0:05 | The seeded shop responds successfully. Lazy and eager loading return equivalent results with six and two SQL calls. Inspect the possible N+1 pattern. |
 | 0:49 | Connect an authorized PostgreSQL fixture read-only. Recreate supported structure separately and generate 1,000 skewed rows. |
 | 1:29 | The initial index trial saves only 0.022 ms. Scale Lab uses a separate uniform dataset. At 10,000 rows, the median falls from 0.226 to 0.007 ms. Result checks match and rollback is verified. |
-| 2:16 | Import GET /ok from an independent OpenAPI fixture. All 100 requests succeed with 23.59 successful responses/s and 5.132 ms p95. This small local sample does not establish production capacity. |
+| 2:16 | Import GET /ok from an independent OpenAPI fixture. All 100 requests succeed with 23.59 successful responses/s and 5.132 ms p95. This run used five configured workers and a cap of 25 starts/s. The separate PR 22 control ran unpaced with ten workers against a two-byte loopback receiver and recorded 2,875.996 successes/s. This small local sample does not establish production capacity. |
 | 3:00 | Fresh shop traces exercise a required two-query budget. Six fails and two passes. The separate [CI workflow](../../.github/workflows/performance.yml) documents automation. |
 | 3:34 | Delete the disposable sandbox and disconnect. [Normalized source dump digests](source.txt) match at the two checkpoints. |
 | 3:53 | Install from a source archive with the [private configuration step](../../README.md#setup). |

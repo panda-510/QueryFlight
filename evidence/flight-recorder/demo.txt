@@ -10,7 +10,7 @@ Silent film with on-screen text. Screen captures from e85d281. Cuts and reading 
 
 00:19 – 00:26    02 / Request Explorer  •  Follow the request. Capture lazy, eager and healthy requests. Compare the data they return. THREE REAL TRACES
 
-00:26 – 00:35    02 / Request Explorer  •  Same orders. Less SQL. Eager loading uses two queries instead of six. The comparison verifies equivalent results. 4 FEWER CALLS
+00:26 – 00:35    02 / Request Explorer  •  Same five orders. Eager loading uses two queries instead of six. The comparison verifies equivalent results. 4 FEWER CALLS
 
 00:35 – 00:40    02 / Findings  •  Inspect the lazy trace. Open the relationship-loading finding. RUNTIME ANALYSIS
 
@@ -18,7 +18,7 @@ Silent film with on-screen text. Screen captures from e85d281. Cuts and reading 
 
 00:49 – 00:58    03 / Database Explorer  •  A separate question. Would an index help a filter? Verify a restricted PostgreSQL fixture, then connect. READ-ONLY PROFILE
 
-00:58 – 01:05    03 / Database Explorer  •  Inspect the structure. Choose sandbox_subjects. We need the column definitions, not customer records. POSTGRESQL 17.12
+00:58 – 01:05    03 / Database Explorer  •  Inspect the structure. Inspect the column definitions of the selected test table. POSTGRESQL 17.12
 
 01:05 – 01:14    04 / Performance Lab  •  Build a sandbox. Check compatibility. Create an empty database on a separate PostgreSQL service. NO SOURCE ROWS COPIED
 
@@ -40,21 +40,21 @@ Silent film with on-screen text. Screen captures from e85d281. Cuts and reading 
 
 02:24 – 02:32    07 / API Collections  •  Import one endpoint. Select GET /ok and configure the benchmark. This is a separate service from the shop. OPENAPI 3.1
 
-02:32 – 02:39    07 / API Benchmark  •  Set a limit. 100 requests. Five concurrent workers. Cap starts at 25 per second. Expect status 200. ZERO WARM-UPS
+02:32 – 02:39    07 / API Benchmark  •  Set a limit. 100 requests. Allow up to five workers. Cap starts at 25 per second. Expect status 200. ZERO WARM-UPS
 
 02:39 – 02:50    07 / API Benchmark  •  Validate, then run. Check the approved origin before starting traffic. Watch completions and failures together. LOCAL HTTP ONLY
 
-02:50 – 03:00    07 / API Benchmark  •  100 of 100 succeeded. 23.59 successful requests per second. Measured p95 latency was 5.132 ms in this short run. 0 FAILURES
+02:50 – 03:00    07 / API Benchmark  •  23.59 req/s. 100 of 100 succeeded. The p95 was 5.132 ms. This paced demo differs from the million-request trial. 25 STARTS/S CAP
 
 03:00 – 03:09    08 / Baselines  •  Protect the shop. Use fresh traces for the same five orders. Save eager as the baseline and compare lazy. MAXIMUM 2 SQL CALLS
 
 03:09 – 03:14    08 / Regression gate  •  Evaluate the rule. Apply a required query-count budget. LAZY REQUEST
 
-03:14 – 03:21    08 / Regression gate  •  Six exceeds two. The required check fails. Four extra calls would block this regression in CI. GATE FAILED
+03:14 – 03:21    08 / Regression gate  •  6 queries FAIL. Lazy loading exceeds the two-query limit by four. This local check can enforce the same rule in CI. REQUIRED LIMIT   2
 
 03:21 – 03:27    08 / Regression gate  •  Change the request. Select a new eager trace. Keep the same limit. SAME POLICY
 
-03:27 – 03:34    08 / Regression gate  •  Two meets the limit. The corrected workload meets the original budget. This check protects query count. GATE PASSED
+03:27 – 03:34    08 / Regression gate  •  2 queries PASS. Eager loading meets the same budget. The check measures query count, independent of query latency. REQUIRED LIMIT   2
 
 03:34 – 03:45    09 / Cleanup  •  Remove only the sandbox. Delete the identified disposable database. Disconnect the source profile. SOURCE IS READ-ONLY
 

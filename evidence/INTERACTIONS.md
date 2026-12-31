@@ -34,7 +34,7 @@ The owner reconnected. The [live record](../docs/RELEASE_QA.md#r01-live-browser-
 
 **Codex, progress update** — “PR #22 merged at `123c242`. Local `develop` matches `origin/develop`, and the merged tree is identical to the approved head.”
 
-[Submission status](../docs/SUBMISSION.md) records what remains pending. Codex desktop capabilities included Git, terminal commands, local browser automation, isolated PostgreSQL and Docker workflows, delegated review, GitHub CLI and evidence authoring. Historical model IDs and effort settings are not established by these excerpts. Only add them from visible session records.
+[Submission status](../docs/SUBMISSION.md) records what remains pending. Codex desktop capabilities included Git, terminal commands, local browser automation, isolated PostgreSQL and Docker workflows, delegated review, GitHub CLI and evidence authoring. See the [separate session metadata table](CODEX_SETTINGS.md) for recorded model IDs and effort settings.
 
 ## Manual interaction capture list
 

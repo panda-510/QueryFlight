@@ -1,8 +1,8 @@
 # ![QueryFlight plane](docs/plane.svg) QueryFlight
 
-## Your backend works today. Will it survive tomorrow’s scale?
+## How much SQL hides behind a successful request?
 
-**Test your backend at tomorrow's scale, today.**
+**Test a backend locally with captured requests and synthetic PostgreSQL data.**
 
 Five orders. Six SQL calls. The same response with two. QueryFlight shows which queries ran behind a request, lets you test indexes on isolated synthetic PostgreSQL data and catches regressions in CI. Run it locally without a hosted service or runtime AI.
 

@@ -19,7 +19,7 @@ Start with the [recorded workflow](flight-recorder/README.md) for a five-order t
 
 ## Eight stages of engineering
 
-The owner set scope, challenged results and authorized merges. The task descriptions below summarize intent. [Prompt and response excerpts](INTERACTIONS.md) preserve actual wording. The model selector and reasoning-effort settings are unverified for the historical stages. No model is inferred from code style.
+The owner set scope, challenged results and authorized merges. The task descriptions below summarize intent. [Prompt and response excerpts](INTERACTIONS.md) preserve actual wording. [Recorded model and effort intervals](CODEX_SETTINGS.md) distinguish configured settings from unavailable routing information.
 
 | Stage | Human decision and objective | Codex work and verifiable outcome |
 |---|---|---|
@@ -34,11 +34,11 @@ The owner set scope, challenged results and authorized merges. The task descript
 
 ## The owner caught what a fixture missed
 
-The packaged commerce fixture passed, yet the owner saw **0/3 supported tables**. The serving extractor matched older code. The team verified the live process, replaced only the app, retained database volumes and asked the owner to reconnect. The authorized live browser run then supported **3/3**, verified rollback and deletion, and recorded five matching source checkpoints. The exact old image revision was unavailable. [R01 account](../docs/RELEASE_QA.md#qf-r01-deployment-follow-up) · [Recorded steps](LOG.md#r01-live-acceptance-on-pr-20) · [Five engineering case studies](day-18/CASE_STUDIES.md)
+The packaged commerce fixture passed, yet the owner saw **0/3 supported tables**. The serving extractor matched older code. Codex verified the live process, replaced only the app, retained database volumes and asked the owner to reconnect. The authorized live browser run then supported **3/3**, verified rollback and deletion, and recorded five matching source checkpoints. The exact old image revision was unavailable. [R01 account](../docs/RELEASE_QA.md#qf-r01-deployment-follow-up) · [Recorded steps](LOG.md#r01-live-acceptance-on-pr-20) · [Five engineering case studies](day-18/CASE_STUDIES.md)
 
 ## Independent review and scale
 
-Six [acceptance assignments](acceptance/README.md) covered [installation](acceptance/a.md), [database](acceptance/b.md), [tracing](acceptance/c.md), [HTTP](acceptance/d.md), [budgets](acceptance/e.md) and [browser UX](acceptance/f.md). A separate hardening team split inbound policy, SQL, instrumentation, imports, container cleanup and [independent verification](final-hardening/HOST.md). The [GitHub review request](https://github.com/panda-510/QueryFlight/pull/22#issuecomment-8193673565) remained unconfirmed at merge. Automated checks do not establish human usability acceptance.
+Six [acceptance assignments](acceptance/README.md) covered [installation](acceptance/a.md), [database](acceptance/b.md), [tracing](acceptance/c.md), [HTTP](acceptance/d.md), [budgets](acceptance/e.md) and [browser UX](acceptance/f.md). Separate Codex assignments covered inbound policy, SQL, instrumentation, imports, container cleanup and [independent verification](final-hardening/HOST.md). The [GitHub review request](https://github.com/panda-510/QueryFlight/pull/22#issuecomment-8193673565) remained unconfirmed at merge. Automated checks do not establish human usability acceptance.
 
 The constrained control committed one million synthetic integer keys in **3.620475 s**. A separate two-byte loopback test completed one million HTTP requests with ten workers at **2,875.996/s**, zero failures and zero timeouts. [Method and limitations](final-hardening/PERFORMANCE.md) · [Raw results](final-hardening/http-1000000.json) · [Resource record](final-hardening/resources-1000000.json) · [Earlier slower and faster trials](../docs/MEASUREMENTS.md)
 
