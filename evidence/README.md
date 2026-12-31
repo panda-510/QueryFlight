@@ -1,8 +1,12 @@
-# QueryFlight · Codex evidence pack
+# QueryFlight — Engineering Flight Recorder
 
 **Test your backend at tomorrow's scale, today.** Follow a performance question from a five-order demo to a failing CI budget. QueryFlight runs locally without a runtime AI service. Codex assisted development and verification.
 
-[Five-page PDF](QueryFlight-evidence.pdf) · [Demo script](../docs/DEMO.md) · [Recorded exchanges](INTERACTIONS.md) · [Full log](LOG.md) · [Commit history](https://github.com/panda-510/QueryFlight/commits/develop/) · [Release status](../docs/SUBMISSION.md)
+[**14-page evidence PDF**](flight-recorder/QueryFlight.pdf) · [Trailer · 0:59](flight-recorder/README.md#trailer) · [Technical demo · 4:09](flight-recorder/README.md#technical-demo) · [Codex transcript excerpts](TRANSCRIPTS.txt)
+
+Start with the [recorded workflow](flight-recorder/README.md) for a five-order trace, a verified index trial and a failing then passing budget. The private interactive edition includes the MP4s. This repository edition provides the timed scripts, preview and source evidence. Publication remains pending.
+
+[Original five-page PDF](QueryFlight-evidence.pdf) · [Demo script](../docs/DEMO.md) · [Recorded exchanges](INTERACTIONS.md) · [Full log](LOG.md) · [Commit history](https://github.com/panda-510/QueryFlight/commits/develop/) · [Release status](../docs/SUBMISSION.md)
 
 ## Start with the evidence
 
@@ -11,6 +15,7 @@
 | [PR 21](https://github.com/panda-510/QueryFlight/pull/21) · `8940c85` | [90-capability matrix](acceptance/MATRIX.md). 62 fresh and 28 reused checks. 87 passed, three partial, zero failed or untested. Destructive removal, overhead freshness and shutdown attribution remained partial. |
 | [PR 22](https://github.com/panda-510/QueryFlight/pull/22) · `07b5568` | [23 findings](final-hardening/README.md), 17 actionable corrections. 485 backend passes, 81 packaged browser passes, one duplicate mobile lifecycle skipped and a separate commerce pass. These supersede the earlier suite totals. The entire original matrix was not repeated. |
 | [Merge 123c242](https://github.com/panda-510/QueryFlight/commit/123c2428e3c8d95769b7896561b4d6ac91661ace) | Identical tree to `07b5568`. [Push](https://github.com/panda-510/QueryFlight/actions/runs/52573097671), [PR](https://github.com/panda-510/QueryFlight/actions/runs/52573108200) and [performance](https://github.com/panda-510/QueryFlight/actions/runs/52573108130) checks passed 7/7 on the approved head. [Develop](https://github.com/panda-510/QueryFlight/actions/runs/52776736440) passed 3/3. Owner approved the disclosed limits. |
+| [PR 23](https://github.com/panda-510/QueryFlight/pull/23) · `e85d281` | Day 19 documentation merged. Seven checks passed on `9fdfa0f` and [three on develop](https://github.com/panda-510/QueryFlight/actions/runs/52785207495). The presentation uses this packaged tree. Ship is pending. |
 
 ## Eight stages of engineering
 

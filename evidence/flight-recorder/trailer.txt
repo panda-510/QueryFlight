@@ -1,0 +1,31 @@
+QueryFlight     /     TRAILER     /     Aditya Panda
+
+Silent film with on-screen text. Screen captures from e85d281. Cuts and reading holds change playback time. Only labeled measurements describe performance.
+
+00:00 – 00:05    Your backend works today. Will it survive tomorrow’s scale?
+
+00:05 – 00:09    01 / Demo response  •  200 OK. Five orders came back. How many SQL calls did that take? GET   /api/demo/orders
+
+00:09 – 00:13    QueryFlight. Trace → Analyze → Simulate → Optimize → Verify → Protect.
+
+00:13 – 00:17    02 / Request Explorer  •  Six calls. Two with eager loading. The same five orders and their items. RESULTS MATCH
+
+00:17 – 00:21    03 / Trace analysis  •  A possible N+1. Inspect five related lookups in one request. FOLLOW THE EVIDENCE
+
+00:21 – 00:24    04 / PostgreSQL  •  Connect read-only. Inspect a permitted schema. LOCAL TEST FIXTURE
+
+00:24 – 00:28    05 / Isolated sandbox  •  Generate test data. Create an isolated copy of the structure. Leave source rows in place. 1,000 SYNTHETIC ROWS
+
+00:28 – 00:32    06 / Index experiment  •  0.022 ms saved. Too small to recommend an index. Rollback verified. 1,000 ROWS
+
+00:32 – 00:36    07 / Scale Lab  •  Try a larger dataset. Compare verified SQL results at two sizes. SYNTHETIC TIMINGS
+
+00:36 – 00:39    08 / API benchmark  •  Measure HTTP. 100 successful requests to an authorized fixture. LOCAL CONTROL
+
+00:39 – 00:43    09 / Regression gate  •  Stop the regression. Six calls exceed the two-query budget. REQUIRED CHECK FAILED
+
+00:43 – 00:48    PR 22 control. 1,000,000 synthetic PostgreSQL rows in 3.620475 seconds through commit. Single key column, 500 batches. 1 CPU and 768 MiB.
+
+00:48 – 00:54    PR 22 control. 1,000,000 HTTP successes, about 2,876 per second. Ten workers, no failures or timeouts. Two-byte local receiver, 2 CPUs and 1 GiB.
+
+00:54 – 00:59    QueryFlight. Test your backend at tomorrow’s scale, today. Built with Codex. github.com/panda-510/QueryFlight

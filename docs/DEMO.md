@@ -4,7 +4,7 @@ Use the hardened checkout for rehearsal. The linked audit screenshots show the e
 
 **Question** · Can we catch extra database work before it reaches users?
 
-Prepare [the disposable stack](TESTING.md#prepare-the-demo-stack) before starting the clock. Use a fresh browser profile at http://127.0.0.1:8088 and the registered TLS fixture. Keep [the detailed rehearsal](../evidence/acceptance/OWNER.md) and the screenshots below open in spare tabs. Use public labels only. This is a script, with no recorded presentation or timed human acceptance claimed.
+Prepare [the disposable stack](TESTING.md#prepare-the-demo-stack) before starting the clock. Use a fresh browser profile at http://127.0.0.1:8088 and the registered TLS fixture. Keep [the detailed rehearsal](../evidence/acceptance/OWNER.md) and the screenshots below open in spare tabs. Use public labels only. This original rehearsal script predates the separate [4:09 recording](../evidence/flight-recorder/README.md#technical-demo). It does not establish human usability acceptance.
 
 | Time | Show and do | Say or check |
 |---|---|---|

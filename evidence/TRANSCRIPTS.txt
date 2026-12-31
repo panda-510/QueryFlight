@@ -1,0 +1,47 @@
+QUERYFLIGHT   /   ENGINEERING FLIGHT RECORDER
+Selected transcript excerpts  •  Aditya Panda
+
+Source: “Build QueryFlight foundation”, original Codex conversation.
+Direct messages retrieved through the Codex thread reader. Owner quotations
+are from evidence/INTERACTIONS.md. Headings are editorial. These are excerpts,
+not reconstructed dialogue or interface screenshots. PR status describes
+that moment only. No historical model or reasoning settings inferred.
+
+01   UNDERSTAND   /   FIRST INSPECTION
+Owner   “Keep QueryFlight local-first and independent of runtime AI.”
+Codex   Inspected the repository and project documentation.
+- Only `main` exists locally, at `d8204fe`; no application code exists yet.
+
+02   PLAN   /   ARCHITECTURE AND DEADLINE
+Codex   I’ll use one FastAPI service to serve the React build, with PostgreSQL for the synthetic shop and SQLite for local metadata.
+Owner   “Day 15 feature freeze.”
+Codex   Confirmed **20 days total**, 17 remaining, **Day 15 feature freeze**, and **Day 20 release/submission deadline**. No contingency buffer.
+
+03   BUILD   /   REQUEST ATTRIBUTION   •   PR 3
+Codex   **Implemented:** ASGI request tracing, ContextVar isolation, SQLAlchemy execution events, sanitized SQL/fingerprints, bounded in-memory collection, fail-open behavior, removable listeners and a small read-only demo.
+
+04   TEST   /   TRANSPORT INVESTIGATION   •   PR 18
+Codex   All seven CI checks passed, and a genuine one-million-request workload completed successfully with independent server-side verification.
+The earlier Day 17 run is distinct from the later container control.
+See evidence/final-hardening/PERFORMANCE.md for the latter.
+
+05   REVIEW   /   INDEPENDENT QA AND LIVE RECHECK   •   PR 20
+Owner   “Do not declare this issue resolved based exclusively on automated tests or a separate fixture.”
+Codex   The PostgreSQL reviewer reproduced the 0/3 failure on PostgreSQL 17.12. The security reviewer independently verified that the corrected preview accepts 3/3 tables on PostgreSQL 16.14 and rejects custom functions, arithmetic and unrelated sequences.
+Codex   **R01 remains open.** The stale Docker deployment was confirmed and corrected. The updated classifier accepts all three tables against your actual PostgreSQL catalog, and the source preservation checks match.
+Codex   **R01 is closed for the verified installation.**
+The three Codex reports are chronological excerpts. See docs/RELEASE_QA.md
+for the scope of the five preservation checkpoints.
+
+06   HARDENING AND AUTOMATION   /   PR 22
+Codex   The release-hardening implementation is complete. All seven GitHub Actions checks passed on the final commit. No confirmed critical or high-severity defect remains unresolved in the reviewed scope.
+Recorded progress excerpt from evidence/INTERACTIONS.md
+Codex   “Two tests caught a regression in my first middleware change when routers ran independently. I restored those checks through the shared policy and will verify both mounting paths.”
+
+07   DOCUMENT   /   PR 23
+Owner   “Do not discard historical evidence.”
+Codex   **Day 19 is complete. All required CI checks passed.**
+
+08   SHIP   /   NO RELEASE CLAIM
+Codex   **Day 19 merged successfully. Release preparation is complete. Public release remains NO-GO pending owner approval and outstanding evidence.**
+Current scope: local release rehearsal only. Publication proof is pending.
