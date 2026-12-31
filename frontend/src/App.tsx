@@ -162,7 +162,7 @@ export function App() {
               </p>
             </div>
             <p className="mt-5 px-1 font-mono text-[10px] text-muted-foreground">
-              QueryFlight v0.1.0
+              QueryFlight v1.0.0
             </p>
           </div>
         </aside>

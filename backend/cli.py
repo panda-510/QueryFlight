@@ -20,7 +20,7 @@ API = "/api/benchmarks"
 
 def parse():
     p = argparse.ArgumentParser(prog="queryflight", description="Local QueryFlight client")
-    p.add_argument("--version", action="version", version="queryflight 0.1.0")
+    p.add_argument("--version", action="version", version="queryflight 1.0.0")
     p.add_argument(
         "--service",
         default=os.getenv("QF_SERVICE", "http://127.0.0.1:8000"),

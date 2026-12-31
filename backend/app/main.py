@@ -100,7 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.metadata_engine.dispose()
 
     app = FastAPI(
-        title="QueryFlight", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None
+        title="QueryFlight", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None
     )
     app.add_middleware(LocalPolicy)
     app.state.trace_collector = collector

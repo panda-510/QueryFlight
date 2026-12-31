@@ -11,7 +11,7 @@
 
 ## Runnable release handoff
 
-Day 20 preparation is authorized. Publication requires separate approval. The proposed v1.0.0 differs from the existing 0.1.0 manifests, CLI and [Git workflow](GIT.md). Align these before tagging the reviewed release commit. Attach a source archive containing the Compose and Docker files, CLI wrapper with executable permissions, both lockfiles, .env.example, test fixtures, documentation, evidence and approved notices. Exclude local environments, generated secrets, caches, personal material, database volumes and developer logs.
+Day 20 preparation is authorized. Publication requires separate approval. The candidate uses 1.0.0 in the manifests, CLI, API and UI. Follow the [Git workflow](GIT.md) and wait for explicit approval before creating v1.0.0. Attach a source archive containing the Compose and Docker files, CLI wrapper with executable permissions, both lockfiles, .env.example, test fixtures, documentation, evidence and approved notices. Exclude local environments, generated secrets, caches, personal material, database volumes and developer logs.
 
 Record the exact commit, version, archive SHA-256, platform, prerequisites and known limits. Verify a fresh extraction with [Setup](../README.md#setup) beginning at private configuration, readiness and seed counts, CLI status, [demo](DEMO.md), expected regression exits and safe shutdown. Verify actual release downloads, license terms and evidence navigation without repository membership. Update [Ship](../evidence/README.md#eight-stages-of-engineering) with the real release evidence. Do not claim cold offline installation.
 
