@@ -2,6 +2,8 @@
 
 Current limits are in [the security guide](SECURITY.md), [integration matrix](../CONTRIBUTING.md#support-matrix) and [hardening findings](../evidence/final-hardening/README.md). The isolated mobile focus failure remains unexplained despite successful repeats. Older entries below retain their original status at the time.
 
+[v1.0.0 is public](SUBMISSION.md). QueryFlight runs locally. There is no hosted dashboard.
+
 ## Milestone history
 
 Current requirements assessment: 2026-12-18. Historical workflow entries are retained below.
@@ -21,7 +23,7 @@ Current requirements assessment: 2026-12-18. Historical workflow entries are ret
 | Review / pending | Codex review availability is unconfirmed | [Review request posted on PR #1](https://github.com/panda-510/QueryFlight/pull/1#issuecomment-7559858934); no acknowledgment or submitted review at this snapshot | Await actual review; repository owner may need to enable the integration; do not infer approval |
 | Workflow / limitation | Private-repository branch protection unavailable under current plan | GitHub returned HTTP 403 with an upgrade/public-repository requirement | Keep visibility unchanged; manually require successful configured checks and separate owner approval before merging |
 | Low / open | GitHub Actions runtime warnings | Initial successful remote runs warn that checkout v4, setup-node v4, setup-uv v6 and upload-artifact v4 target Node 20 and run under forced Node 24 | Track a future Action version update; all configured jobs currently pass |
-| Release / pending | No public release or hosted demo | [PR #1](https://github.com/panda-510/QueryFlight/pull/1) and successful CI exist in the private repository; no release/deployment published | Release/visibility decisions require separate authorization |
+| Release / closed | Day 1 had no public release | [v1.0.0 is published](SUBMISSION.md) | Install locally with Docker Compose. No hosted application. |
 | Low / open | Test-client dependency deprecation | Backend tests emit a Starlette warning about `httpx`; tests pass with a deprecation warning | Migrate the test-client dependency when reviewed; no runtime behavior is affected |
 | Scope / accepted | Initial schema uses `create_all` | Restart preserves existing tables; it does not migrate schema changes | Add migrations when a later milestone changes persisted schemas |
 | Scope / accepted | Single local process, no authentication or hosted quotas | Compose binds to loopback; no public deployment is configured | Add hosting controls before exposing the application publicly |

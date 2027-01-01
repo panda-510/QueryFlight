@@ -1,6 +1,6 @@
 # Strict 20-day roadmap
 
-**Day 19 checkpoint** · The owner accepted the [preparation audit](../evidence/acceptance/README.md). Documentation and adoption preparation only. Day 15 remains the feature freeze. Day 20 remains pending and the absolute deadline.
+**Day 20** · [v1.0.0 published and verified](SUBMISSION.md). The owner retains competition submission. Day 15 remains the feature freeze.
 
 Authoritative owner-approved schedule as of 2026-12-25. Day 15 closes feature development. Five release milestones remain after the freeze. QueryFlight must be completed, tested, documented, packaged and submitted within these 20 days. **Day 15 is the final feature freeze. Day 20 is the absolute internal release and submission deadline.** There is no additional buffer or deadline extension. Day numbers are project milestones; no calendar start date is inferred.
 
@@ -26,8 +26,8 @@ Authoritative owner-approved schedule as of 2026-12-25. Day 15 closes feature de
 | 16 | Comprehensive functional and integration testing | Merged in [PR #17](https://github.com/panda-510/QueryFlight/pull/17) at 1e699b5. Owner-approved UI consistency, guided setup, grouped navigation, connection management, persistent workspace and API approvals, integration compatibility and regression verification. See [Day 16](../evidence/day-16/README.md) |
 | 17 | Security review and performance verification | Owner-approved scalable HTTP benchmarking, observability, deterministic request bodies, single-request validation, HTTP method and configuration verification against disposable PostgreSQL, related UX and safety verification. [Measurement record](../evidence/day-17/README.md) |
 | 18 | Docker packaging and installation verification | [Verification record](../evidence/day-18/README.md) — fresh checkout, prepared offline runtime, regression and safety checks, owner-authorized presentation guidance and independent review. Human usability acceptance pending |
-| 19 | Documentation, demonstration and Codex evidence pack | Documentation and evidence prepared for owner review. [Submission fields](SUBMISSION.md) await final public URLs. |
-| 20 | Final acceptance, release and submission | Planned — final acceptance and authorized release/submission within the absolute deadline |
+| 19 | Documentation, demonstration and Codex evidence pack | Documentation and evidence prepared for owner review. [Submission fields](SUBMISSION.md) include the verified public links. |
+| 20 | Final acceptance, release and submission | [Public release verified](SUBMISSION.md) · competition submission reserved for the owner |
 
 ## Dependencies and scope controls
 

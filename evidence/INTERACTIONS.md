@@ -34,7 +34,7 @@ The owner reconnected. The [live record](../docs/RELEASE_QA.md#r01-live-browser-
 
 **Codex, progress update** — “PR #22 merged at `123c242`. Local `develop` matches `origin/develop`, and the merged tree is identical to the approved head.”
 
-[Submission status](../docs/SUBMISSION.md) records what remains pending. Codex desktop capabilities included Git, terminal commands, local browser automation, isolated PostgreSQL and Docker workflows, delegated review, GitHub CLI and evidence authoring. See the [separate session metadata table](CODEX_SETTINGS.md) for recorded model IDs and effort settings.
+[Submission status](../docs/SUBMISSION.md) records publication and the manual handoff. Codex desktop capabilities included Git, terminal commands, local browser automation, isolated PostgreSQL and Docker workflows, delegated review, GitHub CLI and evidence authoring. See the [separate session metadata table](CODEX_SETTINGS.md) for recorded model IDs and effort settings.
 
 ## Manual interaction capture list
 
@@ -49,6 +49,6 @@ Use the original QueryFlight conversation. Find the quoted search text, expand t
 | 05 · Security | “Final Security Hardening & Developer Integration Acceptance” | “Two tests caught a regression” and the later final report with 485 backend and 81 packaged browser passes. |
 | 06 · Automate | “All seven GitHub Actions jobs finished successfully.” | Final PR 22 check table and the distinct external review status. |
 | 07 · Document | “Approve PR #22 and Resume Day 19” | Final Day 19 response, evidence links and the draft PR. |
-| 08 · Ship | No release conversation yet | Pending. Only after authorized publication capture a real release URL, checksum and runnable verification. |
+| 08 · Ship | “I explicitly authorize the final public publication of QueryFlight v1.0.0.” | Include the public release link, archive digest and clean installation result. No original screenshot available. |
 
 These are capture instructions. No historical conversation screenshot has been generated.
