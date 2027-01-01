@@ -20,10 +20,11 @@ jobs:
         with:
           path: candidate
           persist-credentials: false
-      # The pre-Day-13 base has no policy. Pin this first example to the fixture commit.
+      # Only the pre-Day-13 base and original README-only main lack policy.
+      # Use the immutable first fixture commit for these two bases.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha == '8b3747d7ccd7abec03de2abe641f1c604a0264ae' && '6d19fcf61f4bc1dce2cb5ad51f223ccfb6cdb7e4' || github.event.pull_request.base.sha }}
+          ref: ${{ (github.event.pull_request.base.sha == '8b3747d7ccd7abec03de2abe641f1c604a0264ae' || github.event.pull_request.base.sha == 'd8204fe928d07c39bb1e6dadd92c5c4737081480') && '6d19fcf61f4bc1dce2cb5ad51f223ccfb6cdb7e4' || github.event.pull_request.base.sha }}
           path: reference
           sparse-checkout: examples/performance
           persist-credentials: false
