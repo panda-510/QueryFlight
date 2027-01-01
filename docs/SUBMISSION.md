@@ -1,20 +1,26 @@
-# Build with Codex · submission preparation
+# Build with Codex · submission handoff
 
-**Private review draft.** The future versioned GitHub release will supply a local Docker workflow. No public hosted service, published release or completed submission exists in this record.
+| Field | Verified destination |
+|---|---|
+| Project Title | QueryFlight — Local-first API & SQL Performance Lab |
+| GitHub Repository Link | [panda-510/QueryFlight](https://github.com/panda-510/QueryFlight) |
+| Codex Evidence Pack Link | [Engineering Flight Recorder](https://panda-510.github.io/QueryFlight/) |
+| Live Project URL or Runnable Release Link | [QueryFlight v1.0.0](https://github.com/panda-510/QueryFlight/releases/tag/v1.0.0) |
 
-| Required field | Prepared content | Owner check |
-|---|---|---|
-| Project Title | QueryFlight — Local-first API & SQL Performance Lab | Confirm spelling and final title. |
-| GitHub Repository Link | [panda-510/QueryFlight](https://github.com/panda-510/QueryFlight) | Approve public access and ensure the default branch displays the approved README. |
-| Codex Evidence Pack Link | [Evidence landing page on the reviewed documentation snapshot](https://github.com/panda-510/QueryFlight/tree/9a3905e156255a705ebb0342e445855ecc8a2cd6/evidence) | Review only. Prefer the Engineering Flight Recorder after anonymous verification. Otherwise use the [repository landing page](../evidence/README.md) on a verified public revision with working MP4 links. Validate in a signed-out browser. |
-| Live Project URL or Runnable Release Link | Pending authorized versioned GitHub release | Copy the actual published release permalink only after testing its archive. Do not submit a draft PR, localhost or an invented URL. |
+The owner submits the form manually. The release runs locally with Docker Compose. GitHub Pages serves evidence only.
 
 ## Runnable release handoff
 
-Day 20 preparation is authorized. Publication requires separate approval. The candidate uses 1.0.0 in the manifests, CLI, API and UI. Follow the [Git workflow](GIT.md) and wait for explicit approval before creating v1.0.0. Attach a source archive containing the Compose and Docker files, CLI wrapper with executable permissions, both lockfiles, .env.example, test fixtures, documentation, evidence and approved notices. Exclude local environments, generated secrets, caches, personal material, database volumes and developer logs.
+[PR #26](https://github.com/panda-510/QueryFlight/pull/26) passed seven checks. The [release revision](https://github.com/panda-510/QueryFlight/commit/2fb045d399c707d0fa00a8241d37d26bd3529b22) passed [three main jobs](https://github.com/panda-510/QueryFlight/actions/runs/53165936386). Two source builds matched byte for byte and all 480 files matched Git. Historical preparation labels inside that immutable snapshot refer to the period before publication.
 
-Record the exact commit, version, archive SHA-256, platform, prerequisites and known limits. Verify a fresh extraction with [Setup](../README.md#setup) beginning at private configuration, readiness and seed counts, CLI status, [demo](DEMO.md), expected regression exits and safe shutdown. Verify actual release downloads, license terms and evidence navigation without repository membership. Update [Ship](../evidence/README.md#eight-stages-of-engineering) with the real release evidence. Do not claim cold offline installation.
+Download [QueryFlight-v1.0.0.tar.gz](https://github.com/panda-510/QueryFlight/releases/download/v1.0.0/QueryFlight-v1.0.0.tar.gz) and [SHA256SUMS](https://github.com/panda-510/QueryFlight/releases/download/v1.0.0/SHA256SUMS). Check the archive before extraction.
 
-## Owner decisions
+```sh
+shasum -a 256 QueryFlight-v1.0.0.tar.gz
+```
 
-The owner approved [Apache 2.0 and attribution](THIRD_PARTY.md) and confirmed redistribution rights. Before publication, check confidentiality, choose a private security reporting channel and authorize visibility and release actions separately. Review [manual interaction captures](../evidence/INTERACTIONS.md#manual-interaction-capture-list), [PDF](../evidence/flight-recorder/QueryFlight.pdf), [demo](DEMO.md) and [announcement](LAUNCH.md). No post or submission is authorized here.
+Expected SHA-256 is `f11d73d33d5c040b4ca27716c8b254aedd7bed7af7b7de297b92052473264a7b`. Follow the [release instructions](https://github.com/panda-510/QueryFlight/releases/tag/v1.0.0) and [Setup](../README.md#setup). Start with fresh secrets and a unique Compose project on trusted loopback.
+
+A fresh signed-out Chromium context retrieved all 14 assets. All 13 digests passed. The downloaded archive started three healthy services on macOS arm64 with available caches and alternate ports. The CLI reported 1.0.0. PostgreSQL and SQLite were ready after restart. Static analysis, the 12/8/16/32 seed summary, desktop and mobile Overview and the budget exits 0 and 5 passed. Disposable project resources were removed. Cold offline installation and independent human acceptance remain unverified.
+
+See [the eight stages](../evidence/README.md#eight-stages-of-engineering), [license notices](THIRD_PARTY.md) and [limitations](KNOWN_ISSUES.md).

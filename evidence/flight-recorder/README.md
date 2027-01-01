@@ -8,11 +8,11 @@
 
 ## Trailer
 
-[Timed transcript · 0:59](trailer.txt). The private review bundle includes `media/trailer.mp4`. A successful five-order response can hide six queries. Follow the trace, compare eager loading and set a two-query budget. The final [million-scale measurements](../final-hardening/PERFORMANCE.md) are separate controls at `07b5568`. Ten workers completed one million requests over time.
+[Timed transcript · 0:59](trailer.txt). [Watch the trailer](https://panda-510.github.io/QueryFlight/#trailer) or [download the MP4](https://github.com/panda-510/QueryFlight/releases/download/v1.0.0/trailer.mp4). A successful five-order response can hide six queries. Follow the trace, compare eager loading and set a two-query budget. The final [million-scale measurements](../final-hardening/PERFORMANCE.md) are separate controls at `07b5568`. Ten workers completed one million requests over time.
 
 ## Technical demo
 
-[Timed transcript · 4:09](demo.txt). Open `media/demo.mp4` in the private review bundle. Both films are silent, captioned and edited for reading time. Original capture at `e85d281` used Playwright in an isolated five-service Compose project. Public video links await release approval.
+[Timed transcript · 4:09](demo.txt). [Download the technical demonstration](https://github.com/panda-510/QueryFlight/releases/download/v1.0.0/demo.mp4). Both films are silent, captioned and edited for reading time. Original capture at `e85d281` used Playwright in an isolated five-service Compose project.
 
 | Seek | What the recording establishes |
 | --- | --- |

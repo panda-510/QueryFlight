@@ -44,4 +44,4 @@ Codex   **Day 19 is complete. All required CI checks passed.**
 
 08   SHIP   /   NO RELEASE CLAIM
 Codex   **Day 19 merged successfully. Release preparation is complete. Public release remains NO-GO pending owner approval and outstanding evidence.**
-Current scope: local release rehearsal only. Publication proof is pending.
+This historical excerpt predates v1.0.0. Release record: https://github.com/panda-510/QueryFlight/releases/tag/v1.0.0

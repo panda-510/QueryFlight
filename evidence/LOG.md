@@ -742,3 +742,13 @@ Owner approval covered the documented limits, a history-preserving merge of PR 2
 - Aligned CLI, OpenAPI, dashboard and package versions. Earlier evidence remains tied to its recorded version. Ruff lint and formatting, frozen lock check, ESLint, type checking and the production build passed. The local focused run passed 14 tests and skipped 17 opt-in PostgreSQL cases. CI sets `RUN_POSTGRES_TESTS=1`.
 - Checked the private static edition in Chrome at 320, 390, 768 and 1440 pixels. The edited 59-second trailer and 249-second demo decoded and played. The two revised PDF pages retain the original 14-page structure. No public shipping verification is claimed.
 - The owner confirmed redistribution rights and approved Apache 2.0 for Aditya Panda’s original material. The project retains upstream notices. Public visibility, tagging and submission require separate decisions.
+
+## Day 20 · Ship and Automate · public v1.0.0
+
+The owner approved public visibility, release, Apache 2.0 and Git attribution disclosure. Competition submission remains manual. Codex used Git, GitHub CLI, independent review, Playwright and Docker Compose. No historical model setting was inferred for this turn.
+
+The README-only initial main lacked a policy. [PR #25](https://github.com/panda-510/QueryFlight/pull/25) pinned the original identical fixture tree for that exact base and preserved the assertions. [PR #26](https://github.com/panda-510/QueryFlight/pull/26) promoted develop after seven checks. GitHub Codex review was requested without observed approval. [Main CI](https://github.com/panda-510/QueryFlight/actions/runs/53165936386) passed on `2fb045d399c707d0fa00a8241d37d26bd3529b22`. Backend 468 passed and 17 skipped. Compose sandbox 23 passed and three skipped. Chromium 81 passed and one skipped. Separate commerce acceptance passed. Suites overlap.
+
+[Public download and installation results](../docs/SUBMISSION.md) cover the exact tagged archive. The [Flight Recorder](https://panda-510.github.io/QueryFlight/) preserves all eight stages. Historical benchmark measurements retain their original revisions. No million-scale rerun or human acceptance claim.
+
+The initial Pages attempt did not serve the site. The [successful deployment](https://github.com/panda-510/QueryFlight/actions/runs/53166905001) served the reviewed files. Of 56 distinct Flight Recorder link destinations checked from signed-out Chromium, six GitHub pages initially returned 429. All six returned HTTP 200 in paced rechecks. Independent review reproduced the archive digest and identified stale publication wording in the films, roadmap and interaction checklist. The corrections preserve original quotations and the tagged snapshot.

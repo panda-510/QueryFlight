@@ -1,6 +1,6 @@
 # Drafts for owner review
 
-Hold all copy until licensing, public access and approved release references are verified. No post, metadata change, release or submission is implied.
+Use the [verified public links](SUBMISSION.md). The owner retains approval of social posts and competition submission.
 
 ## LinkedIn
 

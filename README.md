@@ -10,9 +10,9 @@ Five orders. Six SQL calls. The same response with two. QueryFlight shows which 
 
 [![Preview of the local demo, sandbox trial and regression check](evidence/flight-recorder/preview.gif)](evidence/flight-recorder/README.md)
 
-[Trailer · 0:59](evidence/flight-recorder/README.md#trailer) · [Technical demo · 4:09](evidence/flight-recorder/README.md#technical-demo) · [Runnable release status](docs/SUBMISSION.md)
+[Trailer · 0:59](evidence/flight-recorder/README.md#trailer) · [Technical demo · 4:09](evidence/flight-recorder/README.md#technical-demo) · [Release verification](docs/SUBMISSION.md)
 
-The films are staged privately. The links open timed scripts and evidence until distribution is approved.
+[Watch both films in the Engineering Flight Recorder](https://panda-510.github.io/QueryFlight/) · [Download v1.0.0](https://github.com/panda-510/QueryFlight/releases/tag/v1.0.0)
 
 ## Setup
 
@@ -24,7 +24,7 @@ git clone --branch develop --single-branch https://github.com/panda-510/QueryFli
 cd QueryFlight
 ```
 
-For a future release archive, enter its extracted directory and start here. In a **fresh checkout** create four distinct random values. Keep the resulting file private. This command refuses to replace an existing configuration.
+For the v1.0.0 archive, enter its extracted directory and start here. In a **fresh checkout** create four distinct random values. Keep the resulting file private. This command refuses to replace an existing configuration.
 
 ```sh
 (

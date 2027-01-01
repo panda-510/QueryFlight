@@ -1,5 +1,7 @@
 # Progress
 
+[Day 20 public release verification](SUBMISSION.md) supersedes the historical publication statuses below.
+
 ## 2026-12-18 — Day 8 isolated PostgreSQL schema sandbox
 
 Implemented on `feature/day-08-isolated-sandbox` from the clean Day 7 develop merge `10501bd354dbdb9f440eec7bca76d30239147221`. Added a private Compose PostgreSQL service, distinct server-only credentials and fixed instance identity; catalog-only source extraction; bounded compatibility report; strict supported metadata contract; safe quoted DDL; persistent ownership ledger; one active sandbox with bounded operations; actual catalog/empty-target verification; and ownership-checked deletion. Added the Performance Lab and its real source → preview → create/verify → delete workflow. No record copy, arbitrary destination, Docker socket, synthetic data, benchmark, index or scale feature; no mandatory scope reduction.
