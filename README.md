@@ -1,12 +1,18 @@
 # ![QueryFlight plane](docs/plane.svg) QueryFlight
 
-**Test your backend at tomorrow's scale, today.**
+## How much SQL hides behind a successful request?
 
-A slow endpoint can hide repeated SQL, an expensive scan or a rate limit. Trace requests locally, compare an index on synthetic PostgreSQL data and turn an observed regression into a repeatable CI check. No runtime AI service required.
+**Test a backend locally with captured requests and synthetic PostgreSQL data.**
 
-[Setup](#setup) · [Connect an application](docs/EXTERNAL_INTEGRATION.md) · [Guided demo](docs/DEMO.md) · [Engineering evidence](evidence/README.md)
+Five orders. Six SQL calls. The same response with two. QueryFlight shows which queries ran behind a request, lets you test indexes on isolated synthetic PostgreSQL data and catches regressions in CI. Run it locally without a hosted service or runtime AI.
 
-![Overview with actual store status and next steps](evidence/acceptance/f-home-1440.png)
+[Quick start](#setup) · [Connect an application](docs/EXTERNAL_INTEGRATION.md) · [Engineering Flight Recorder](evidence/README.md) · [14-page PDF](evidence/flight-recorder/QueryFlight.pdf)
+
+[![Preview of the local demo, sandbox trial and regression check](evidence/flight-recorder/preview.gif)](evidence/flight-recorder/README.md)
+
+[Trailer · 0:59](evidence/flight-recorder/README.md#trailer) · [Technical demo · 4:09](evidence/flight-recorder/README.md#technical-demo) · [Runnable release status](docs/SUBMISSION.md)
+
+The films are staged privately. The links open timed scripts and evidence until distribution is approved.
 
 ## Setup
 
@@ -56,6 +62,8 @@ printf '%s\n' 'SELECT id FROM orders WHERE id = 7' | ./queryflight --json analyz
 The default service is `http://127.0.0.1:8000`. Set `QF_SERVICE` if using another loopback port. See [CLI commands](docs/CLI.md) and [local API documentation](http://127.0.0.1:8000/docs).
 
 ## Choose your integration
+
+![Overview with store status and next steps](evidence/acceptance/f-home-1440.png)
 
 | Start with | What you can learn | What you need |
 | --- | --- | --- |
@@ -119,4 +127,4 @@ See [retained audit resources](docs/TESTING.md#retained-pre-hardening-acceptance
 
 See [contributing](CONTRIBUTING.md), [platform coverage](CONTRIBUTING.md#support-matrix), [security reporting](SECURITY.md) and [dependency notices](docs/THIRD_PARTY.md). Read the [architecture](docs/ARCHITECTURE.md), [testing guide](docs/TESTING.md), [Git workflow](docs/GIT.md) and [evidence log](evidence/LOG.md). [Report an issue](https://github.com/panda-510/QueryFlight/issues) with versions and a sanitized synthetic reproduction. Keep contributions focused and include regression tests.
 
-This repository currently has no project license file. Obtain permission from the owner before reuse or redistribution. The external example has its own [MIT license](https://github.com/fastapi/full-stack-fastapi-template/blob/84c5a9e11a9e58262599e3d772f5386924e02ca7/LICENSE).
+Copyright 2026 Aditya Panda. Original QueryFlight material is licensed under [Apache 2.0](LICENSE). See [NOTICE](NOTICE) and [third-party terms](docs/THIRD_PARTY.md). The external example has its own [MIT license](https://github.com/fastapi/full-stack-fastapi-template/blob/84c5a9e11a9e58262599e3d772f5386924e02ca7/LICENSE).

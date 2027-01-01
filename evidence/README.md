@@ -1,8 +1,12 @@
-# QueryFlight · Codex evidence pack
+# QueryFlight — Engineering Flight Recorder
 
 **Test your backend at tomorrow's scale, today.** Follow a performance question from a five-order demo to a failing CI budget. QueryFlight runs locally without a runtime AI service. Codex assisted development and verification.
 
-[Five-page PDF](QueryFlight-evidence.pdf) · [Demo script](../docs/DEMO.md) · [Recorded exchanges](INTERACTIONS.md) · [Full log](LOG.md) · [Commit history](https://github.com/panda-510/QueryFlight/commits/develop/) · [Release status](../docs/SUBMISSION.md)
+[**14-page evidence PDF**](flight-recorder/QueryFlight.pdf) · [Trailer · 0:59](flight-recorder/README.md#trailer) · [Technical demo · 4:09](flight-recorder/README.md#technical-demo) · [Codex transcript excerpts](TRANSCRIPTS.txt)
+
+Start with the [recorded workflow](flight-recorder/README.md) for a five-order trace, a verified index trial and a failing then passing budget. The private interactive edition includes the MP4s. This repository edition provides the timed scripts, preview and source evidence. Publication remains pending.
+
+[Original five-page PDF](QueryFlight-evidence.pdf) · [Demo script](../docs/DEMO.md) · [Recorded exchanges](INTERACTIONS.md) · [Full log](LOG.md) · [Commit history](https://github.com/panda-510/QueryFlight/commits/develop/) · [Release status](../docs/SUBMISSION.md)
 
 ## Start with the evidence
 
@@ -11,10 +15,11 @@
 | [PR 21](https://github.com/panda-510/QueryFlight/pull/21) · `8940c85` | [90-capability matrix](acceptance/MATRIX.md). 62 fresh and 28 reused checks. 87 passed, three partial, zero failed or untested. Destructive removal, overhead freshness and shutdown attribution remained partial. |
 | [PR 22](https://github.com/panda-510/QueryFlight/pull/22) · `07b5568` | [23 findings](final-hardening/README.md), 17 actionable corrections. 485 backend passes, 81 packaged browser passes, one duplicate mobile lifecycle skipped and a separate commerce pass. These supersede the earlier suite totals. The entire original matrix was not repeated. |
 | [Merge 123c242](https://github.com/panda-510/QueryFlight/commit/123c2428e3c8d95769b7896561b4d6ac91661ace) | Identical tree to `07b5568`. [Push](https://github.com/panda-510/QueryFlight/actions/runs/52573097671), [PR](https://github.com/panda-510/QueryFlight/actions/runs/52573108200) and [performance](https://github.com/panda-510/QueryFlight/actions/runs/52573108130) checks passed 7/7 on the approved head. [Develop](https://github.com/panda-510/QueryFlight/actions/runs/52776736440) passed 3/3. Owner approved the disclosed limits. |
+| [PR 23](https://github.com/panda-510/QueryFlight/pull/23) · `e85d281` | Day 19 documentation merged. Seven checks passed on `9fdfa0f` and [three on develop](https://github.com/panda-510/QueryFlight/actions/runs/52785207495). The presentation uses this packaged tree. Ship is pending. |
 
 ## Eight stages of engineering
 
-The owner set scope, challenged results and authorized merges. The task descriptions below summarize intent. [Prompt and response excerpts](INTERACTIONS.md) preserve actual wording. The model selector and reasoning-effort settings are unverified for the historical stages. No model is inferred from code style.
+The owner set scope, challenged results and authorized merges. The task descriptions below summarize intent. [Prompt and response excerpts](INTERACTIONS.md) preserve actual wording. [Recorded model and effort intervals](CODEX_SETTINGS.md) distinguish configured settings from unavailable routing information.
 
 | Stage | Human decision and objective | Codex work and verifiable outcome |
 |---|---|---|
@@ -29,11 +34,11 @@ The owner set scope, challenged results and authorized merges. The task descript
 
 ## The owner caught what a fixture missed
 
-The packaged commerce fixture passed, yet the owner saw **0/3 supported tables**. The serving extractor matched older code. The team verified the live process, replaced only the app, retained database volumes and asked the owner to reconnect. The authorized live browser run then supported **3/3**, verified rollback and deletion, and recorded five matching source checkpoints. The exact old image revision was unavailable. [R01 account](../docs/RELEASE_QA.md#qf-r01-deployment-follow-up) · [Recorded steps](LOG.md#r01-live-acceptance-on-pr-20) · [Five engineering case studies](day-18/CASE_STUDIES.md)
+The packaged commerce fixture passed, yet the owner saw **0/3 supported tables**. The serving extractor matched older code. Codex verified the live process, replaced only the app, retained database volumes and asked the owner to reconnect. The authorized live browser run then supported **3/3**, verified rollback and deletion, and recorded five matching source checkpoints. The exact old image revision was unavailable. [R01 account](../docs/RELEASE_QA.md#qf-r01-deployment-follow-up) · [Recorded steps](LOG.md#r01-live-acceptance-on-pr-20) · [Five engineering case studies](day-18/CASE_STUDIES.md)
 
 ## Independent review and scale
 
-Six [acceptance assignments](acceptance/README.md) covered [installation](acceptance/a.md), [database](acceptance/b.md), [tracing](acceptance/c.md), [HTTP](acceptance/d.md), [budgets](acceptance/e.md) and [browser UX](acceptance/f.md). A separate hardening team split inbound policy, SQL, instrumentation, imports, container cleanup and [independent verification](final-hardening/HOST.md). The [GitHub review request](https://github.com/panda-510/QueryFlight/pull/22#issuecomment-8193673565) remained unconfirmed at merge. Automated checks do not establish human usability acceptance.
+Six [acceptance assignments](acceptance/README.md) covered [installation](acceptance/a.md), [database](acceptance/b.md), [tracing](acceptance/c.md), [HTTP](acceptance/d.md), [budgets](acceptance/e.md) and [browser UX](acceptance/f.md). Separate Codex assignments covered inbound policy, SQL, instrumentation, imports, container cleanup and [independent verification](final-hardening/HOST.md). The [GitHub review request](https://github.com/panda-510/QueryFlight/pull/22#issuecomment-8193673565) remained unconfirmed at merge. Automated checks do not establish human usability acceptance.
 
 The constrained control committed one million synthetic integer keys in **3.620475 s**. A separate two-byte loopback test completed one million HTTP requests with ten workers at **2,875.996/s**, zero failures and zero timeouts. [Method and limitations](final-hardening/PERFORMANCE.md) · [Raw results](final-hardening/http-1000000.json) · [Resource record](final-hardening/resources-1000000.json) · [Earlier slower and faster trials](../docs/MEASUREMENTS.md)
 
