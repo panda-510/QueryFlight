@@ -14,9 +14,17 @@ Five orders. Six SQL calls. The same response with two. QueryFlight shows which 
 
 [Watch both films in the Engineering Flight Recorder](https://panda-510.github.io/QueryFlight/) · [Download v1.0.0](https://github.com/panda-510/QueryFlight/releases/tag/v1.0.0)
 
+## Built with Codex
+
+I set the scope, froze features on Day 15 and made the release decisions. Codex helped plan, implement, test and review QueryFlight across the [20-day engineering lifecycle](evidence/README.md#eight-stages-of-engineering).
+
+When my live PostgreSQL setup rejected all three tables despite passing CI, I reopened [R01](docs/RELEASE_QA.md#qf-r01-deployment-follow-up). Codex traced the mismatch to an outdated application container. After replacing only that container, all three tables passed compatibility checks and the source matched across five checkpoints.
+
+Explore the [Engineering Flight Recorder](https://panda-510.github.io/QueryFlight/) and [recorded Codex exchanges](evidence/INTERACTIONS.md).
+
 ## Setup
 
-Until public access is enabled, cloning requires repository access. Install Git, Docker with Compose v2 or newer, and Python 3 for the local secret-generation step. Use a trusted machine with free loopback ports 8000 and 5433. The first build needs internet access. These shell examples use a POSIX terminal.
+Install Git, Docker with Compose v2 or newer, and Python 3 for the local secret-generation step. Use a trusted machine with free loopback ports 8000 and 5433. The first build needs internet access. These shell examples use a POSIX terminal.
 
 ```sh
 umask 022
