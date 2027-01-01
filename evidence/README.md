@@ -4,7 +4,7 @@
 
 [**14-page evidence PDF**](flight-recorder/QueryFlight.pdf) · [Trailer · 0:59](flight-recorder/README.md#trailer) · [Technical demo · 4:09](flight-recorder/README.md#technical-demo) · [Codex transcript excerpts](TRANSCRIPTS.txt)
 
-Start with the [recorded workflow](flight-recorder/README.md) for a five-order trace, a verified index trial and a failing then passing budget. The private interactive edition includes the MP4s. This repository edition provides the timed scripts, preview and source evidence. Publication remains pending.
+Start with the [recorded workflow](flight-recorder/README.md) for a five-order trace, a verified index trial and a failing then passing budget. The [interactive edition](https://panda-510.github.io/QueryFlight/) includes both films. The [public release](https://github.com/panda-510/QueryFlight/releases/tag/v1.0.0) includes the runnable source and offline evidence.
 
 [Original five-page PDF](QueryFlight-evidence.pdf) · [Demo script](../docs/DEMO.md) · [Recorded exchanges](INTERACTIONS.md) · [Full log](LOG.md) · [Commit history](https://github.com/panda-510/QueryFlight/commits/develop/) · [Release status](../docs/SUBMISSION.md)
 
@@ -15,7 +15,7 @@ Start with the [recorded workflow](flight-recorder/README.md) for a five-order t
 | [PR 21](https://github.com/panda-510/QueryFlight/pull/21) · `8940c85` | [90-capability matrix](acceptance/MATRIX.md). 62 fresh and 28 reused checks. 87 passed, three partial, zero failed or untested. Destructive removal, overhead freshness and shutdown attribution remained partial. |
 | [PR 22](https://github.com/panda-510/QueryFlight/pull/22) · `07b5568` | [23 findings](final-hardening/README.md), 17 actionable corrections. 485 backend passes, 81 packaged browser passes, one duplicate mobile lifecycle skipped and a separate commerce pass. These supersede the earlier suite totals. The entire original matrix was not repeated. |
 | [Merge 123c242](https://github.com/panda-510/QueryFlight/commit/123c2428e3c8d95769b7896561b4d6ac91661ace) | Identical tree to `07b5568`. [Push](https://github.com/panda-510/QueryFlight/actions/runs/52573097671), [PR](https://github.com/panda-510/QueryFlight/actions/runs/52573108200) and [performance](https://github.com/panda-510/QueryFlight/actions/runs/52573108130) checks passed 7/7 on the approved head. [Develop](https://github.com/panda-510/QueryFlight/actions/runs/52776736440) passed 3/3. Owner approved the disclosed limits. |
-| [PR 23](https://github.com/panda-510/QueryFlight/pull/23) · `e85d281` | Day 19 documentation merged. Seven checks passed on `9fdfa0f` and [three on develop](https://github.com/panda-510/QueryFlight/actions/runs/52785207495). The presentation uses this packaged tree. Ship is pending. |
+| [PR 23](https://github.com/panda-510/QueryFlight/pull/23) · `e85d281` | Day 19 documentation merged. Seven checks passed on `9fdfa0f` and [three on develop](https://github.com/panda-510/QueryFlight/actions/runs/52785207495). The presentation uses this packaged tree. This recording predates publication. |
 
 ## Eight stages of engineering
 
@@ -29,7 +29,7 @@ The owner set scope, challenged results and authorized merges. The task descript
 | Test | Verify a genuinely independent host and preserve failed trials. | Used Docker, pytest, Chromium and independent counters. [PR 18](https://github.com/panda-510/QueryFlight/pull/18), `32470d7` · [Transport investigation](day-17/HTTP.md) · [New host checks](final-hardening/HOST.md) |
 | Review | Owner reopened R01 after manual testing and required another safety pass. | Compared running and checked-out code, inspected real behavior and corrected release issues. [PR 20](https://github.com/panda-510/QueryFlight/pull/20), `c53e941` · [PR 21 corrections](../docs/RELEASE_QA.md#focused-corrections-after-pr-20) · [PR 22 findings](final-hardening/README.md) |
 | Document | Make results reproducible for developers and judges. | Combined [PR 21 verification](LOG.md#pr-21-merge-verification) and [acceptance](acceptance/README.md) in `d98b07c`, then reconciled the hardening merge in `ddd8ef8`. [Guide](../docs/EXTERNAL_INTEGRATION.md) · [Screens](#application-screenshots) |
-| Ship · pending | Owner approval required for release and publication. | Prepared [four submission fields and archive checks](../docs/SUBMISSION.md). The `123c242` build is a verified development checkpoint. No release, public URL or submission claimed. |
+| Ship | Owner authorized publication and retained manual submission. | [v1.0.0](https://github.com/panda-510/QueryFlight/releases/tag/v1.0.0) at `2fb045d` passed [signed-out download and installation checks](../docs/SUBMISSION.md). |
 | Automate | Make a controlled regression fail the gate. | [PR 14](https://github.com/panda-510/QueryFlight/pull/14), `3a5beb3` established [GitHub Actions](../.github/workflows/performance.yml). [Recent controls](final-hardening/PERFORMANCE.md) returned exits 0, 5, 0 for both HTTP and SQL. No scheduled-task claim. |
 
 ## The owner caught what a fixture missed
@@ -65,4 +65,4 @@ The following Day 1 notes reflect the publication state at that time.
 - [Successful PR CI](https://github.com/panda-510/QueryFlight/actions/runs/48361283696), including the `browser-evidence` artifact, and [successful push CI](https://github.com/panda-510/QueryFlight/actions/runs/48361243590).
 - [Codex review request](https://github.com/panda-510/QueryFlight/pull/1#issuecomment-7559858934): no review outcome is claimed before an actual response.
 
-These links require repository access while it remains private. No merge, public release or hosted deployment has been performed.
+At this Day 1 checkpoint the repository was private and no release had been published. See [the final handoff](../docs/SUBMISSION.md).
