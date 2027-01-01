@@ -1,0 +1,15 @@
+{
+  "endpoint": {
+    "id": "fixture-gate",
+    "name": "Independent health fixture",
+    "method": "GET",
+    "url": "http://api-fixture:9090/gate",
+    "timeout": 3,
+    "expected": [200]
+  },
+  "environment": "test",
+  "requests": 100,
+  "warmup": 2,
+  "concurrency": 5,
+  "seconds": 30
+}

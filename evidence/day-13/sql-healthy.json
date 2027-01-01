@@ -1,0 +1,137 @@
+{
+  "id": "a6b5a62e-12bf-43bd-a29b-20622041843a",
+  "created": "2026-12-22T18:28:54Z",
+  "version": "qf-report-1",
+  "state": "passed",
+  "baseline": {
+    "version": "qf-baseline-1",
+    "id": "24dbce68-26a1-4a81-ad5d-82aa6356581e",
+    "result_id": "c942a6fd3eef4a39bb42d99f7102d5c8",
+    "created": "2026-12-22T18:28:54Z",
+    "state": "completed",
+    "context": {
+      "workload": "orders-five",
+      "dataset": "seed-v1",
+      "environment": "compose-test",
+      "revision": "reference"
+    },
+    "data": {
+      "source": "qf-runtime-1",
+      "endpoint_id": "orders-five",
+      "method": "GET",
+      "engine": "qf-runtime-rules-v1",
+      "thresholds": {
+        "repeat_min": 3,
+        "nplus_min": 3,
+        "slow_ms": 100.0,
+        "cumulative_ms": 50.0,
+        "max_findings": 20
+      },
+      "samples": 1,
+      "queries": 2,
+      "repeated": 0,
+      "nplus": 0,
+      "slow": 0,
+      "sql_ms": 2.181416
+    }
+  },
+  "current": {
+    "version": "qf-baseline-1",
+    "id": "cd850bda-664e-4d97-8a8e-fcb10bbfb71b",
+    "result_id": "577641fafbc84dffb781eff128115ffe",
+    "created": "2026-12-22T18:28:54Z",
+    "state": "completed",
+    "context": {
+      "workload": "orders-five",
+      "dataset": "seed-v1",
+      "environment": "compose-test",
+      "revision": "healthy"
+    },
+    "data": {
+      "source": "qf-runtime-1",
+      "endpoint_id": "orders-five",
+      "method": "GET",
+      "engine": "qf-runtime-rules-v1",
+      "thresholds": {
+        "repeat_min": 3,
+        "nplus_min": 3,
+        "slow_ms": 100.0,
+        "cumulative_ms": 50.0,
+        "max_findings": 20
+      },
+      "samples": 1,
+      "queries": 2,
+      "repeated": 0,
+      "nplus": 0,
+      "slow": 0,
+      "sql_ms": 0.515334
+    }
+  },
+  "budget": "orders-v1",
+  "compatibility": {
+    "compatible": true,
+    "differences": [],
+    "warnings": [
+      "Small sample. Tail percentiles and timing changes may be unstable.",
+      "Single trace. Findings are inferred. Repeated shapes do not prove equal values."
+    ]
+  },
+  "metrics": [
+    {
+      "metric": "queries",
+      "name": "SQL queries",
+      "unit": "count",
+      "baseline": 2,
+      "current": 2,
+      "delta": 0,
+      "regression_pct": 0.0,
+      "threshold": {
+        "unit": "count",
+        "absolute": 2.0,
+        "relative": null,
+        "tolerance": 0,
+        "required": true
+      },
+      "state": "passed",
+      "reason": "Within budget."
+    },
+    {
+      "metric": "nplus",
+      "name": "Potential N+1 findings",
+      "unit": "count",
+      "baseline": 0,
+      "current": 0,
+      "delta": 0,
+      "regression_pct": null,
+      "threshold": {
+        "unit": "count",
+        "absolute": 0.0,
+        "relative": null,
+        "tolerance": 0,
+        "required": true
+      },
+      "state": "passed",
+      "reason": "Within budget."
+    },
+    {
+      "metric": "repeated",
+      "name": "Repeated fingerprint executions",
+      "unit": "count",
+      "baseline": 0,
+      "current": 0,
+      "delta": 0,
+      "regression_pct": null,
+      "threshold": {
+        "unit": "count",
+        "absolute": null,
+        "relative": 10.0,
+        "tolerance": 0,
+        "required": false
+      },
+      "state": "passed",
+      "reason": "Within budget."
+    }
+  ],
+  "missing": [],
+  "limitations": "One trial. Verify public labels. No statistical confidence."
+}

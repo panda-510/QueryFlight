@@ -1,0 +1,66 @@
+name: Performance
+on:
+  pull_request:
+    branches: [develop, main]
+permissions:
+  contents: read
+jobs:
+  gate:
+    name: Performance gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      QF_API_TARGETS: http://api-fixture:9090=fixture
+      COMPOSE_PROJECT_NAME: qf-gate
+    defaults:
+      run:
+        working-directory: candidate
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      # Only the pre-Day-13 base and original README-only main lack policy.
+      # Use the immutable first fixture commit for these two bases.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ (github.event.pull_request.base.sha == '8b3747d7ccd7abec03de2abe641f1c604a0264ae' || github.event.pull_request.base.sha == 'd8204fe928d07c39bb1e6dadd92c5c4737081480') && '6d19fcf61f4bc1dce2cb5ad51f223ccfb6cdb7e4' || github.event.pull_request.base.sha }}
+          path: reference
+          sparse-checkout: examples/performance
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.21'
+      - name: Prepare isolated demo
+        run: |
+          (cd backend && uv sync --frozen --python 3.12)
+          umask 077
+          for key in POSTGRES_PASSWORD PLAN_DB_PASSWORD SANDBOX_ADMIN_PASSWORD SANDBOX_INSTANCE_TOKEN; do
+            printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> .env
+          done
+          docker compose --profile api-demo up --build --wait --wait-timeout 180 app api-fixture
+      - name: Assert healthy, intentionally failing and corrected HTTP and SQL gates
+        run: backend/.venv/bin/python scripts/check_regression.py ../reference/examples/performance reports
+      - name: Enforce the independent healthy run against base policy
+        run: |
+          policy=../reference/examples/performance
+          ./queryflight gate "$policy/baseline.json" reports/healthy-http.json "$policy/budget.json" \
+            --workload fixture-get-v1 --dataset empty-v1 --environment compose-test \
+            --revision "$GITHUB_SHA" --out reports/gate.json --summary reports/gate.md
+      - name: Publish results including expected negative controls
+        if: always()
+        run: |
+          for report in reports/*.md; do
+            [ -f "$report" ] || continue
+            printf '\n### %s\n' "$(basename "$report" .md)" >> "$GITHUB_STEP_SUMMARY"
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-reports
+          path: candidate/reports/*.json
+          retention-days: 7
+      - name: Remove disposable project
+        if: always()
+        run: docker compose --profile api-demo down --volumes

@@ -1,0 +1,107 @@
+{
+  "sql": "SELECT id, title FROM item ORDER BY created_at DESC LIMIT 20",
+  "cleanup": true,
+  "state": "completed",
+  "result": {
+    "baseline": {
+      "samples": [
+        5.049,
+        4.708,
+        4.376
+      ],
+      "execution": 4.708,
+      "planning": 0.008,
+      "hits": 517,
+      "reads": 0,
+      "nodes": [
+        {
+          "kind": "Limit",
+          "relation": null,
+          "candidate": false,
+          "index": null,
+          "estimated": 20,
+          "actual": 20,
+          "loops": 1,
+          "depth": 0
+        },
+        {
+          "kind": "Sort",
+          "relation": null,
+          "candidate": false,
+          "index": null,
+          "estimated": 50000,
+          "actual": 20,
+          "loops": 1,
+          "depth": 1
+        },
+        {
+          "kind": "Seq Scan",
+          "relation": "item",
+          "candidate": false,
+          "index": null,
+          "estimated": 50000,
+          "actual": 50000,
+          "loops": 1,
+          "depth": 2
+        }
+      ]
+    },
+    "experimental": {
+      "samples": [
+        0.008,
+        0.006,
+        0.007
+      ],
+      "execution": 0.007,
+      "planning": 0.006,
+      "hits": 22,
+      "reads": 0,
+      "nodes": [
+        {
+          "kind": "Limit",
+          "relation": null,
+          "candidate": false,
+          "index": null,
+          "estimated": 20,
+          "actual": 20,
+          "loops": 1,
+          "depth": 0
+        },
+        {
+          "kind": "Index Scan",
+          "relation": "item",
+          "candidate": true,
+          "index": "qf_candidate",
+          "estimated": 50000,
+          "actual": 20,
+          "loops": 1,
+          "depth": 1
+        }
+      ]
+    },
+    "outcome": "improved",
+    "saved_ms": 4.7010000000000005,
+    "improvement": 99.85131690739168,
+    "speedup": 672.5714285714286,
+    "planning_delta": -0.002,
+    "hits_delta": -495,
+    "reads_delta": 0,
+    "build_ms": 9.741250003571622,
+    "size_bytes": 376832,
+    "used": true
+  },
+  "candidate": {
+    "schema_name": "public",
+    "table": "item",
+    "columns": [
+      "created_at"
+    ],
+    "definition": "CREATE INDEX \"qf_candidate\" ON \"public\".\"item\" USING btree (\"created_at\")",
+    "predicates": [
+      "created_at \u00b7 ORDER BY"
+    ],
+    "overlap": [],
+    "reason": "Test leading equality or join keys, then range or ordering keys where available.",
+    "limitation": "B-tree only. Selectivity, sort direction and write costs can change the outcome."
+  }
+}

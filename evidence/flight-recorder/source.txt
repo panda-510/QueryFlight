@@ -1,0 +1,4 @@
+Disposable PostgreSQL 17.12 · app schema · pg_dump --no-owner · excluding backslash directives
+Before    f9d95374a011b957d83a2abf18787058918cacd80a0ad44359df49588afe66a7
+After     f9d95374a011b957d83a2abf18787058918cacd80a0ad44359df49588afe66a7
+Matching SHA-256 digests before connection and after deleting the sandbox and disconnecting.

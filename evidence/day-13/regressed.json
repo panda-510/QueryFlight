@@ -1,0 +1,168 @@
+{
+  "id": "61aa0926-cf79-4ce6-96a2-bec4957f0e98",
+  "created": "2026-12-22T18:28:47Z",
+  "version": "qf-report-1",
+  "state": "failed",
+  "baseline": {
+    "version": "qf-baseline-1",
+    "id": "03d3bbd7-f797-488c-90df-9e7de76c4edb",
+    "result_id": "660ee0d0-44f2-4208-ad50-e0bb48ec5ade",
+    "created": "2026-12-22T18:28:07Z",
+    "state": "completed",
+    "context": {
+      "workload": "fixture-get-v1",
+      "dataset": "empty-v1",
+      "environment": "compose-test",
+      "revision": "reference"
+    },
+    "data": {
+      "source": "qf-http-1",
+      "methodology": "Closed loop. Nearest rank in ms, including failures and timeouts. Excludes cancellations, rate waits and warm-ups. Windows use completion time.",
+      "plan": {
+        "endpoint_id": "fixture-gate",
+        "method": "GET",
+        "environment": "test",
+        "requests": 100,
+        "concurrency": 5,
+        "warmup": 2,
+        "seconds": 30.0,
+        "rate": null,
+        "expected": [
+          200
+        ],
+        "timeout": 3.0,
+        "content_type": "application/json",
+        "auth": "none",
+        "endpoint_version": "qf-endpoint-1"
+      },
+      "samples": 100,
+      "failed": 0,
+      "timeouts": 0,
+      "statuses": {
+        "200": 100
+      },
+      "elapsed": 0.8992254170007072,
+      "latency": {
+        "p50": 44.35020800156053,
+        "p90": 47.69379199569812,
+        "p95": 48.57183299463941,
+        "p99": 49.051499998313375,
+        "mean": 43.672327940003015
+      }
+    }
+  },
+  "current": {
+    "version": "qf-baseline-1",
+    "id": "e76370c4-b4e0-405e-80b0-0edddae9eb8a",
+    "result_id": "7eb0713a-5ded-40a1-9a68-264a1198bedf",
+    "created": "2026-12-22T18:28:47Z",
+    "state": "completed",
+    "context": {
+      "workload": "fixture-get-v1",
+      "dataset": "empty-v1",
+      "environment": "compose-test",
+      "revision": "regressed"
+    },
+    "data": {
+      "source": "qf-http-1",
+      "methodology": "Closed loop. Nearest rank in ms, including failures and timeouts. Excludes cancellations, rate waits and warm-ups. Windows use completion time.",
+      "plan": {
+        "endpoint_id": "fixture-gate",
+        "method": "GET",
+        "environment": "test",
+        "requests": 100,
+        "concurrency": 5,
+        "warmup": 2,
+        "seconds": 30.0,
+        "rate": null,
+        "expected": [
+          200
+        ],
+        "timeout": 3.0,
+        "content_type": "application/json",
+        "auth": "none",
+        "endpoint_version": "qf-endpoint-1"
+      },
+      "samples": 100,
+      "failed": 100,
+      "timeouts": 0,
+      "statuses": {
+        "503": 100
+      },
+      "elapsed": 0.9178092500005732,
+      "latency": {
+        "p50": 45.03579100128263,
+        "p90": 49.22562499996275,
+        "p95": 50.757167002302594,
+        "p99": 53.100874996744096,
+        "mean": 44.54470127049717
+      }
+    }
+  },
+  "budget": "fixture-health-v1",
+  "compatibility": {
+    "compatible": true,
+    "differences": [],
+    "warnings": [
+      "HTTP status distribution changed. Review correctness before latency."
+    ]
+  },
+  "metrics": [
+    {
+      "metric": "error",
+      "name": "Error rate",
+      "unit": "%",
+      "baseline": 0.0,
+      "current": 100.0,
+      "delta": 100.0,
+      "regression_pct": null,
+      "threshold": {
+        "unit": "%",
+        "absolute": 0.0,
+        "relative": null,
+        "tolerance": 0,
+        "required": true
+      },
+      "state": "failed",
+      "reason": "Hard absolute limit breached."
+    },
+    {
+      "metric": "timeout",
+      "name": "Timeout rate",
+      "unit": "%",
+      "baseline": 0.0,
+      "current": 0.0,
+      "delta": 0.0,
+      "regression_pct": null,
+      "threshold": {
+        "unit": "%",
+        "absolute": 0.0,
+        "relative": null,
+        "tolerance": 0,
+        "required": true
+      },
+      "state": "passed",
+      "reason": "Within budget."
+    },
+    {
+      "metric": "p95",
+      "name": "P95 latency",
+      "unit": "ms",
+      "baseline": 48.57183299463941,
+      "current": 50.757167002302594,
+      "delta": 2.1853340076631866,
+      "regression_pct": 4.499179612810513,
+      "threshold": {
+        "unit": "ms",
+        "absolute": null,
+        "relative": 30.0,
+        "tolerance": 10.0,
+        "required": false
+      },
+      "state": "passed",
+      "reason": "Within budget."
+    }
+  ],
+  "missing": [],
+  "limitations": "One trial. Verify public labels. No statistical confidence."
+}

@@ -1,0 +1,121 @@
+name: Foundation CI
+
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: queryflight
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}
+          POSTGRES_DB: queryflight_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U queryflight -d queryflight_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: '5432'
+      POSTGRES_USER: queryflight
+      POSTGRES_PASSWORD: ci-${{ github.run_id }}
+      POSTGRES_DB: queryflight_test
+      PLAN_DB_PASSWORD: ci-plan-${{ github.run_id }}
+      RUN_POSTGRES_TESTS: '1'
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.21'
+      - run: uv sync --frozen --python 3.12
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+      - run: uv run --frozen pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+
+  compose-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Create ephemeral local configuration
+        run: |
+          python3 - <<'PY'
+          import secrets
+          from pathlib import Path
+
+          values = {
+              "QF_API_TARGETS": "http://api-fixture:9090=fixture",
+              "POSTGRES_PASSWORD": secrets.token_urlsafe(32),
+              "PLAN_DB_PASSWORD": secrets.token_urlsafe(32),
+              "SANDBOX_ADMIN_PASSWORD": secrets.token_urlsafe(32),
+              "SANDBOX_INSTANCE_TOKEN": secrets.token_urlsafe(32),
+              "EXTERNAL_FIXTURE_OWNER_PASSWORD": secrets.token_urlsafe(32),
+              "EXTERNAL_DATABASE__NAME": "Existing application dev",
+              "EXTERNAL_DATABASE__ENVIRONMENT": "development",
+              "EXTERNAL_DATABASE__HOST": "external-db",
+              "EXTERNAL_DATABASE__PORT": "5432",
+              "EXTERNAL_DATABASE__DATABASE": "queryflight_external",
+              "EXTERNAL_DATABASE__USERNAME": "queryflight_reader",
+              "EXTERNAL_DATABASE__PASSWORD": secrets.token_urlsafe(32),
+              "EXTERNAL_DATABASE__SCHEMAS": "app",
+              "EXTERNAL_DATABASE__ALLOW_ESTIMATED_PLANS": "true",
+              "EXTERNAL_DATABASE__SSLMODE": "verify-full",
+              "EXTERNAL_DATABASE__SSLROOTCERT": "/run/external-ca/server.crt",
+          }
+          Path(".env").write_text("".join(f"{key}={value}\n" for key, value in values.items()))
+          PY
+      - run: docker compose --profile database-demo --profile api-demo up --build --wait --wait-timeout 180
+      - run: docker compose --profile test run --build --rm test uv run --frozen pytest -q tests/test_sandbox.py
+      - run: npm ci && npx playwright install --with-deps chromium && npm run test:e2e
+        working-directory: frontend
+      - name: Exercise commerce defaults and verify source preservation
+        run: |
+          docker compose --profile database-demo exec -T external-db \
+            psql -U external_owner -d queryflight_external < scripts/acceptance-store.sql
+          cd frontend
+          npx playwright test -c playwright.acceptance.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: |
+            evidence/screenshots/
+            frontend/test-results/
+      - run: docker compose down --volumes
+        if: always()

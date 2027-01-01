@@ -1,0 +1,144 @@
+{
+  "plan_type": "estimated",
+  "database": "external",
+  "profile_name": "Inventory lab",
+  "postgres_version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "rule_version": "qf-plan-rules-v1",
+  "node_count": 3,
+  "root_startup_cost": 50.61,
+  "root_total_cost": 50.66,
+  "root_estimated_rows": 20,
+  "root": {
+    "node_id": "plan-001",
+    "node_type": "Limit",
+    "parent_relationship": null,
+    "relation": null,
+    "schema_name": null,
+    "alias": null,
+    "index_name": null,
+    "join_type": null,
+    "strategy": null,
+    "startup_cost": 50.61,
+    "total_cost": 50.66,
+    "estimated_rows": 20,
+    "estimated_width": 36,
+    "parallel_aware": false,
+    "workers_planned": null,
+    "conditions": {},
+    "sort_keys": [],
+    "group_keys": [],
+    "children": [
+      {
+        "node_id": "plan-002",
+        "node_type": "Sort",
+        "parent_relationship": "Outer",
+        "relation": null,
+        "schema_name": null,
+        "alias": null,
+        "index_name": null,
+        "join_type": null,
+        "strategy": null,
+        "startup_cost": 50.61,
+        "total_cost": 53.11,
+        "estimated_rows": 1000,
+        "estimated_width": 36,
+        "parallel_aware": false,
+        "workers_planned": null,
+        "conditions": {},
+        "sort_keys": [
+          "created_at DESC"
+        ],
+        "group_keys": [],
+        "children": [
+          {
+            "node_id": "plan-003",
+            "node_type": "Seq Scan",
+            "parent_relationship": "Outer",
+            "relation": "item",
+            "schema_name": null,
+            "alias": "item",
+            "index_name": null,
+            "join_type": null,
+            "strategy": null,
+            "startup_cost": 0,
+            "total_cost": 24,
+            "estimated_rows": 1000,
+            "estimated_width": 36,
+            "parallel_aware": false,
+            "workers_planned": null,
+            "conditions": {},
+            "sort_keys": [],
+            "group_keys": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "findings": [
+    {
+      "finding_id": "4abd1f9a41822bcdba01174a",
+      "rule_id": "QFP004",
+      "rule_version": "qf-plan-rules-v1",
+      "node_ids": [
+        "plan-002"
+      ],
+      "category": "sort_review",
+      "title": "Sort with substantial estimated input",
+      "description": "The sort has substantial estimated input; PostgreSQL reports keys when available.",
+      "severity": "low",
+      "confidence": "medium",
+      "estimated_metrics": {
+        "estimated_rows": 1000,
+        "estimated_total_cost": 53.11
+      },
+      "evidence": [
+        "Sort estimates 1000.0 input/output rows; keys: created_at DESC."
+      ],
+      "missing_evidence": [
+        "Memory, disk spill, actual rows, work_mem and elapsed time are unavailable."
+      ],
+      "recommendation": "Review required ordering and verify it on an isolated representative workload."
+    },
+    {
+      "finding_id": "ca8da02aa74a1431a2183afe",
+      "rule_id": "QFP001",
+      "rule_version": "qf-plan-rules-v1",
+      "node_ids": [
+        "plan-003"
+      ],
+      "category": "scan_observation",
+      "title": "Sequential scan observed",
+      "description": "PostgreSQL selected a sequential scan. This can suit small tables or broad retrieval.",
+      "severity": "info",
+      "confidence": "high",
+      "estimated_metrics": {
+        "estimated_rows": 1000
+      },
+      "evidence": [
+        "Node plan-003 scans item sequentially; estimated output rows are 1000.0; rows scanned are not reported."
+      ],
+      "missing_evidence": [
+        "Table size, selectivity, pages and measured workload are unavailable."
+      ],
+      "recommendation": "Review the predicate and table size against representative workload evidence before considering an index."
+    }
+  ],
+  "omitted_findings": 0,
+  "warnings": [
+    "This is a PostgreSQL estimated plan. Costs are planner units, not elapsed time.",
+    "Estimated rows are not returned-row counts. Plans omit actual loops, buffers, spills, cache hits or savings.",
+    "Inclusive parent and child costs must not be added or interpreted as exclusive costs.",
+    "Plan choice depends on database statistics, configuration and PostgreSQL version."
+  ],
+  "limits": {
+    "sql_bytes": 8000,
+    "statement_ms": 2000,
+    "lock_ms": 250,
+    "concurrency": 2,
+    "response_bytes": 262144,
+    "max_nodes": 128,
+    "max_depth": 16,
+    "max_findings": 20
+  }
+}

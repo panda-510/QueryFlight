@@ -1,0 +1,14 @@
+{
+  "version": "qf-budget-1",
+  "id": "items-fail",
+  "rules": {
+    "error": {
+      "unit": "%",
+      "absolute": 0
+    },
+    "p95": {
+      "unit": "ms",
+      "absolute": 1
+    }
+  }
+}

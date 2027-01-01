@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "$(dirname "$0")/backend/.venv/bin/python" "$(dirname "$0")/backend/cli.py" "$@"

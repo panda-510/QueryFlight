@@ -1,0 +1,86 @@
+{
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "cpu_seconds": 5.3637570000000006,
+  "cpu_percent_one_core": 74.29412449730121,
+  "peak_before_bytes": 77004800,
+  "peak_bytes": 82100224,
+  "fixture": {
+    "received": 10000,
+    "connections": 10,
+    "peak": 10,
+    "live_after": 0,
+    "cpu_seconds": 0.22149800000000003,
+    "peak_bytes": 78053376
+  },
+  "worker_tasks_after": 0,
+  "lifecycle_released": true,
+  "polls": 8,
+  "max_poll_ms": 4.848,
+  "max_timer_delay_ms": 3.718,
+  "max_snapshot_bytes": 4963,
+  "samples": [
+    {
+      "completed": 1244,
+      "bytes": 2721,
+      "peak_bytes": 82051072,
+      "poll_ms": 0.255,
+      "delay_ms": 3.718
+    },
+    {
+      "completed": 2653,
+      "bytes": 3049,
+      "peak_bytes": 82100224,
+      "poll_ms": 0.509,
+      "delay_ms": 1.491
+    },
+    {
+      "completed": 3825,
+      "bytes": 3371,
+      "peak_bytes": 82100224,
+      "poll_ms": 0.759,
+      "delay_ms": 1.534
+    },
+    {
+      "completed": 5234,
+      "bytes": 3691,
+      "peak_bytes": 82100224,
+      "poll_ms": 1.007,
+      "delay_ms": 1.525
+    },
+    {
+      "completed": 6643,
+      "bytes": 4112,
+      "peak_bytes": 82100224,
+      "poll_ms": 1.273,
+      "delay_ms": 0.907
+    },
+    {
+      "completed": 8193,
+      "bytes": 4649,
+      "peak_bytes": 82100224,
+      "poll_ms": 1.937,
+      "delay_ms": 0.849
+    },
+    {
+      "completed": 9773,
+      "bytes": 4959,
+      "peak_bytes": 82100224,
+      "poll_ms": 1.859,
+      "delay_ms": 0.788
+    },
+    {
+      "completed": 10000,
+      "bytes": 4963,
+      "peak_bytes": 82100224,
+      "poll_ms": 4.848,
+      "delay_ms": 0
+    },
+    {
+      "completed": 10000,
+      "bytes": 4963,
+      "peak_bytes": 82100224,
+      "poll_ms": 4.848,
+      "delay_ms": 0
+    }
+  ]
+}

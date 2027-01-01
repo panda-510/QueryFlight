@@ -1,0 +1,251 @@
+name: queryflight
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-queryflight}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-queryflight_demo}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 256
+    build:
+      context: .
+      target: runtime
+    environment:
+      QF_COMPOSE_NETWORK: "1"
+      QF_MANAGEMENT_PORT: ${APP_PORT:-8000}
+      QF_DEMO_PORT: ${POSTGRES_PORT:-5433}
+      QF_API_TARGETS: ${QF_API_TARGETS:-}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-queryflight}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-queryflight_demo}
+      PLAN_DB_USER: ${PLAN_DB_USER:-queryflight_plan}
+      PLAN_DB_PASSWORD: ${PLAN_DB_PASSWORD:?Set PLAN_DB_PASSWORD in .env}
+      EXTERNAL_DATABASE__NAME: ${EXTERNAL_DATABASE__NAME:-}
+      EXTERNAL_DATABASE__ENVIRONMENT: ${EXTERNAL_DATABASE__ENVIRONMENT:-development}
+      EXTERNAL_DATABASE__HOST: ${EXTERNAL_DATABASE__HOST:-}
+      EXTERNAL_DATABASE__PORT: ${EXTERNAL_DATABASE__PORT:-5432}
+      EXTERNAL_DATABASE__DATABASE: ${EXTERNAL_DATABASE__DATABASE:-}
+      EXTERNAL_DATABASE__USERNAME: ${EXTERNAL_DATABASE__USERNAME:-}
+      EXTERNAL_DATABASE__PASSWORD: ${EXTERNAL_DATABASE__PASSWORD:-}
+      EXTERNAL_DATABASE__SCHEMAS: ${EXTERNAL_DATABASE__SCHEMAS:-public}
+      EXTERNAL_DATABASE__ALLOW_ESTIMATED_PLANS: ${EXTERNAL_DATABASE__ALLOW_ESTIMATED_PLANS:-false}
+      EXTERNAL_DATABASE__SSLMODE: ${EXTERNAL_DATABASE__SSLMODE:-verify-full}
+      EXTERNAL_DATABASE__SSLROOTCERT: ${EXTERNAL_DATABASE__SSLROOTCERT:-}
+      EXTERNAL_DATABASE__CONNECT_TIMEOUT: ${EXTERNAL_DATABASE__CONNECT_TIMEOUT:-3}
+      EXTERNAL_DATABASE__STATEMENT_MS: ${EXTERNAL_DATABASE__STATEMENT_MS:-2000}
+      EXTERNAL_DATABASE__LOCK_MS: ${EXTERNAL_DATABASE__LOCK_MS:-250}
+      EXTERNAL_DATABASE__CONCURRENCY: ${EXTERNAL_DATABASE__CONCURRENCY:-2}
+      SANDBOX__DATASET_MIB: ${DATASET_MIB:-2048}
+      SANDBOX__RESERVE_MIB: ${RESERVE_MIB:-2048}
+      SANDBOX__HOST: sandbox-db
+      SANDBOX__PORT: 5432
+      SANDBOX__CONTROL_DATABASE: queryflight_sandbox_control
+      SANDBOX__ADMIN_USERNAME: qf_sandbox_admin
+      SANDBOX__ADMIN_PASSWORD: ${SANDBOX_ADMIN_PASSWORD:?Set SANDBOX_ADMIN_PASSWORD in .env}
+      SANDBOX__INSTANCE_TOKEN: ${SANDBOX_INSTANCE_TOKEN:?Set SANDBOX_INSTANCE_TOKEN in .env}
+      METADATA_PATH: /data/metadata.db
+      TRACE_CAPACITY: ${TRACE_CAPACITY:-100}
+      TRACE_PAGE_LIMIT: ${TRACE_PAGE_LIMIT:-25}
+      TRACE_QUERY_LIMIT: ${TRACE_QUERY_LIMIT:-100}
+      RUNTIME_ANALYSIS__REPEAT_MIN: ${RUNTIME_ANALYSIS__REPEAT_MIN:-3}
+      RUNTIME_ANALYSIS__NPLUS_MIN: ${RUNTIME_ANALYSIS__NPLUS_MIN:-3}
+      RUNTIME_ANALYSIS__SLOW_MS: ${RUNTIME_ANALYSIS__SLOW_MS:-100}
+      RUNTIME_ANALYSIS__CUMULATIVE_MS: ${RUNTIME_ANALYSIS__CUMULATIVE_MS:-50}
+      RUNTIME_ANALYSIS__MAX_FINDINGS: ${RUNTIME_ANALYSIS__MAX_FINDINGS:-20}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      - metadata-data:/data
+      - sandbox-data:/sandbox-space:ro
+      - external-ca-data:/run/external-ca:ro
+    networks:
+      - default
+      - sandbox-private
+    depends_on:
+      db:
+        condition: service_healthy
+      sandbox-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=15)"]
+      interval: 10s
+      timeout: 16s
+      start_period: 20s
+      retries: 5
+    restart: unless-stopped
+
+  sandbox-db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: qf_sandbox_admin
+      POSTGRES_PASSWORD: ${SANDBOX_ADMIN_PASSWORD:?Set SANDBOX_ADMIN_PASSWORD in .env}
+      POSTGRES_DB: queryflight_sandbox_control
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+      QUERYFLIGHT_SANDBOX_INSTANCE_TOKEN: ${SANDBOX_INSTANCE_TOKEN:?Set SANDBOX_INSTANCE_TOKEN in .env}
+    command:
+      - postgres
+      - -c
+      - max_connections=20
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - temp_file_limit=64MB
+      - -c
+      - idle_in_transaction_session_timeout=10000
+    volumes:
+      - sandbox-data:/var/lib/postgresql/data
+      - ./backend/app/sandbox-init.sql:/docker-entrypoint-initdb.d/10-queryflight-sandbox.sql:ro
+    networks:
+      - sandbox-private
+    mem_limit: 768m
+    cpus: 1.0
+    shm_size: 64mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qf_sandbox_admin -d queryflight_sandbox_control"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  external-db:
+    networks:
+      default:
+        aliases: [wrong-db-name]
+    profiles: ["database-demo"]
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: external_owner
+      POSTGRES_PASSWORD: ${EXTERNAL_FIXTURE_OWNER_PASSWORD:-}
+      POSTGRES_DB: queryflight_external
+      EXTERNAL_DATABASE__PASSWORD: ${EXTERNAL_DATABASE__PASSWORD:-}
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        openssl req -new -x509 -days 2 -nodes -subj '/CN=external-db' \
+          -addext 'subjectAltName=DNS:external-db' \
+          -keyout /run/external-private-certs/server.key \
+          -out /run/external-private-certs/server.crt
+        chown postgres:postgres /run/external-private-certs/server.key /run/external-private-certs/server.crt
+        chmod 600 /run/external-private-certs/server.key
+        cp /run/external-private-certs/server.crt /run/external-ca/server.crt
+        chmod 644 /run/external-ca/server.crt
+        exec /usr/local/bin/docker-entrypoint.sh postgres \
+          -c ssl=on \
+          -c ssl_cert_file=/run/external-private-certs/server.crt \
+          -c ssl_key_file=/run/external-private-certs/server.key
+    volumes:
+      - external-demo-data:/var/lib/postgresql/data
+      - external-private-certificate-data:/run/external-private-certs
+      - external-ca-data:/run/external-ca
+      - ./scripts/external-db-init.sql:/docker-entrypoint-initdb.d/10-queryflight-fixture.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U external_owner -d queryflight_external"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api-fixture:
+    networks:
+      default:
+        aliases: [independent-api]
+    environment:
+      FIXTURE_REGRESSED: ${FIXTURE_REGRESSED:-0}
+    image: python:3.12-slim-bookworm
+    profiles: ["api-demo"]
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.5
+    command: ["python", "-B", "/fixture.py", "0.0.0.0", "9090"]
+    volumes:
+      - ./backend/tests/http_fixture.py:/fixture.py:ro
+      - ./examples/integration/openapi.json:/openapi.json:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9090/stats', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 12
+
+  test-db:
+    profiles: ["test"]
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: queryflight
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: queryflight_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U queryflight -d queryflight_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  test:
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    profiles: ["test"]
+    build:
+      context: .
+      target: test
+    environment:
+      POSTGRES_HOST: test-db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: queryflight
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: queryflight_test
+      PLAN_DB_PASSWORD: ${PLAN_DB_PASSWORD:?Set PLAN_DB_PASSWORD in .env}
+      RUN_POSTGRES_TESTS: "1"
+      RUN_SANDBOX_TESTS: "1"
+      SANDBOX__DATASET_MIB: ${DATASET_MIB:-2048}
+      SANDBOX__RESERVE_MIB: ${RESERVE_MIB:-2048}
+      SANDBOX__HOST: sandbox-db
+      SANDBOX__ADMIN_PASSWORD: ${SANDBOX_ADMIN_PASSWORD:?Set SANDBOX_ADMIN_PASSWORD in .env}
+      SANDBOX__INSTANCE_TOKEN: ${SANDBOX_INSTANCE_TOKEN:?Set SANDBOX_INSTANCE_TOKEN in .env}
+    volumes:
+      - sandbox-data:/sandbox-space:ro
+    depends_on:
+      test-db:
+        condition: service_healthy
+      sandbox-db:
+        condition: service_healthy
+    networks:
+      - default
+      - sandbox-private
+
+volumes:
+  postgres-data:
+  metadata-data:
+  external-demo-data:
+  external-private-certificate-data:
+  external-ca-data:
+  sandbox-data:
+
+networks:
+  sandbox-private:
+    internal: true

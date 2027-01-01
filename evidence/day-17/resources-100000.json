@@ -1,0 +1,100 @@
+{
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "cpu_seconds": 45.064918,
+  "cpu_percent_one_core": 78.95291074546421,
+  "peak_before_bytes": 78594048,
+  "peak_bytes": 82952192,
+  "fixture": {
+    "received": 100000,
+    "connections": 10,
+    "peak": 10,
+    "live_after": 0,
+    "cpu_seconds": 2.045642,
+    "peak_bytes": 78381056
+  },
+  "worker_tasks_after": 0,
+  "lifecycle_released": true,
+  "polls": 57,
+  "max_poll_ms": 1.148,
+  "max_timer_delay_ms": 2.455,
+  "max_snapshot_bytes": 20955,
+  "samples": [
+    {
+      "completed": 1035,
+      "bytes": 2732,
+      "peak_bytes": 82952192,
+      "poll_ms": 0.153,
+      "delay_ms": 1.061
+    },
+    {
+      "completed": 7946,
+      "bytes": 4320,
+      "peak_bytes": 82952192,
+      "poll_ms": 0.199,
+      "delay_ms": 0.938
+    },
+    {
+      "completed": 16748,
+      "bytes": 6236,
+      "peak_bytes": 82952192,
+      "poll_ms": 0.301,
+      "delay_ms": 1.027
+    },
+    {
+      "completed": 25292,
+      "bytes": 7839,
+      "peak_bytes": 82952192,
+      "poll_ms": 0.377,
+      "delay_ms": 0.951
+    },
+    {
+      "completed": 33587,
+      "bytes": 9426,
+      "peak_bytes": 82952192,
+      "poll_ms": 0.449,
+      "delay_ms": 0.693
+    },
+    {
+      "completed": 42995,
+      "bytes": 11021,
+      "peak_bytes": 82952192,
+      "poll_ms": 0.528,
+      "delay_ms": 1.125
+    },
+    {
+      "completed": 52095,
+      "bytes": 12633,
+      "peak_bytes": 82952192,
+      "poll_ms": 0.581,
+      "delay_ms": 0.903
+    },
+    {
+      "completed": 61609,
+      "bytes": 14238,
+      "peak_bytes": 82952192,
+      "poll_ms": 0.651,
+      "delay_ms": 0.945
+    },
+    {
+      "completed": 71037,
+      "bytes": 15834,
+      "peak_bytes": 82952192,
+      "poll_ms": 0.725,
+      "delay_ms": 0.828
+    },
+    {
+      "completed": 80244,
+      "bytes": 17435,
+      "peak_bytes": 82952192,
+      "poll_ms": 0.77,
+      "delay_ms": 1.322
+    },
+    {
+      "completed": 100000,
+      "bytes": 20955,
+      "peak_bytes": 82952192,
+      "poll_ms": 0.934,
+      "delay_ms": 0
+    }
+  ]
+}

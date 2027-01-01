@@ -1,0 +1,48 @@
+{
+  "version": "qf-baseline-1",
+  "id": "ed67d81f-c1d1-4ec2-b279-f6181eeba7e7",
+  "result_id": "a2462546-d4f9-4ddc-9da4-2014af3c99b0",
+  "created": "2026-12-24T19:18:10Z",
+  "state": "completed",
+  "context": {
+    "workload": "items-list-v1",
+    "dataset": "inventory-1000",
+    "environment": "local-docker",
+    "revision": "upstream-0120"
+  },
+  "data": {
+    "source": "qf-http-1",
+    "methodology": "Closed loop. Nearest rank in ms, including failures and timeouts. Excludes cancellations, rate waits and warm-ups. Windows use completion time.",
+    "plan": {
+      "endpoint_id": "items-list-v1",
+      "method": "GET",
+      "environment": "local",
+      "requests": 50,
+      "concurrency": 2,
+      "warmup": 3,
+      "seconds": 60,
+      "rate": null,
+      "expected": [
+        200
+      ],
+      "timeout": 5,
+      "content_type": "application/json",
+      "auth": "bearer",
+      "endpoint_version": "qf-endpoint-1"
+    },
+    "samples": 50,
+    "failed": 0,
+    "timeouts": 0,
+    "statuses": {
+      "200": 50
+    },
+    "elapsed": 0.09316937500261702,
+    "latency": {
+      "p50": 3.3648749958956614,
+      "p90": 4.905541994958185,
+      "p95": 5.166667004232295,
+      "p99": 5.948750003881287,
+      "mean": 3.706675080466084
+    }
+  }
+}

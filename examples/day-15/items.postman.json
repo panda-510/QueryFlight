@@ -1,0 +1,52 @@
+{
+  "info": {
+    "name": "Inventory · derived from FastAPI 0.12.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer"
+  },
+  "item": [
+    {
+      "name": "Items",
+      "item": [
+        {
+          "name": "List inventory",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/items/?skip={{skip}}&limit={{limit}}",
+            "header": [
+              {
+                "key": "X-Case",
+                "value": "{{scenario}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Item detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/items/:id"
+          }
+        },
+        {
+          "name": "Create item",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/items/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"{{title}}\",\"description\":\"{{description}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

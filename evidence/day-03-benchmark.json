@@ -1,0 +1,91 @@
+{
+  "python": "3.12.16",
+  "system": "Linux",
+  "architecture": "aarch64",
+  "sqlalchemy": "2.0.59",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "workload": "one parameterized SELECT 1 per FastAPI sync route",
+  "transport": "httpx in-process ASGI, real PostgreSQL over Docker network",
+  "concurrency": 1,
+  "rounds": [
+    {
+      "baseline": {
+        "samples": 100,
+        "p50_ms": 0.40589600000000003,
+        "p95_ms": 0.630584
+      },
+      "instrumented": {
+        "samples": 100,
+        "p50_ms": 0.491854,
+        "p95_ms": 0.517666
+      }
+    },
+    {
+      "instrumented": {
+        "samples": 100,
+        "p50_ms": 0.499583,
+        "p95_ms": 0.598875
+      },
+      "baseline": {
+        "samples": 100,
+        "p50_ms": 0.47718700000000003,
+        "p95_ms": 0.588958
+      }
+    },
+    {
+      "baseline": {
+        "samples": 100,
+        "p50_ms": 0.3895415,
+        "p95_ms": 0.440542
+      },
+      "instrumented": {
+        "samples": 100,
+        "p50_ms": 0.411729,
+        "p95_ms": 0.503917
+      }
+    },
+    {
+      "instrumented": {
+        "samples": 100,
+        "p50_ms": 0.413625,
+        "p95_ms": 0.4315
+      },
+      "baseline": {
+        "samples": 100,
+        "p50_ms": 0.388646,
+        "p95_ms": 0.424583
+      }
+    },
+    {
+      "baseline": {
+        "samples": 100,
+        "p50_ms": 0.3933955,
+        "p95_ms": 0.427208
+      },
+      "instrumented": {
+        "samples": 100,
+        "p50_ms": 0.420458,
+        "p95_ms": 0.455167
+      }
+    }
+  ],
+  "warmup_per_mode_per_round": 20,
+  "baseline": {
+    "samples": 500,
+    "p50_ms": 0.39820849999999997,
+    "p95_ms": 0.513625
+  },
+  "instrumented": {
+    "samples": 500,
+    "p50_ms": 0.429771,
+    "p95_ms": 0.528375
+  },
+  "p50_delta_ms": 0.03156250000000005,
+  "errors": 0,
+  "limitations": [
+    "Warm normalization cache; source inspection disabled",
+    "Small synthetic workload on a shared machine; no universal overhead guarantee",
+    "Includes framework, threadpool, pool pre-ping, DB and client overhead",
+    "Query duration excludes result fetch, commit and connection acquisition"
+  ]
+}

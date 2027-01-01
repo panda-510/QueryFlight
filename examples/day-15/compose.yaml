@@ -1,0 +1,20 @@
+services:
+  inventory:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_PASSWORD: ${OWNER_PASSWORD:?}
+      PGPORT: "5544"
+    ports: ["127.0.0.1:15544:5544"]
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        mkdir -p /tls
+        openssl req -x509 -nodes -newkey rsa:2048 -days 2 -subj /CN=inventory -addext subjectAltName=DNS:inventory -keyout /tls/key -out /tls/cert 2>/dev/null
+        chown postgres:postgres /tls/key
+        chmod 600 /tls/key
+        exec docker-entrypoint.sh postgres -p 5544 -c ssl=on -c ssl_cert_file=/tls/cert -c ssl_key_file=/tls/key
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "5544", "-U", "postgres", "-d", "inventory"]
+      interval: 2s
+      retries: 30

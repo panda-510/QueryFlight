@@ -1,0 +1,185 @@
+{
+  "profile": "Inventory lab",
+  "database": "inventory",
+  "postgres_version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "generation": 4,
+  "analysis": {
+    "dialect": "postgres",
+    "engine_version": "30.40.0",
+    "fingerprint_version": "qf-static-v1/sqlglot-30.40.0",
+    "fingerprint": "964500fd9a25bc6c31e5d20e860103f2a6a722fa81b31e0c82a7a52554b84084",
+    "normalized_sql": "SELECT * FROM item ORDER BY created_at DESC LIMIT %(number)s",
+    "structure": {
+      "query_type": "SELECT",
+      "tables": [
+        {
+          "name": "item",
+          "alias": null,
+          "kind": "relation_reference"
+        }
+      ],
+      "columns": [
+        "created_at"
+      ],
+      "ctes": [],
+      "subqueries": [],
+      "blocks": [
+        {
+          "id": 1,
+          "projections": [
+            "*"
+          ],
+          "tables": [
+            {
+              "name": "item",
+              "alias": null,
+              "kind": "relation_reference"
+            }
+          ],
+          "columns": [
+            "created_at"
+          ],
+          "joins": [],
+          "where": null,
+          "filters": [],
+          "aggregates": [],
+          "windows": [],
+          "group_by": [],
+          "having": null,
+          "order_by": [
+            "created_at DESC"
+          ],
+          "limit": "LIMIT 20",
+          "offset": null
+        }
+      ],
+      "ast": {
+        "type": "Select",
+        "args": {
+          "kind": null,
+          "hint": null,
+          "distinct": null,
+          "expressions": [
+            {
+              "type": "Star",
+              "args": {
+                "ilike": null,
+                "except_": null,
+                "replace": null,
+                "rename": null
+              }
+            }
+          ],
+          "limit": {
+            "type": "Limit",
+            "args": {
+              "this": null,
+              "expression": {
+                "type": "Literal",
+                "args": {
+                  "this": "20",
+                  "is_string": false
+                }
+              },
+              "limit_options": null,
+              "expressions": null
+            }
+          },
+          "exclude": null,
+          "operation_modifiers": null,
+          "from_": {
+            "type": "From",
+            "args": {
+              "this": {
+                "type": "Table",
+                "args": {
+                  "this": {
+                    "type": "Identifier",
+                    "args": {
+                      "this": "item",
+                      "quoted": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "order": {
+            "type": "Order",
+            "args": {
+              "this": null,
+              "expressions": [
+                {
+                  "type": "Ordered",
+                  "args": {
+                    "this": {
+                      "type": "Column",
+                      "args": {
+                        "this": {
+                          "type": "Identifier",
+                          "args": {
+                            "this": "created_at",
+                            "quoted": false
+                          }
+                        }
+                      }
+                    },
+                    "desc": true,
+                    "nulls_first": true,
+                    "with_fill": null
+                  }
+                }
+              ],
+              "siblings": null
+            }
+          }
+        }
+      }
+    },
+    "findings": [
+      {
+        "rule_id": "QF001",
+        "title": "Wildcard projection",
+        "severity": "low",
+        "category": "projection",
+        "explanation": "A wildcard selects every visible column; transfer and schema coupling may increase.",
+        "evidence": "A SELECT projection contains * (COUNT(*) is excluded).",
+        "sql_fragment": "*",
+        "location": {
+          "line": 1,
+          "column": 8,
+          "start": 7,
+          "end": 7
+        },
+        "recommendation": "List the columns the caller needs; retain * when all columns are intentional.",
+        "certainty": "structural",
+        "verification_status": "not_runtime_verified"
+      }
+    ],
+    "verification_status": "not_runtime_verified",
+    "limitations": [
+      "Static AST analysis only. No SQL execution, EXPLAIN, schema lookup or runtime verification occurred.",
+      "Parsing is not PostgreSQL server validation. SQLGlot may accept syntax PostgreSQL rejects.",
+      "Column references are syntactic; aliases, types, schemas, index existence and full lineage are not resolved.",
+      "Join relationships report syntactic column equalities, not foreign-key proof. WHERE-based joins are conservatively excluded from Cartesian warnings.",
+      "Fingerprint equivalence covers formatting, comments and literal values, not algebraic or semantic equivalence. NULL and quoted identifiers are preserved.",
+      "Source locations are token anchors only where the parser provides them; fragments may be regenerated and truncated to 2,048 characters."
+    ]
+  },
+  "observations": [
+    {
+      "code": "select_star",
+      "title": "Projection includes all columns",
+      "detail": "SELECT * requests every visible column; narrow projections when callers need fewer fields.",
+      "confidence": "low",
+      "evidence": [
+        "SELECT *"
+      ]
+    }
+  ],
+  "limitations": [
+    "Static SQL rules remain parser-only; schema observations read PostgreSQL catalogs and never query application rows.",
+    "Schema observations are conservative and are not proof of runtime behavior or index selection.",
+    "CTEs, subqueries, ambiguous references and unsupported object types may produce insufficient-context results."
+  ]
+}
